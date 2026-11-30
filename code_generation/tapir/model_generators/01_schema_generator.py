@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 
 from code_generation.tapir.paths import tapir_paths
 from code_generation.official.official_commands import OFFICIAL_ADDON_COMMANDS
+from code_generation.shared.schema_comparison import schema_role
 from code_generation.shared.schema_patching import (
     apply_permanent_patches,
     apply_permanent_variant_patches,
@@ -56,6 +57,32 @@ def fix_refs_recursive(data: Any) -> Any:
         return [fix_refs_recursive(item) for item in data]
     else:
         return data
+
+
+def normalize_numeric_bounds(data: Any, role: str = "schema") -> Any:
+    """Translate released Draft 4 boolean bounds to the master schema's 2019-09 dialect."""
+    if role == "data":
+        return data
+    if isinstance(data, list):
+        return [normalize_numeric_bounds(item, role) for item in data]
+    if not isinstance(data, dict):
+        return data
+    result = {
+        key: normalize_numeric_bounds(value, "schema" if role == "map" else schema_role(key))
+        for key, value in data.items()
+    }
+    if role == "schema":
+        for exclusive, inclusive in (("exclusiveMinimum", "minimum"), ("exclusiveMaximum", "maximum")):
+            value = result.get(exclusive)
+            if not isinstance(value, bool):
+                continue
+            del result[exclusive]
+            if value:
+                bound = result.pop(inclusive, None)
+                if isinstance(bound, bool) or not isinstance(bound, (int, float)):
+                    raise ValueError(f"Boolean {exclusive} requires a numeric {inclusive}: {data!r}")
+                result[exclusive] = bound
+    return result
 
 
 def get_command_defs(commands_list: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -150,7 +177,7 @@ def main():
     master_defs = {**common_defs, **command_defs}
     print(f"Total unique definitions for master schema: {len(master_defs)}")
 
-    master_defs = dict(sorted(fix_refs_recursive(master_defs).items()))
+    master_defs = dict(sorted(normalize_numeric_bounds(fix_refs_recursive(master_defs), "map").items()))
     write_master_schema(master_defs, tapir_paths.UNPATCHED_SCHEMA_OUTPUT)
     print(f"Generated unpatched schema at: {tapir_paths.UNPATCHED_SCHEMA_OUTPUT}")
 

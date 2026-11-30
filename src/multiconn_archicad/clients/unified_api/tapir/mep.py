@@ -915,7 +915,10 @@ class MepCommands:
         id), begin and end nodes, anchor, reference line offsets, wall thickness, flange size,
         connection style, insulation thickness and rigid segments, and nodes with their incoming
         and outgoing segments, preferred transition placement, elbows and transitions, and the
-        node positions with the key ModifyMEPRoutingElements writes them with. Available from
+        node positions with the key ModifyMEPRoutingElements writes them with. Each rigid
+        segment, elbow and transition comes with the centres of its two drawn ends
+        (beginPosition and endPosition: the positions of its ports, ordered along the route),
+        which show where it is drawn even where that is off the polyline. Available from
         Archicad 28.
 
         Args:
@@ -1347,8 +1350,9 @@ class MepCommands:
         story visibility, from Archicad 29), cross section data (shape, size, preference table
         and reference id), anchor, reference line offsets, wall thickness, flange size and
         connection style of all segments, preferred transition placement of all nodes,
-        insulation thickness of the whole route (segments, elbows and transitions), and node
-        positions. Available from Archicad 28.
+        insulation thickness of the whole route (segments, elbows and transitions), node
+        positions, and the home story of the route and its parts (floorIndex), keeping the nodes
+        where they are. Available from Archicad 28.
 
         Args:
             routing_elements_data (list[MEPRoutingElementModificationData]): Array of data to

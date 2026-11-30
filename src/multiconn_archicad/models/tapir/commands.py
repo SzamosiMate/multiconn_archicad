@@ -69,6 +69,7 @@ from .types import (
     AttributeBuiltInPropertyValues,
     AttributeClassification,
     AttributeClassifications,
+    AttributeDuplicationData,
     AttributeFolder,
     AttributeFolderRename,
     AttributeHeadersWrapper,
@@ -109,6 +110,8 @@ from .types import (
     BuildingMaterialData,
     BuildingMaterialPhysicalPropertiesArrayItem,
     CalculatedParametersOfElements,
+    CalculationRulePreferences,
+    CalculationRulePreferencesUpdate,
     CalculationUnitAreaFormat,
     CalculationUnitPreferences,
     CalculationUnitPreferencesUpdate,
@@ -137,8 +140,6 @@ from .types import (
     ClassificationSystemSummary,
     ClassificationSystemUpdate,
     ClassificationSystemsWithItem,
-    ClassificationVisibilityAttribute,
-    ClassificationVisibilityElement,
     ClassificationVisibilityToolDefault,
     CollectionType,
     Collision,
@@ -175,6 +176,7 @@ from .types import (
     CurveApproximation,
     CustomSchemeItem,
     CutPlane,
+    DataSafetyPreferences,
     DatabaseById,
     DatabaseByWindowType,
     DatabaseDetails,
@@ -230,6 +232,7 @@ from .types import (
     DrawingNumberingGridLine,
     DrawingPrimitive,
     DrawingsWithNewLink,
+    DuplicatedAttribute,
     EditModeStateItem,
     EditabilityOfPropertyDefinitionDefaults,
     ElectricalCircuitConnectionData,
@@ -302,6 +305,7 @@ from .types import (
     ElementMEPRoutingParameters,
     ElementMirrorData,
     ElementNotSplit,
+    ElementPolygonVertexIds,
     ElementProfileValues,
     ElementPropertyEditabilityResult,
     ElementPropertyObjects,
@@ -443,6 +447,8 @@ from .types import (
     ImageConversionInput,
     ImageFormat,
     ImageType,
+    ImagingAndCalculationPreferences,
+    ImagingAndCalculationPreferencesUpdate,
     ImportedAttributesByType,
     InputConstraint,
     InteriorElevationData,
@@ -479,10 +485,14 @@ from .types import (
     LayersOfElementDefaults,
     LayoutData,
     LayoutDatabaseId,
+    LayoutPreferences,
+    LayoutPreferencesUpdate,
     LayoutSetting,
     LayoutSettingsData,
     LayoutSubsetSettings,
     LayoutSubsetSettingsChange,
+    LegacyPreferences,
+    LegacyPreferencesUpdate,
     Length,
     LevelDimensionData,
     LevelDimensionsWithDetail,
@@ -493,7 +503,9 @@ from .types import (
     LibraryName,
     LibraryOfLibraryPart,
     LibraryPart2DPrimitive,
+    LibraryPartByGuid,
     LibraryPartByIndex,
+    LibraryPartByName,
     LibraryPartCopyData,
     LibraryPartCreationDetails,
     LibraryPartData,
@@ -743,6 +755,7 @@ from .types import (
     PropertyValuesArrayItem,
     PublisherSet,
     RadialDimensionData,
+    RadialDimensionWithDetails,
     RailingData,
     RailingFromPolylineData,
     RailingRecreationData,
@@ -819,6 +832,7 @@ from .types import (
     Subelement,
     SubsetData,
     SuccessfulExecutionResult,
+    SuccessfulExecutionResultWithWarnings,
     SunDateTime,
     SunDateTimeUpdate,
     SunLightSettings,
@@ -840,6 +854,7 @@ from .types import (
     TextMeasurementData,
     TextsWithDetail,
     ToolDefaultClassifications,
+    ToolDefaultFieldValues,
     ToolDefaultFieldsUpdate,
     ToolDefaultProperties,
     ToolDefaultPropertyEditabilityResult,
@@ -893,6 +908,8 @@ from .types import (
     ZoneReductions,
     ZoneRelationsOfElement,
     ZoneSettings,
+    ZoneStampCategory,
+    ZoneStampOfDefaults,
     ZoneWithDetails,
     Zoom,
 )
@@ -2380,7 +2397,7 @@ class CreateLibraryPartResult(APIModel):
         ...,
         description="Whether the new library part is loaded in the project. It is only loaded when its folder is in a loaded library; otherwise only the file was created.",
     )
-    libraryPart: CreatedLibraryPart | None = None
+    libraryPart: CreatedLibraryPart | None = Field(None, description="Left out when it is not loaded.")
 
 
 class CreateLibraryPartsParameters(APIModel):
@@ -3534,6 +3551,20 @@ class DistributeElementsResult(APIModel):
     )
 
 
+class DuplicateAttributesParameters(APIModel):
+    attributes: list[AttributeDuplicationData] = Field(
+        ...,
+        description="The attributes to duplicate, of any type that can be created (pens and fonts cannot).",
+    )
+
+
+class DuplicateAttributesResult(APIModel):
+    attributeIds: list[DuplicatedAttribute | ErrorItem] = Field(
+        ...,
+        description="One item per input attribute, in the input order: the copy, or an error when no copy was made.",
+    )
+
+
 class DuplicateDesignOptionCombinationsParameters(APIModel):
     designOptionCombinations: list[DesignOptionCombinationIdArrayItem] = Field(
         ..., description="The design option combinations to duplicate."
@@ -3572,7 +3603,7 @@ class ElevateElementsResult(APIModel):
 class ExportFavoritesParameters(APIModel):
     path: str = Field(
         ...,
-        description="Absolute path on the AC host. With the prefs format: if extension matches the Favorite binary format (.prefs), writes a single file; otherwise treats as folder. With the xml format: the folder to write the Favorite files to. With the legacyPRF format: the .prf file to write.",
+        description="Absolute path on the AC host. With the prefs format: Archicad writes a single file when the path has the extension of its Favorite binary file, otherwise a folder of that name. Archicad 29 creates a folder even at a .prefs path (seen with build 3200, #3087); ImportFavorites with the prefs format reads that folder back, and the legacyPRF format writes a single file. With the xml format: the folder to write the Favorite files to. With the legacyPRF format: the .prf file to write.",
     )
     names: list[str] | None = Field(None, description="Optional subset of Favorites to export. Default: export all.")
     format: FavoriteExportFormat | None = Field(
@@ -3581,7 +3612,7 @@ class ExportFavoritesParameters(APIModel):
     )
     overwrite: bool | None = Field(
         None,
-        description="Optional, true by default: an existing file is overwritten. false refuses to export when a file already exists at path, and writes nothing. It needs an export to a single file (prefs format with a .prefs path, or legacyPRF format); with an export to a folder it is an error, as the names of the files written there are Archicad's.",
+        description="Optional, true by default: an existing file is overwritten. false refuses to export when a file or folder already exists at path, and writes nothing. It needs an export to a single file (prefs format with a .prefs path, or legacyPRF format); with an export to a folder it is an error, as the names of the files written there are Archicad's.",
     )
 
 
@@ -4437,9 +4468,7 @@ class GetClassificationItemParentsResult(APIModel):
 
 
 class GetClassificationItemVisibilityParameters(APIModel):
-    targets: list[
-        ClassificationVisibilityElement | ClassificationVisibilityToolDefault | ClassificationVisibilityAttribute
-    ] = Field(
+    targets: list[ElementIdArrayItem | ClassificationVisibilityToolDefault | AttributeIdArrayItem] = Field(
         ...,
         description="The elements, element tool defaults and attributes to check the classification items for.",
         min_length=1,
@@ -4825,6 +4854,10 @@ class GetDetailsOfElementsParameters(APIModel):
         None,
         description="Optional extra fields to return for each element, on top of the ones selected by fields. None of them is returned unless listed here, so callers that do not give this parameter get the same response as before.",
         min_length=1,
+    )
+    readFromOtherDatabases: bool | None = Field(
+        None,
+        description="Optional, default false. When true, a listed element of another database (a drawing on a layout that is not open, an element of a worksheet, a section, a master layout ...) is read in full: the add-on makes the element's own database the current one while it reads it, without opening a window, and puts the starting database back afterwards. Without it, such an element returns only its header fields with fromOtherDatabase set to true. An element whose database cannot be made current (for example a worksheet whose window was never opened) still returns only its header. Archicad 29 already reads such elements in full without this key (seen on macOS), so it changes nothing there.",
     )
 
 
@@ -5418,7 +5451,7 @@ class GetFieldsOfElementDefaultsParameters(APIModel):
 
 
 class GetFieldsOfElementDefaultsResult(APIModel):
-    fieldsOfElementDefaults: list[ElementFieldValues | ErrorItem] = Field(
+    fieldsOfElementDefaults: list[ToolDefaultFieldValues | ErrorItem] = Field(
         ...,
         description="The fields of the tool defaults of each element type, in the input order, or an error when the type has no fields in the table or no tool defaults.",
     )
@@ -6135,13 +6168,21 @@ class GetLibraryPartPicturesResult(APIModel):
         None,
         description="The preview picture for the dark user interface as a base64 encoded PNG. Left out when the library part has none, and before Archicad 29.",
     )
-    gdlPictures: list[str] = Field(
-        ...,
-        description="The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order.",
+    gdlPictures: list[str] | None = Field(
+        None,
+        description="The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order. Left out when they cannot be read; gdlPicturesError then says why.",
+    )
+    gdlPicturesError: str | None = Field(
+        None,
+        description="Why the GDL pictures could not be read or encoded. Only present when gdlPictures is left out; the other pictures are still returned.",
     )
     darkGdlPictures: list[str] | None = Field(
         None,
-        description="The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29.",
+        description="The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29, and when they cannot be read; darkGdlPicturesError then says why.",
+    )
+    darkGdlPicturesError: str | None = Field(
+        None,
+        description="Why the dark GDL pictures could not be read or encoded. Only present when darkGdlPictures is left out; the other pictures are still returned.",
     )
 
 
@@ -6839,6 +6880,17 @@ class GetPolygonFromUserResult(APIModel):
     arcs: list[PolyArc] | None = None
 
 
+class GetPolygonVertexIdsOfElementsParameters(APIModel):
+    elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
+
+
+class GetPolygonVertexIdsOfElementsResult(APIModel):
+    polygonVertexIdsOfElements: list[ElementPolygonVertexIds | ErrorItem] = Field(
+        ...,
+        description="The polygon vertices of each element, aligned with the input array of elements, or an error for an element without a polygon that has vertex IDs.",
+    )
+
+
 class GetPrinterAndPlotterInfoResult(APIModel):
     printer: PrinterInfo | ErrorItem = Field(
         ...,
@@ -6983,6 +7035,11 @@ class GetProjectPreferencesResult(APIModel):
     zones: ZonePreferences | None = None
     referenceLevels: ProjectReferenceLevels | None = None
     floorPlanCutPlane: FloorPlanCutPlanePreferences | None = None
+    legacy: LegacyPreferences | None = None
+    imagingAndCalculation: ImagingAndCalculationPreferences | None = None
+    layouts: LayoutPreferences | None = None
+    dataSafety: DataSafetyPreferences | None = None
+    calculationRules: CalculationRulePreferences | None = None
 
 
 class GetPropertiesOfToolDefaultsParameters(APIModel):
@@ -7881,6 +7938,11 @@ class GetZoneReductionsResult(APIModel):
     )
 
 
+class GetZoneStampOfDefaultsResult(APIModel):
+    stamp: ZoneStampOfDefaults = Field(..., description="The zone stamp of the Zone tool defaults.")
+    category: ZoneStampCategory | None = None
+
+
 class GrantElementsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
     userId: float = Field(
@@ -8022,9 +8084,17 @@ class ImportFavoritesParameters(APIModel):
 
 
 class ImportFavoritesResult(APIModel):
+    success: bool = Field(
+        ...,
+        description="True when the Favorites were imported. False when conflictPolicy=Error with the prefs format stopped the import on a name that already exists (firstConflictName); nothing was imported then.",
+    )
+    addedFavoriteNames: list[str] | None = Field(
+        None,
+        description="Set when success is true: the names of the Favorites the project has after the import and did not have before it, sorted. A Favorite that replaced one of the same name (Overwrite, OverwriteExisting) is not listed, and one RenameNew or Append renamed is listed under its new name.",
+    )
     firstConflictName: str | None = Field(
         None,
-        description="Set when conflictPolicy=Error and a name collided; absent otherwise.",
+        description="Set when conflictPolicy=Error with the prefs format and a name collided (success is false then); absent otherwise.",
     )
 
 
@@ -8312,8 +8382,9 @@ class ModifyBeamsParameters(APIModel):
 
 
 class ModifyBeamsResult(APIModel):
-    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
-        ..., description="A list of execution results."
+    executionResults: list[SuccessfulExecutionResultWithWarnings | FailedExecutionResult] = Field(
+        ...,
+        description="A list of execution results, one per given item. A success may carry warnings about given values Archicad did not apply.",
     )
 
 
@@ -8363,8 +8434,9 @@ class ModifyColumnsParameters(APIModel):
 
 
 class ModifyColumnsResult(APIModel):
-    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
-        ..., description="A list of execution results."
+    executionResults: list[SuccessfulExecutionResultWithWarnings | FailedExecutionResult] = Field(
+        ...,
+        description="A list of execution results, one per given item. A success may carry warnings about given values Archicad did not apply.",
     )
 
 
@@ -8841,6 +8913,19 @@ class ModifyPropertyValueOfElementsParameters(APIModel):
 ModifyPropertyValueOfElementsResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
 
 
+class ModifyRadialDimensionsParameters(APIModel):
+    radialDimensionsWithDetails: list[RadialDimensionWithDetails] = Field(
+        ...,
+        description="The Radial Dimensions to change, each with the settings to change. Only the given settings are changed, also inside marker and textBox; the keys are those CreateRadialDimensions takes and GetDetailsOfElements returns. The measured element and the dimension line cannot be changed here: delete the dimension and create it again with CreateRadialDimensions.",
+    )
+
+
+class ModifyRadialDimensionsResult(APIModel):
+    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
+        ..., description="A list of execution results."
+    )
+
+
 class ModifyRailingsParameters(APIModel):
     railingsWithDetails: list[RailingsWithDetail]
 
@@ -9302,7 +9387,10 @@ class PickLibraryPartFileResult(APIModel):
 
 
 class PickLibraryPartParameters(APIModel):
-    elementType: LibraryPartPickerElementType | None = None
+    elementType: LibraryPartPickerElementType | None = Field(
+        None,
+        description="Without a subtypeUnID the dialog lists the library parts of that tool. Object by default.",
+    )
     subtypeUnID: str | None = Field(
         None,
         description="Limits the dialog to the library parts of this subtype: the unique ID of the subtype library part, its main and revision GUID in the form {main}-{revision}.",
@@ -9333,7 +9421,7 @@ class PickLibraryPartSaveLocationParameters(APIModel):
         None,
         description="The location (library folder and file name) the dialog starts from. Default: <libraryPartType>.gsm in the embedded library of the project.",
     )
-    libraryPartType: LibraryPartSaveLocationType | None = None
+    libraryPartType: LibraryPartSaveLocationType | None = Field(None, description="Default: Object.")
     browseForFolder: bool | None = Field(
         None,
         description="Lets the user save outside the embedded library. Default: false.",
@@ -10997,7 +11085,7 @@ SetGhostStorySettingsResult: TypeAlias = SuccessfulExecutionResult | FailedExecu
 class SetGraphicOverrideRuleGroupOrderParameters(APIModel):
     ruleGroupNames: list[str] = Field(
         ...,
-        description="The names of the rule groups in their new order. The groups not listed keep their order and follow the listed ones.",
+        description="The names of the rule groups in their new order. The groups not listed keep their order and follow the listed ones. Built-in groups, like the Renovation group, cannot be listed and keep their place.",
         min_length=1,
     )
 
@@ -11478,6 +11566,10 @@ class SetProjectPreferencesParameters(APIModel):
     zones: ZonePreferencesUpdate | None = None
     referenceLevels: ProjectReferenceLevelsUpdate | None = None
     floorPlanCutPlane: FloorPlanCutPlanePreferencesUpdate | None = None
+    legacy: LegacyPreferencesUpdate | None = None
+    imagingAndCalculation: ImagingAndCalculationPreferencesUpdate | None = None
+    layouts: LayoutPreferencesUpdate | None = None
+    calculationRules: CalculationRulePreferencesUpdate | None = None
 
 
 class SetProjectPreferencesResult(APIModel):
@@ -11498,6 +11590,18 @@ class SetProjectPreferencesResult(APIModel):
         None, description="The result of the execution."
     )
     floorPlanCutPlane: SuccessfulExecutionResult | FailedExecutionResult | None = Field(
+        None, description="The result of the execution."
+    )
+    legacy: SuccessfulExecutionResult | FailedExecutionResult | None = Field(
+        None, description="The result of the execution."
+    )
+    imagingAndCalculation: SuccessfulExecutionResult | FailedExecutionResult | None = Field(
+        None, description="The result of the execution."
+    )
+    layouts: SuccessfulExecutionResult | FailedExecutionResult | None = Field(
+        None, description="The result of the execution."
+    )
+    calculationRules: SuccessfulExecutionResult | FailedExecutionResult | None = Field(
         None, description="The result of the execution."
     )
 
@@ -11708,6 +11812,31 @@ class SetZoneLabelingSettingsParameters(APIModel):
 
 
 SetZoneLabelingSettingsResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
+
+
+class SetZoneStampOfDefaultsParameters(APIModel):
+    libraryPart: LibraryPartByName | LibraryPartByIndex | LibraryPartByGuid | None = Field(
+        None,
+        description="The new zone stamp of the Zone tool defaults, given by one of name, index or guid. It has to be a zone stamp library part in the loaded libraries. Do not combine with useStampOfCategory.",
+    )
+    useStampOfCategory: bool | None = Field(
+        None,
+        description="When true, the Zone tool defaults get the zone stamp of their Zone Category (the one given in categoryAttributeId, else the current one), as Archicad does when a category is picked in the Zone Settings. Fails when that stamp is not in the loaded libraries. Do not combine with libraryPart.",
+    )
+    categoryAttributeId: AttributeId | None = Field(
+        None,
+        description="The new Zone Category of the Zone tool defaults. Without libraryPart or useStampOfCategory the zone stamp is kept.",
+    )
+
+
+class SetZoneStampOfDefaultsResult(APIModel):
+    executionResult: SuccessfulExecutionResult | FailedExecutionResult = Field(
+        ..., description="The result of the execution."
+    )
+    stamp: ZoneStampOfDefaults | None = Field(
+        None,
+        description="The zone stamp of the Zone tool defaults, read back after the change. Present when the change succeeded.",
+    )
 
 
 class SetZoomParameters(APIModel):

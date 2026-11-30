@@ -119,6 +119,8 @@ from multiconn_archicad.models.tapir.commands import (
     GetOpeningSymbolParametersResult,
     GetOpeningTransformationsParameters,
     GetOpeningTransformationsResult,
+    GetPolygonVertexIdsOfElementsParameters,
+    GetPolygonVertexIdsOfElementsResult,
     GetProfileValuesOfElementsParameters,
     GetProfileValuesOfElementsResult,
     GetPropertyObjectsOfElementsParameters,
@@ -162,6 +164,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetZoneLabelingSettingsResult,
     GetZoneReductionsParameters,
     GetZoneReductionsResult,
+    GetZoneStampOfDefaultsResult,
     HighlightElementsParameters,
     LinkElementsParameters,
     LinkElementsResult,
@@ -239,6 +242,8 @@ from multiconn_archicad.models.tapir.commands import (
     SetURLReferencesOfElementsParameters,
     SetURLReferencesOfElementsResult,
     SetZoneLabelingSettingsParameters,
+    SetZoneStampOfDefaultsParameters,
+    SetZoneStampOfDefaultsResult,
     SolveStairBaselineParameters,
     SolveStairBaselineResult,
     SplitElementsParameters,
@@ -253,6 +258,7 @@ from multiconn_archicad.models.tapir.commands import (
 from multiconn_archicad.models.tapir.types import (
     AlignTo,
     AngleDimensionRecreationData,
+    AttributeId,
     BeamRelations,
     BeamSegmentRelations,
     BoundingBox2D,
@@ -308,6 +314,7 @@ from multiconn_archicad.models.tapir.types import (
     ElementLinks,
     ElementMirrorData,
     ElementNotSplit,
+    ElementPolygonVertexIds,
     ElementProfileValues,
     ElementPropertyObjects,
     ElementQuantityDetails,
@@ -339,6 +346,9 @@ from multiconn_archicad.models.tapir.types import (
     HierarchicalElementOwner,
     HierarchicalOwnerMode,
     ImageType,
+    LibraryPartByGuid,
+    LibraryPartByIndex,
+    LibraryPartByName,
     Line,
     LinkedPropertyObjectsByElement,
     LinkedPropertyObjectsByToolDefault,
@@ -384,6 +394,7 @@ from multiconn_archicad.models.tapir.types import (
     TextContentChange,
     TextMeasurement,
     TextMeasurementData,
+    ToolDefaultFieldValues,
     ToolDefaultFieldsUpdate,
     VisibleSkinStatus,
     WallRelations,
@@ -1589,6 +1600,7 @@ class ElementCommands:
         *,
         filter: ElementTypeFloorLayerFilter | None = None,
         additional_fields: None | list[ElementDetailsAdditionalField] = None,
+        read_from_other_databases: None | bool = None,
     ) -> list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]:
         """
         Gets the details of elements (geometry parameters etc). When elements is omitted, all
@@ -1606,7 +1618,13 @@ class ElementCommands:
         the same keys. A Stair also returns its plan outline (its left and right boundary lines)
         and its walking lines. An element of another database (a layout, a section, a worksheet
         ...) returns only its header fields (type, floor index, layer, draw index) with
-        fromOtherDatabase set to true.
+        fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in
+        full in its own database, without opening a window. Archicad 29 already reads such
+        elements in full without it. From Archicad 28 an MEP element returns the details the MEP
+        commands give: a route (routing element), routing segment or routing node as
+        GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition,
+        terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in
+        GetMEPElements (and in the details of the elements GetMEPElementDetails reads).
 
         Args:
             elements (None | list[ElementIdArrayItem]): Optional list of elements to get details
@@ -1624,6 +1642,16 @@ class ElementCommands:
                 fields to return for each element, on top of the ones selected by fields. None
                 of them is returned unless listed here, so callers that do not give this
                 parameter get the same response as before.
+            read_from_other_databases (None | bool): Optional, default false. When true, a
+                listed element of another database (a drawing on a layout that is not open, an
+                element of a worksheet, a section, a master layout ...) is read in full: the
+                add-on makes the element's own database the current one while it reads it,
+                without opening a window, and puts the starting database back afterwards.
+                Without it, such an element returns only its header fields with
+                fromOtherDatabase set to true. An element whose database cannot be made current
+                (for example a worksheet whose window was never opened) still returns only its
+                header. Archicad 29 already reads such elements in full without this key (seen
+                on macOS), so it changes nothing there.
 
         Returns:
             list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]: One entry per
@@ -1642,6 +1670,7 @@ class ElementCommands:
             "fields": fields,
             "filter": filter,
             "additionalFields": additional_fields,
+            "readFromOtherDatabases": read_from_other_databases,
         }
         validated_params = GetDetailsOfElementsParameters(**params_dict)
         response_dict = self._core.post_tapir_command(
@@ -1868,9 +1897,9 @@ class ElementCommands:
         Lists every field of an element type's struct in the Archicad API (e.g.
         API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and
         GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its
-        path, JSON type, C++ kind, size and whether it is read-only. The list is generated from
-        the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not
-        available.
+        path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list
+        is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer
+        that it is not available.
 
         Args:
             element_type (ElementType): The element type whose fields are listed.
@@ -2185,7 +2214,7 @@ class ElementCommands:
 
     def get_fields_of_element_defaults(
         self, element_types: list[ElementType], fields: None | list[str] = None
-    ) -> list[ElementFieldValues | ErrorItem]:
+    ) -> list[ErrorItem | ToolDefaultFieldValues]:
         """
         Reads fields of the tool defaults of element types, the settings new elements of the
         type get, by their path in the element's struct in the Archicad API (see
@@ -2202,7 +2231,7 @@ class ElementCommands:
                 listed in missingFields.
 
         Returns:
-            list[ElementFieldValues | ErrorItem]: The fields of the tool defaults of each
+            list[ErrorItem | ToolDefaultFieldValues]: The fields of the tool defaults of each
                 element type, in the input order, or an error when the type has no fields in the
                 table or no tool defaults.
 
@@ -2707,15 +2736,54 @@ class ElementCommands:
         validated_response = GetOpeningTransformationsResult.model_validate(response_dict)
         return validated_response.openingTransformations
 
+    def get_polygon_vertex_ids_of_elements(
+        self, elements: list[ElementIdArrayItem]
+    ) -> list[ElementPolygonVertexIds | ErrorItem]:
+        """
+        Gets the polygon vertices of the given elements that have a polygon with vertex IDs
+        (Slabs, Zones, Roofs, Meshes, Fills and others): for each point of the outline and of
+        each hole, in the order GetDetailsOfElements returns them, its coordinate, its index in
+        the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID of
+        the edge that starts at it. These are the inIndex and nodeId a witness point of
+        CreateAssociativeDimensions needs to attach to a vertex (vertexId) or an edge (edgeId)
+        of the polygon; the IDs are kept when vertices are inserted or deleted, so they cannot
+        be worked out from the order of the points. The output is aligned with the input array
+        of elements.
+
+        Args:
+            elements (list[ElementIdArrayItem]): A list of elements.
+
+        Returns:
+            list[ElementPolygonVertexIds | ErrorItem]: The polygon vertices of each element,
+                aligned with the input array of elements, or an error for an element without a
+                polygon that has vertex IDs.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "elements": elements,
+        }
+        validated_params = GetPolygonVertexIdsOfElementsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetPolygonVertexIdsOfElements",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetPolygonVertexIdsOfElementsResult.model_validate(response_dict)
+        return validated_response.polygonVertexIdsOfElements
+
     def get_profile_values_of_elements(
         self, elements: list[ElementIdArrayItem]
     ) -> list[ElementProfileValues | ErrorItem]:
         """
         Returns the custom profiles walls, beams and columns use, with the values the element
         gives them: the width and height of the stretched profile and the value of each profile
-        modifier, measured on the stretched profile of the element (one per Profile wall, one
-        per Profile segment of a beam or column). Read only: the Archicad API has no function
-        that writes an element's modifier values or stretch.
+        modifier, measured on the stretched profile of the element, or on its original profile
+        when Archicad returns the stretched one without modifiers (one per Profile wall, one per
+        Profile segment of a beam or column). Read only: the Archicad API has no function that
+        writes an element's modifier values or stretch.
 
         Args:
             elements (list[ElementIdArrayItem])
@@ -3485,6 +3553,27 @@ class ElementCommands:
         )
         validated_response = GetZoneReductionsResult.model_validate(response_dict)
         return validated_response.reductionsOfZones
+
+    def get_zone_stamp_of_defaults(self) -> GetZoneStampOfDefaultsResult:
+        """
+        Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its
+        library part index, name and main guid, and whether it is missing from the loaded
+        libraries, together with the Zone Category of the defaults and that category's own zone
+        stamp. A project from a template of an older Archicad can carry a default zone stamp
+        that is not loaded; Archicad then refuses every CreateZones call, which
+        SetZoneStampOfDefaults fixes.
+
+        Returns:
+            GetZoneStampOfDefaultsResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        response_dict = self._core.post_tapir_command("GetZoneStampOfDefaults")
+        validated_response = GetZoneStampOfDefaultsResult.model_validate(response_dict)
+        return validated_response
 
     def highlight_elements(
         self,
@@ -4525,18 +4614,18 @@ class ElementCommands:
         angle, height, justification; Label - the text of a text label; Drawing - position,
         angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale
         in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex),
-        colorMode, isTransparentBackground, rasterizeDPI and the anchor (anchorPoint,
-        useOwnOriginAsAnchor). Not written, because the Archicad API does not take them: the
-        geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing
-        Manager's update type and stored in project, and often a placed Drawing's drawingScale,
-        which comes from its source view (the element's result then names the kept value). Other
-        wall, slab, column, beam, stair and object settings are written by their Modify
-        commands, and the name, ID and clip polygon of Detail and Worksheet markers by
-        ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the
-        item, and nothing of it is changed. An element Archicad does not let you edit (its layer
-        is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a
-        failed execution result naming the reason; a Drawing setting Archicad kept unchanged is
-        named in a failed execution result too.
+        colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint,
+        useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written,
+        because the Archicad API does not take them: the geometry of a Spline, the source of a
+        Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a
+        placed Drawing's drawingScale, which comes from its source view (the element's result
+        then names the kept value). Other wall, slab, column, beam, stair and object settings
+        are written by their Modify commands, and the name, ID and clip polygon of Detail and
+        Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or
+        Worksheet marker fail the item, and nothing of it is changed. An element Archicad does
+        not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by
+        you in teamwork) gets a failed execution result naming the reason; a Drawing setting
+        Archicad kept unchanged is named in a failed execution result too.
 
         Args:
             elements_with_details (list[ElementsWithDetail]): The elements with parameters.
@@ -4568,7 +4657,11 @@ class ElementCommands:
         Writes fields of elements by their path in the element's struct in the Archicad API (see
         GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given
         fields, in one undoable command. Each value is read back afterwards: one Archicad did
-        not keep is reported as a failure that names the field and the value Archicad kept.
+        not keep is reported as a failure that names the field and the value Archicad kept. A
+        refusal or a value not kept also names the known condition behind it: the automatic
+        story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not
+        take, linked arrowheads, or a railing component Archicad generates from its node or
+        segment.
 
         Args:
             elements_with_fields (list[ElementFieldsUpdate]): The elements to change and the
@@ -5320,8 +5413,9 @@ class ElementCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Sets the web link (URL reference) of the given elements: a URL with a description, shown
-        in Archicad in the element's settings under Element Information > Link. Fails with
-        APIERR_MOREUSER for an element that already holds a link.
+        in Archicad in the element's settings under Element Information > Link. Without a
+        description the URL is used as the description. Fails with APIERR_MOREUSER for an
+        element that already holds a link.
 
         Args:
             elements_with_url_references (list[ElementURLReferenceUpdate]): The elements and the
@@ -5378,6 +5472,54 @@ class ElementCommands:
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
         validated_response = TypeAdapter(SuccessfulExecutionResult).validate_python(response_dict)
+        return validated_response
+
+    def set_zone_stamp_of_defaults(
+        self,
+        library_part: LibraryPartByGuid | LibraryPartByIndex | LibraryPartByName | None = None,
+        use_stamp_of_category: None | bool = None,
+        category_attribute_id: AttributeId | None = None,
+    ) -> SetZoneStampOfDefaultsResult:
+        """
+        Changes the zone stamp and/or the Zone Category of the Zone tool defaults. The zone
+        stamp is given by name, index or guid (libraryPart), or taken from the Zone Category
+        (useStampOfCategory); the defaults get the new stamp's own parameters. Returns the zone
+        stamp read back. Use it when CreateZones fails because the default zone stamp is missing
+        (see GetZoneStampOfDefaults); like a change in the Zone Settings dialog, it is saved
+        with the project.
+
+        Args:
+            library_part (LibraryPartByGuid | LibraryPartByIndex | LibraryPartByName | None):
+                The new zone stamp of the Zone tool defaults, given by one of name, index or
+                guid. It has to be a zone stamp library part in the loaded libraries. Do not
+                combine with useStampOfCategory.
+            use_stamp_of_category (None | bool): When true, the Zone tool defaults get the zone
+                stamp of their Zone Category (the one given in categoryAttributeId, else the
+                current one), as Archicad does when a category is picked in the Zone Settings.
+                Fails when that stamp is not in the loaded libraries. Do not combine with
+                libraryPart.
+            category_attribute_id (AttributeId | None): The new Zone Category of the Zone tool
+                defaults. Without libraryPart or useStampOfCategory the zone stamp is kept.
+
+        Returns:
+            SetZoneStampOfDefaultsResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "libraryPart": library_part,
+            "useStampOfCategory": use_stamp_of_category,
+            "categoryAttributeId": category_attribute_id,
+        }
+        validated_params = SetZoneStampOfDefaultsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "SetZoneStampOfDefaults",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = SetZoneStampOfDefaultsResult.model_validate(response_dict)
         return validated_response
 
     def solve_stair_baseline(self, stairs_data: list[StairBaselineData]) -> list[ErrorItem | StairBaselineSolution]:

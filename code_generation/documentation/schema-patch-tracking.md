@@ -1,8 +1,58 @@
 # Active Tapir schema refinements
 
-Client target: **Tapir 2.0.1**. Released documentation checked: **2026-11-24**. The active operations live in [the patch source](../shared/schema_patching.py). The dated sections below preserve the candidate batches at their stated baselines. See the [2.0.1 adoption record](reports/codegen/tapir-2.0.1.md) for released definitions, compatibility aliases and follow-up.
+Client target: **Tapir 2.0.2**. Released documentation checked: **2026-11-30**. The active operations live in [the patch source](../shared/schema_patching.py). The dated sections below preserve the candidate batches at their stated baselines. See the [2.0.2 adoption record](reports/codegen/tapir-2.0.2.md) for released definitions, compatibility aliases and follow-up.
 
-Required-only union-member naming is **Permanent client policy**, reclassified on 2026-11-28 at the user's request. The 16 reclassified `name_required_variants` operations (34 public names) live in `apply_permanent_variant_patches`, after Temporary producers. They are excluded from this upstream retirement queue. A further direct Permanent naming operation preserves the two database selector types after the #3134 reversion, included in Tapir 2.0.2. The next generation targets that release; no compatibility path for the older named source form is retained. The current expanded inventory is **129 Permanent, 704 Temporary and seven Breaking source-review operations**; an equivalent shared-field replacement now runs once before its variants are named. Historical release counts/classifications below describe their dated baselines and are superseded by this decision. Genuinely distinct union-branch extractions remain Temporary.
+Required-only union-member naming is **Permanent client policy**, reclassified on 2026-11-28 at the user's request. The 16 reclassified `name_required_variants` operations (34 public names) live in `apply_permanent_variant_patches`, after Temporary producers. They are excluded from this upstream retirement queue. A further direct Permanent naming operation preserves the two database selector types after the #3134 reversion, included in Tapir 2.0.2. The current generation adopts that released shared selector form; no compatibility path for the older named source form is retained. The current expanded inventory is **130 Permanent, 248 Temporary and seven Breaking source-review operations**. Historical release counts/classifications below describe their dated baselines and are superseded by the adoption decisions below. Genuinely distinct union-branch extractions remain Temporary.
+
+## Tapir 2.0.2 adoption — 2026-11-30
+
+The fetched 2.0.2 documentation supplies the named definitions and consumer
+references for **502 existing Temporary operations**. Retire those operations
+after comparing the released contracts with the patched 2.0.1 baseline. This
+adopts the released analytical, preferences, graphic override, stair, library,
+property, MEP, structure, attribute, navigation and geometry refinements described
+in the dated batches below; it does not retire a whole historical batch by PR
+status. The patch source owns the exact remaining producer and consumer paths.
+The original database selector `anyOf` is named locally by the unchanged Permanent
+policy, and all 17 conditional-naming operations remain active.
+
+Retain **14 additional Python compatibility aliases** in
+[model_aliases.py](../shared/model_aliases.py), including the broader analytical
+part ID, skylight anchors/modes, classification visibility wrappers, shell/roof
+enums, stair enums and shared radial dimension marker. Most contracts are
+equivalent. The released radial marker adopts `DimensionMarker`: fields become
+optional, pens are bounded to 1–255 and supplied sizes must be positive. Released
+preference selectors widen to 11 pages, stair vertex details gain optional winder
+settings, and element-field definitions gain `readOnlyReason`.
+
+All **seven Breaking source-review corrections remain necessary**. The release
+extracts four previously inline untyped records without supplying their missing
+object types. Retarget those same four operations to `HotlinkDesignOptionsByNode`,
+`HotlinkDesignOptionsByElement`, `LibraryPartTypeDetails` and
+`LibraryPartSubtypeCheck`; keep the existing `ElementClassificationItemArray`,
+`LibPartDetails` and `PropertyValuesArrayItem` operations unchanged. Their original
+consumers remain the two `GetHotlinkDesignOptionTablesParameters/hotlinks/items`
+branches, `GetLibraryPartTypeDetailsResult/libraryParts/items/oneOf/0` and
+`IsLibraryPartSubtypeOfResult/results/items/oneOf/0`. Extraction does not resolve
+the acceptance question. The separate `FavoriteContents.classifications` wrapped
+versus direct-ID question remains open. No implementation source was inspected.
+
+Add **one Permanent modification-item naming operation** for
+`ModifyRadialDimensionsParameters/radialDimensionsWithDetails/items`, and **46
+Temporary operations** for new duplication/polygon/stamp records, complete versus
+partial preference pages, shared rule/page contracts and dimension enums. The new
+Temporary retirement scope is the final four reason groups in
+`apply_temporary_patches`: retire each producer and consumer only when released
+documentation supplies equivalent named definitions and references, preserving
+fields, requiredness, bounds, enum values and unions. Keep `BeamShape`, `WitnessForm`,
+`LeaderShape` and `PropertyType` identities when adopting future naming changes.
+Readback enums with `Unknown` remain distinct from narrower write enums.
+
+Unchanged inventory is 129 Permanent, 202 Temporary and three source-review
+operations; four source-review calls are retargeted, with no classification change.
+The remaining opening/marker, view/annotation, stair-input/railing, 3D-document and
+generic GDL follow-ups below are still consumer-specific retirement work. The 46
+new Temporary operations have not been submitted upstream by this run.
 
 ## Tapir 2.0.1 draft proposals and database selector restoration — 2026-11-28
 

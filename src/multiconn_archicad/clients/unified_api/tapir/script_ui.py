@@ -227,7 +227,8 @@ class ScriptUiCommands:
         Places nothing.
 
         Args:
-            element_type (LibraryPartPickerElementType | None)
+            element_type (LibraryPartPickerElementType | None): Without a subtypeUnID the dialog
+                lists the library parts of that tool. Object by default.
             subtype_un_id (None | str): Limits the dialog to the library parts of this subtype:
                 the unique ID of the subtype library part, its main and revision GUID in the
                 form {main}-{revision}.
@@ -296,7 +297,7 @@ class ScriptUiCommands:
             default_path (None | str): The location (library folder and file name) the dialog
                 starts from. Default: <libraryPartType>.gsm in the embedded library of the
                 project.
-            library_part_type (LibraryPartSaveLocationType | None)
+            library_part_type (LibraryPartSaveLocationType | None): Default: Object.
             browse_for_folder (None | bool): Lets the user save outside the embedded library.
                 Default: false.
             title (None | str): The title of the dialog. Default: Archicad's own title.

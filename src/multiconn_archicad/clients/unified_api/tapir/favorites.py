@@ -508,14 +508,18 @@ class FavoritesCommands:
         """
         Export the project's Favorites to a .prefs file or folder. From Archicad 29 they can
         also be exported to a folder of Favorite files (xml format) or to a legacy .prf file
-        (legacyPRF format). With overwrite false an export to a single file refuses to replace
-        an existing file.
+        (legacyPRF format). Archicad 29 writes a folder with the prefs format even at a .prefs
+        path; ImportFavorites reads it back. With overwrite false an export to a single file
+        refuses to replace an existing file.
 
         Args:
-            path (str): Absolute path on the AC host. With the prefs format: if extension
-                matches the Favorite binary format (.prefs), writes a single file; otherwise
-                treats as folder. With the xml format: the folder to write the Favorite files
-                to. With the legacyPRF format: the .prf file to write.
+            path (str): Absolute path on the AC host. With the prefs format: Archicad writes a
+                single file when the path has the extension of its Favorite binary file,
+                otherwise a folder of that name. Archicad 29 creates a folder even at a .prefs
+                path (seen with build 3200, #3087); ImportFavorites with the prefs format reads
+                that folder back, and the legacyPRF format writes a single file. With the xml
+                format: the folder to write the Favorite files to. With the legacyPRF format:
+                the .prf file to write.
             names (None | list[str]): Optional subset of Favorites to export. Default: export
                 all.
             format (FavoriteExportFormat | None): prefs (the default) works in every Archicad
@@ -523,9 +527,9 @@ class FavoritesCommands:
                 exports to a Favorites file of earlier Archicad versions; these two require
                 Archicad 29 or newer.
             overwrite (None | bool): Optional, true by default: an existing file is overwritten.
-                false refuses to export when a file already exists at path, and writes nothing.
-                It needs an export to a single file (prefs format with a .prefs path, or
-                legacyPRF format); with an export to a folder it is an error, as the names of
+                false refuses to export when a file or folder already exists at path, and writes
+                nothing. It needs an export to a single file (prefs format with a .prefs path,
+                or legacyPRF format); with an export to a folder it is an error, as the names of
                 the files written there are Archicad's.
 
         Returns:
@@ -795,13 +799,14 @@ class FavoritesCommands:
         target_folder: None | list[str] = None,
         import_folders: None | bool = None,
         conflict_policy: FavoriteImportConflictPolicy | None = None,
-    ) -> None | str:
+    ) -> ImportFavoritesResult:
         """
         Import Favorites from a .prefs file or folder into the current project. From Archicad 29
         they can also be imported from a folder of Favorite files (xml format, all of them or
         the given fileNames) or from a legacy .prf file (legacyPRF format), with the conflict
-        policies Error, Skip, OverwriteExisting and RenameNew. In a Teamwork project the
-        Favorites lockable object set must be reserved first (see ReserveLockableObjectSet).
+        policies Error, Skip, OverwriteExisting and RenameNew. The answer says whether the
+        import succeeded and names the Favorites it added to the project. In a Teamwork project
+        the Favorites lockable object set must be reserved first (see ReserveLockableObjectSet).
 
         Args:
             path (str): Absolute path on the AC host. With the prefs format: a Favorites file
@@ -818,7 +823,7 @@ class FavoritesCommands:
             conflict_policy (FavoriteImportConflictPolicy | None)
 
         Returns:
-            None | str: Set when conflictPolicy=Error and a name collided; absent otherwise.
+            ImportFavoritesResult
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -839,7 +844,7 @@ class FavoritesCommands:
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
         validated_response = ImportFavoritesResult.model_validate(response_dict)
-        return validated_response.firstConflictName
+        return validated_response
 
     def move_favorite_folder(self, folder: list[str], target_folder: list[str]) -> list[str]:
         """
