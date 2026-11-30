@@ -6561,7 +6561,6 @@ class LibraryPartIdentifier(UnionModel):
     index: int | None = Field(default=None, description='The index of the library part, as GetAvailableLibraryParts returns it. Indices may change when the libraries are reloaded.')
     name: str | None = Field(default=None, description='The name of the library part, as GetAvailableLibraryParts returns it in documentName and GetDetailsOfElements in libPart.name.')
     unId: str | None = Field(default=None, description="The full unique ID of the library part: main and revision GUID in the form '{MAIN-GUID}-{REVISION-GUID}', as GetLibraryPartDetails returns it.")
-    model_config = ConfigDict(extra='forbid')
 
 
 class LibraryPartIdentifierByIndex(LibraryPartIdentifier):
@@ -6579,7 +6578,7 @@ class LibraryPartIdentifierByUniqueId(LibraryPartIdentifier):
     unId: str = Field(description="The full unique ID of the library part: main and revision GUID in the form '{MAIN-GUID}-{REVISION-GUID}', as GetLibraryPartDetails returns it.")
 
 
-bind_variants(LibraryPartIdentifier, LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId, operator='oneOf', groups=(('index',), ('name',), ('unId',)), nullable=())
+bind_variants(LibraryPartIdentifier, LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId, operator='oneOf', groups=(('index',), ('name',), ('unId',)))
 
 
 class LockStatus(Enum):
@@ -6639,7 +6638,6 @@ class LibraryPartIndexAndPassword(APIModel):
 class LibraryPartIndexOrPath(UnionModel):
     index: int | None = Field(default=None, description='The index of a loaded library part, as GetAvailableLibraryParts returns it.')
     path: str | None = Field(default=None, description='The path of a library part file, for example a .gsm file.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class LibraryPartLookupByIndex(LibraryPartIndexOrPath):
@@ -6652,7 +6650,7 @@ class LibraryPartLookupByPath(LibraryPartIndexOrPath):
     path: str = Field(description='The path of a library part file, for example a .gsm file.')
 
 
-bind_variants(LibraryPartIndexOrPath, LibraryPartLookupByIndex | LibraryPartLookupByPath, operator='oneOf', groups=(('index',), ('path',)), nullable=())
+bind_variants(LibraryPartIndexOrPath, LibraryPartLookupByIndex | LibraryPartLookupByPath, operator='oneOf', groups=(('index',), ('path',)))
 
 
 class LibraryPartKind(Enum):
@@ -6775,7 +6773,6 @@ class LibraryPartNameOrIndex(UnionModel):
     name: str | None = Field(default=None, description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm').")
     index: int | None = Field(default=None, description='The index of the library part, as returned by FindLibraryParts.')
     password: str | None = Field(default=None, description='Optional. The password of a password protected library part, used to read its scripts.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class LibraryPartScriptsByName(LibraryPartNameOrIndex):
@@ -6788,7 +6785,7 @@ class LibraryPartScriptsByIndex(LibraryPartNameOrIndex):
     index: int = Field(description='The index of the library part, as returned by FindLibraryParts.')
 
 
-bind_variants(LibraryPartNameOrIndex, LibraryPartScriptsByName | LibraryPartScriptsByIndex, operator='oneOf', groups=(('name',), ('index',)), nullable=())
+bind_variants(LibraryPartNameOrIndex, LibraryPartScriptsByName | LibraryPartScriptsByIndex, operator='oneOf', groups=(('name',), ('index',)))
 
 
 class LibraryPartObjectDetails(APIModel):
@@ -6999,7 +6996,6 @@ class LibraryPartScriptsUpdate(UnionModel):
     name: str = Field(description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').")
     scripts: LibraryPartScripts | None = None
     deleteScripts: list[LibraryPartScriptType] | None = Field(default=None, description='Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.', min_length=1)
-    model_config = ConfigDict(extra='forbid')
 
 
 class LibraryPartScriptDataWithScripts(LibraryPartScriptsUpdate):
@@ -7012,7 +7008,7 @@ class LibraryPartScriptDataWithDeletions(LibraryPartScriptsUpdate):
     deleteScripts: list[LibraryPartScriptType] = Field(description='Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.', min_length=1)
 
 
-bind_variants(LibraryPartScriptsUpdate, LibraryPartScriptDataWithScripts | LibraryPartScriptDataWithDeletions, operator='anyOf', groups=(('scripts',), ('deleteScripts',)), nullable=())
+bind_variants(LibraryPartScriptsUpdate, LibraryPartScriptDataWithScripts | LibraryPartScriptDataWithDeletions, operator='anyOf', groups=(('scripts',), ('deleteScripts',)))
 
 
 class LibraryPartSection(APIModel):
@@ -7164,7 +7160,6 @@ class LibraryPartTypeDetails(APIModel):
 class LibraryToRemove(UnionModel):
     name: str | None = Field(default=None, description='The name of the library, as returned by GetLibraries.')
     path: str | None = Field(default=None, description='The absolute path of the library, as returned by GetLibraries.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class LibraryRemovalByName(LibraryToRemove):
@@ -7177,7 +7172,7 @@ class LibraryRemovalByPath(LibraryToRemove):
     path: str = Field(description='The absolute path of the library, as returned by GetLibraries.')
 
 
-bind_variants(LibraryToRemove, LibraryRemovalByName | LibraryRemovalByPath, operator='oneOf', groups=(('name',), ('path',)), nullable=())
+bind_variants(LibraryToRemove, LibraryRemovalByName | LibraryRemovalByPath, operator='oneOf', groups=(('name',), ('path',)))
 
 
 class LineArrowheadType(Enum):
@@ -10919,7 +10914,6 @@ class RoofLevel(UnionModel):
     levelAngle: float | None = Field(default=None, gt=0.0)
     height: float | None = Field(default=None, description='The same as levelHeight, as GetDetailsOfElements reads it.')
     angle: float | None = Field(default=None, description='The same as levelAngle, as GetDetailsOfElements reads it.', gt=0.0)
-    model_config = ConfigDict(extra='forbid')
 
 
 class RoofLevelWithLevelHeight(RoofLevel):
@@ -10934,7 +10928,7 @@ class RoofLevelWithHeight(RoofLevel):
     angle: float = Field(description='The same as levelAngle, as GetDetailsOfElements reads it.', gt=0.0)
 
 
-bind_variants(RoofLevel, RoofLevelWithLevelHeight | RoofLevelWithHeight, operator='anyOf', groups=(('levelHeight', 'levelAngle'), ('height', 'angle')), nullable=())
+bind_variants(RoofLevel, RoofLevelWithLevelHeight | RoofLevelWithHeight, operator='anyOf', groups=(('levelHeight', 'levelAngle'), ('height', 'angle')))
 
 
 class RoofOverhangType(Enum):
@@ -11511,7 +11505,6 @@ class Set3DWindowSettingsResult(APIModel):
 class SetActiveRenovationFilterParameters(UnionModel):
     renovationFilterId: GuidId | None = Field(default=None, description='Identifier of the renovation filter, as listed by GetRenovationFilters. Takes precedence over name when both are given.')
     name: str | None = Field(default=None, description='Name of the renovation filter. An exact match wins over a case-insensitive one.', min_length=1)
-    model_config = ConfigDict(extra='forbid')
 
 
 class ActiveRenovationFilterById(SetActiveRenovationFilterParameters):
@@ -11524,7 +11517,7 @@ class ActiveRenovationFilterByName(SetActiveRenovationFilterParameters):
     name: str = Field(description='Name of the renovation filter. An exact match wins over a case-insensitive one.', min_length=1)
 
 
-bind_variants(SetActiveRenovationFilterParameters, ActiveRenovationFilterById | ActiveRenovationFilterByName, operator='anyOf', groups=(('renovationFilterId',), ('name',)), nullable=())
+bind_variants(SetActiveRenovationFilterParameters, ActiveRenovationFilterById | ActiveRenovationFilterByName, operator='anyOf', groups=(('renovationFilterId',), ('name',)))
 
 
 class SetAnalyticalVisibilitySettingsParameters(APIModel):
@@ -13744,7 +13737,6 @@ class TextMeasurementData(UnionModel):
     underline: bool | None = Field(default=None, description='Underline style. Optional, default false.')
     slant: float | None = Field(default=None, description='The slant angle of the characters in radians; pi/2 (the default) is upright text.')
     inModelUnits: bool | None = Field(default=None, description='When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class TextMeasurementByFontIndex(TextMeasurementData):
@@ -13757,7 +13749,7 @@ class TextMeasurementByFontName(TextMeasurementData):
     fontName: str = Field(description="Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required.")
 
 
-bind_variants(TextMeasurementData, TextMeasurementByFontIndex | TextMeasurementByFontName, operator='anyOf', groups=(('fontIndex',), ('fontName',)), nullable=())
+bind_variants(TextMeasurementData, TextMeasurementByFontIndex | TextMeasurementByFontName, operator='anyOf', groups=(('fontIndex',), ('fontName',)))
 
 
 class TextRunDetails(APIModel):
@@ -14876,7 +14868,6 @@ class Zoom(APIModel):
 class ModelViewOptionDetailsSelector(UnionModel):
     modelViewOptionId: ModelViewOptionId | None = Field(default=None, description='The identifier of the model view option combination (see FindModelViewOption).')
     name: str | None = Field(default=None, description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class ModelViewOptionDetailsById(ModelViewOptionDetailsSelector):
@@ -14889,7 +14880,7 @@ class ModelViewOptionDetailsByName(ModelViewOptionDetailsSelector):
     name: str = Field(description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
 
 
-bind_variants(ModelViewOptionDetailsSelector, ModelViewOptionDetailsById | ModelViewOptionDetailsByName, operator='oneOf', groups=(('modelViewOptionId',), ('name',)), nullable=())
+bind_variants(ModelViewOptionDetailsSelector, ModelViewOptionDetailsById | ModelViewOptionDetailsByName, operator='oneOf', groups=(('modelViewOptionId',), ('name',)))
 
 
 class AddCommentToIssueParameters(APIModel):
@@ -16736,7 +16727,6 @@ class DatabaseIdAndWindowType(UnionModel):
     windowType: WindowType | None = None
     databaseId: DatabaseId | None = Field(default=None, description='The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.')
     storyIndex: int | None = Field(default=None, description="Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.")
-    model_config = ConfigDict(extra='forbid')
 
 
 class DatabaseByWindowType(DatabaseIdAndWindowType):
@@ -16749,7 +16739,7 @@ class DatabaseById(DatabaseIdAndWindowType):
     databaseId: DatabaseId = Field(description='The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.')
 
 
-bind_variants(DatabaseIdAndWindowType, DatabaseByWindowType | DatabaseById, operator='anyOf', groups=(('windowType',), ('databaseId',)), nullable=())
+bind_variants(DatabaseIdAndWindowType, DatabaseByWindowType | DatabaseById, operator='anyOf', groups=(('windowType',), ('databaseId',)))
 
 
 class DatabaseIdArrayItem(APIModel):
@@ -17695,7 +17685,6 @@ class ElementPropertyValue(UnionModel):
     propertyId: PropertyId
     propertyValue: PropertyValue | None = None
     valueStatus: ValueStatus | None = Field(default=None, description="Value (the default) sets propertyValue. Default removes the element's own value, so the property shows its default value (or its expression) again. UserUndefined sets the value to undefined. propertyValue is not needed and is ignored for Default and UserUndefined.")
-    model_config = ConfigDict(extra='forbid')
 
 
 class ElementPropertyValueWithValue(ElementPropertyValue):
@@ -17708,7 +17697,7 @@ class ElementPropertyValueWithStatus(ElementPropertyValue):
     valueStatus: ValueStatus = Field(description="Value (the default) sets propertyValue. Default removes the element's own value, so the property shows its default value (or its expression) again. UserUndefined sets the value to undefined. propertyValue is not needed and is ignored for Default and UserUndefined.")
 
 
-bind_variants(ElementPropertyValue, ElementPropertyValueWithValue | ElementPropertyValueWithStatus, operator='anyOf', groups=(('propertyValue',), ('valueStatus',)), nullable=())
+bind_variants(ElementPropertyValue, ElementPropertyValueWithValue | ElementPropertyValueWithStatus, operator='anyOf', groups=(('propertyValue',), ('valueStatus',)))
 
 
 class ElementReservationStatus(APIModel):
@@ -18085,7 +18074,6 @@ class FindModelViewOptionParameters(UnionModel):
     """
     modelViewOptionId: ModelViewOptionId | None = None
     name: str | None = Field(default=None, description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class ModelViewOptionById(FindModelViewOptionParameters):
@@ -18098,7 +18086,7 @@ class ModelViewOptionByName(FindModelViewOptionParameters):
     name: str = Field(description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
 
 
-bind_variants(FindModelViewOptionParameters, ModelViewOptionById | ModelViewOptionByName, operator='oneOf', groups=(('modelViewOptionId',), ('name',)), nullable=())
+bind_variants(FindModelViewOptionParameters, ModelViewOptionById | ModelViewOptionByName, operator='oneOf', groups=(('modelViewOptionId',), ('name',)))
 
 
 class FindModelViewOptionResult(APIModel):
@@ -22718,7 +22706,6 @@ class Hole2D(UnionModel):
     polygonOutline: list[Coordinate2D] | None = Field(default=None, description='The 2D coordinates of the edge of the hole.', min_length=3)
     polygonCoordinates: list[Coordinate2D] | None = Field(default=None, description='Legacy alias of polygonOutline.', min_length=3)
     polygonArcs: list[PolyArc] | None = Field(default=None, description='Polygon outline arcs of the hole.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class Hole2DWithOutline(Hole2D):
@@ -22731,7 +22718,7 @@ class Hole2DWithLegacyCoordinates(Hole2D):
     polygonCoordinates: list[Coordinate2D] = Field(description='Legacy alias of polygonOutline.', min_length=3)
 
 
-bind_variants(Hole2D, Hole2DWithOutline | Hole2DWithLegacyCoordinates, operator='oneOf', groups=(('polygonOutline',), ('polygonCoordinates',)), nullable=())
+bind_variants(Hole2D, Hole2DWithOutline | Hole2DWithLegacyCoordinates, operator='oneOf', groups=(('polygonOutline',), ('polygonCoordinates',)))
 
 
 class Hole3D(APIModel):
@@ -27052,7 +27039,6 @@ class PerspectiveProjectionParameters(APIModel):
 class Set3DProjectionSettingsParameters(UnionModel):
     perspective: PerspectiveProjectionParameters | None = None
     axonometry: Axonometry | None = Field(default=None, description='Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class PerspectiveProjectionSettings(Set3DProjectionSettingsParameters):
@@ -27065,7 +27051,7 @@ class AxonometricProjectionSettings(Set3DProjectionSettingsParameters):
     axonometry: Axonometry = Field(description='Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.')
 
 
-bind_variants(Set3DProjectionSettingsParameters, PerspectiveProjectionSettings | AxonometricProjectionSettings, operator='oneOf', groups=(('perspective',), ('axonometry',)), nullable=())
+bind_variants(Set3DProjectionSettingsParameters, PerspectiveProjectionSettings | AxonometricProjectionSettings, operator='oneOf', groups=(('perspective',), ('axonometry',)))
 
 
 PhotoRenderResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -29633,7 +29619,6 @@ class SetActiveGraphicalOverrideCombinationParameters(UnionModel):
     """
     combinationId: GraphicOverrideCombinationId | None = None
     name: str | None = Field(default=None, description='The name of the graphic override combination, as shown in Document > Graphic Overrides > Graphic Override Combinations.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class ActiveGraphicalOverrideCombinationById(SetActiveGraphicalOverrideCombinationParameters):
@@ -29646,7 +29631,7 @@ class ActiveGraphicalOverrideCombinationByName(SetActiveGraphicalOverrideCombina
     name: str = Field(description='The name of the graphic override combination, as shown in Document > Graphic Overrides > Graphic Override Combinations.')
 
 
-bind_variants(SetActiveGraphicalOverrideCombinationParameters, ActiveGraphicalOverrideCombinationById | ActiveGraphicalOverrideCombinationByName, operator='oneOf', groups=(('combinationId',), ('name',)), nullable=())
+bind_variants(SetActiveGraphicalOverrideCombinationParameters, ActiveGraphicalOverrideCombinationById | ActiveGraphicalOverrideCombinationByName, operator='oneOf', groups=(('combinationId',), ('name',)))
 
 
 SetActiveGraphicalOverrideCombinationResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -31921,7 +31906,6 @@ class TextData(UnionModel):
     width: float | None = Field(default=None, description="Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false.", gt=0.0)
     floorIndex: int | None = Field(default=None, description="Optional floor index. If omitted, derived from the coordinate's z value.")
     layerIndex: int | None = Field(default=None, description='Optional layer attribute index. If omitted, the Text tool default layer is used.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class TextDataWithText(TextData):
@@ -31934,7 +31918,7 @@ class TextDataWithRuns(TextData):
     runs: list[TextRunDetails] = Field(description="Multi-style text content: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given.", min_length=1)
 
 
-bind_variants(TextData, TextDataWithText | TextDataWithRuns, operator='anyOf', groups=(('text',), ('runs',)), nullable=())
+bind_variants(TextData, TextDataWithText | TextDataWithRuns, operator='anyOf', groups=(('text',), ('runs',)))
 
 
 class TextDetails(APIModel):
@@ -44936,7 +44920,6 @@ class ElementFromAnalyticalMemberData(UnionModel):
     surfaceMember: AnalyticalSurfaceMember | None = Field(default=None, description='A surface member, creating a wall, a slab or a roof.')
     segmentedSurfaceMembers: list[AnalyticalSurfaceMember] | None = Field(default=None, description='The segments of a segmented surface member (a curved wall), creating one element.', min_length=1)
     favoriteName: str | None = Field(default=None, description='The name of the favorite whose settings the new element gets.')
-    model_config = ConfigDict(extra='forbid')
 
 
 class ElementFromCurveMemberData(ElementFromAnalyticalMemberData):
@@ -44954,7 +44937,7 @@ class ElementFromSegmentedSurfaceMembersData(ElementFromAnalyticalMemberData):
     segmentedSurfaceMembers: list[AnalyticalSurfaceMember] = Field(description='The segments of a segmented surface member (a curved wall), creating one element.', min_length=1)
 
 
-bind_variants(ElementFromAnalyticalMemberData, ElementFromCurveMemberData | ElementFromSurfaceMemberData | ElementFromSegmentedSurfaceMembersData, operator='oneOf', groups=(('curveMember',), ('surfaceMember',), ('segmentedSurfaceMembers',)), nullable=())
+bind_variants(ElementFromAnalyticalMemberData, ElementFromCurveMemberData | ElementFromSurfaceMemberData | ElementFromSegmentedSurfaceMembersData, operator='oneOf', groups=(('curveMember',), ('surfaceMember',), ('segmentedSurfaceMembers',)))
 
 
 class ElementGroupParameters(APIModel):

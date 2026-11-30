@@ -1,4 +1,5 @@
 from copy import deepcopy
+import ast
 import importlib
 import json
 from pathlib import Path
@@ -149,7 +150,7 @@ def test_adapter_variants_follow_new_schema_alternatives(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("form", ["inline", "references"])
-def test_exclusive_generated_constructors_keep_oneof_and_closed_records(form, tmp_path, monkeypatch):
+def test_exclusive_generated_constructors_keep_oneof_and_ignore_extra_fields(form, tmp_path, monkeypatch):
     from jsonschema import Draft7Validator
 
     schema = _schema(form)
@@ -160,10 +161,7 @@ def test_exclusive_generated_constructors_keep_oneof_and_closed_records(form, tm
     assert model(height=3, angle=0.5).height == 3
     assert model(height=3, angle=0.5, levelHeight=1).levelHeight == 1
     assert model(levelHeight=None, height=3, angle=0.5).model_dump() == {"height": 3, "angle": 0.5}
-    for payload in (
-        {"height": 3, "angle": 0.5, "levelHeight": 1, "levelAngle": 0.7},
-        {"height": 3, "angle": 0.5, "typo": 1},
-    ):
+    for payload in ({"height": 3, "angle": 0.5, "levelHeight": 1, "levelAngle": 0.7},):
         with pytest.raises(ValidationError):
             model(**payload)
         with pytest.raises(ValidationError):
@@ -172,6 +170,8 @@ def test_exclusive_generated_constructors_keep_oneof_and_closed_records(form, tm
             output = model.model_json_schema(mode=mode)
             assert "oneOf" in output
             assert not Draft7Validator(output).is_valid(payload)
+    for constructor in (model, module.RoofLevelWithHeight):
+        assert constructor(height=3, angle=0.5, futureField=1).model_dump() == {"height": 3, "angle": 0.5}
 
 
 @pytest.mark.parametrize("property_name", ["description", "title", "examples"])
@@ -404,18 +404,20 @@ def test_every_published_family_preserves_branches_and_wire_contract(name):
         wire_validator.validate(model(**combined).model_dump(mode="json", exclude_defaults=True))
     with pytest.raises(ValidationError):
         model(**common)
-    with pytest.raises(ValidationError):
-        model(**combined, misspelledField=1)
+    helper_name, group = next(iter(family.variants.items()))
+    payload = {**common, **{key: values[key] for key in group}}
+    expected = model(**payload).model_dump(mode="json", exclude_defaults=True)
+    assert model(**payload, futureField=1).model_dump(mode="json", exclude_defaults=True) == expected
+    assert (
+        getattr(public, helper_name)(**payload, futureField=1).model_dump(mode="json", exclude_defaults=True)
+        == expected
+    )
+    assert request(item={**payload, "futureField": 1}).item.model_dump(mode="json", exclude_defaults=True) == expected
+    assert model.model_config["extra"] == "ignore"
     for mode in ("validation", "serialization"):
         generated = model.model_json_schema(mode=mode)
         assert family.contract.operator in generated
         assert Draft7Validator(generated).is_valid(combined) == (family.contract.operator == "anyOf")
-        helper_name, group = next(iter(family.variants.items()))
-        payload = {**common, **{key: values[key] for key in group}}
-        other = next(key for keys in family.contract.groups for key in keys if key not in group)
-        payload[other] = None
-        assert not wire_validator.is_valid(payload)
-        assert not Draft7Validator(generated).is_valid(payload)
 
 
 def test_existing_generated_consumers_validate_nested_conditional_families():
@@ -432,6 +434,39 @@ def test_existing_generated_consumers_validate_nested_conditional_families():
         )
     with pytest.raises(ValidationError):
         CreateTextsParameters(textsData=[{"coordinate": {"x": 0, "y": 0, "z": 0}}])
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    [
+        "code_generation/tapir/temp_models/base_models.py",
+        "src/multiconn_archicad/models/tapir/types.py",
+    ],
+)
+def test_generated_families_stay_together_before_consumers(relative_path):
+    root = Path(__file__).resolve().parents[2]
+    schema = json.loads((root / "code_generation/tapir/schema/tapir_master_schema.json").read_text())
+    nodes = ast.parse((root / relative_path).read_text(encoding="utf-8")).body
+    classes = {node.name: index for index, node in enumerate(nodes) if isinstance(node, ast.ClassDef)}
+    bindings = {
+        node.value.args[0].id: index
+        for index, node in enumerate(nodes)
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "bind_variants"
+    }
+    for name, family in conditional_object_families(schema).items():
+        names = [name, *family.variants]
+        positions = [classes[item] for item in names] + [bindings[name]]
+        assert positions == list(range(positions[0], positions[0] + len(positions))), name
+        # A valid Python forward reference can silently capture an unbound parent,
+        # so check consumers as well as the family's internal definition order.
+        for index, node in enumerate(nodes):
+            if index in positions:
+                continue
+            if any(isinstance(child, ast.Name) and child.id in names for child in ast.walk(node)):
+                assert index > bindings[name], (relative_path, name, node.lineno)
 
 
 def test_public_variants_satisfy_base_annotations_with_mypy(tmp_path):

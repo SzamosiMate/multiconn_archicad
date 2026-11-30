@@ -49,8 +49,7 @@ class UnionModel(APIModel, metaclass=_UnionMeta):
                 supplied = {
                     field.alias or name
                     for name, field in cls.model_fields.items()
-                    if hasattr(values, name)
-                    and getattr(values, name) is not None
+                    if hasattr(values, name) and getattr(values, name) is not None
                 }
             elif isinstance(values, Mapping):
                 supplied = set()
@@ -82,8 +81,11 @@ class UnionModel(APIModel, metaclass=_UnionMeta):
     @classmethod
     def __get_pydantic_json_schema__(cls, schema: Any, handler: Any) -> Any:
         result = handler(schema)
-        if (cls.__dict__.get("_variant_adapter") is None
-                and cls._conditional_groups and cls._conditional_operator == "oneOf"):
+        if (
+            cls.__dict__.get("_variant_adapter") is None
+            and cls._conditional_groups
+            and cls._conditional_operator == "oneOf"
+        ):
             properties = result.get("properties", {})
             names = {
                 field.alias or name: next(

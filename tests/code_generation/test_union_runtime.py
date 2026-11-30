@@ -8,10 +8,8 @@ from multiconn_archicad.models.union import UnionModel, bind_variants
 @pytest.mark.parametrize("operator", ["anyOf", "oneOf"])
 def test_required_groups_apply_to_every_validation_path_and_schema(operator):
     from jsonschema import Draft7Validator
-    from pydantic import ConfigDict
 
     class Choice(UnionModel):
-        model_config = ConfigDict(extra="forbid")
         x: int | None = None
         z: int | None = None
         y: int | None = None
@@ -29,7 +27,7 @@ def test_required_groups_apply_to_every_validation_path_and_schema(operator):
         choice: Choice
 
     valid = [{"x": 1, "z": 2}, {"y": 3}, {"x": 1, "y": 3}]
-    invalid = [{}, {"x": 1}, {"x": 1, "z": 2, "typo": 3}, {"y": "invalid"}]
+    invalid = [{}, {"x": 1}, {"y": "invalid"}]
     both = {"x": 1, "z": 2, "y": 3}
     (valid if operator == "anyOf" else invalid).append(both)
     for payload in valid:
@@ -45,6 +43,8 @@ def test_required_groups_apply_to_every_validation_path_and_schema(operator):
         with pytest.raises(ValidationError):
             Request.model_validate({"choice": payload})
     assert Choice(x=None, y=3).model_dump() == {"y": 3}
+    assert Choice(x=1, z=2, futureField=3).model_dump() == {"x": 1, "z": 2}
+    assert X(x=1, z=2, futureField=3).model_dump() == {"x": 1, "z": 2}
     with pytest.raises(ValidationError):
         X(x=None, z=2, y=3)
     if operator == "oneOf":
@@ -63,49 +63,50 @@ def test_required_groups_apply_to_every_validation_path_and_schema(operator):
         validator = Draft7Validator(schema)
         assert all(validator.is_valid(payload) for payload in valid)
         assert all(not validator.is_valid(payload) for payload in invalid)
-        assert not validator.is_valid({"x": 1, "z": 2, "y": None})
         assert Request.model_json_schema(mode=mode)["properties"]["choice"][operator]
         helper_schema = X.model_json_schema(mode=mode)
         assert Draft7Validator(helper_schema).is_valid({"x": 1, "z": 2})
         assert Draft7Validator(helper_schema).is_valid(both) == (operator == "anyOf")
 
 
-def test_wire_aliases_and_nullable_required_fields_survive_serialization():
-    from pydantic import ConfigDict, Field
+def test_wire_aliases_and_none_omission_follow_the_common_model_policy():
+    from pydantic import Field
 
     class Choice(UnionModel):
-        model_config = ConfigDict(extra="forbid")
         x: int | None = Field(default=None, alias="x-id")
         y: int | None = None
 
     class X(Choice):
-        x: int | None = Field(alias="x-id")
+        x: int = Field(alias="x-id")
 
     class Y(Choice):
         y: int
 
-    bind_variants(Choice, X | Y, operator="oneOf", groups=(("x-id",), ("y",)), nullable=("x-id",))
+    bind_variants(Choice, X | Y, operator="oneOf", groups=(("x-id",), ("y",)))
 
     class Request(BaseModel):
         choice: Choice
 
-    for payload in ({"x-id": None}, {"x": None}):
+    for payload in ({"x-id": 1, "y": None}, {"x": 1, "y": None}):
         result = Choice(**payload)
         assert isinstance(result, X)
-        assert result.model_dump() == {"x-id": None}
-        assert result.model_dump(exclude_defaults=True) == {"x-id": None}
-        assert result.model_dump(by_alias=False) == {"x": None}
+        assert result.model_dump() == {"x-id": 1}
+        assert result.model_dump(exclude_defaults=True) == {"x-id": 1}
+        assert result.model_dump(by_alias=False) == {"x": 1}
         assert result.model_dump(exclude={"x"}) == {}
-        assert Request(choice=result).model_dump(exclude_none=True) == {"choice": {"x-id": None}}
-        assert result.model_dump_json() == '{"x-id":null}'
+        assert Request(choice=result).model_dump(exclude_none=True) == {"choice": {"x-id": 1}}
+        assert result.model_dump_json() == '{"x-id":1}'
     from jsonschema import Draft7Validator
 
     for mode in ("validation", "serialization"):
-        assert Draft7Validator(Choice.model_json_schema(mode=mode, by_alias=False)).is_valid({"x": None})
-        assert not Draft7Validator(Choice.model_json_schema(mode=mode, by_alias=False)).is_valid({"x": None, "y": 1})
-    assert Choice(y=1).model_dump() == {"y": 1}
+        assert Draft7Validator(Choice.model_json_schema(mode=mode, by_alias=False)).is_valid({"x": 1})
+        assert not Draft7Validator(Choice.model_json_schema(mode=mode, by_alias=False)).is_valid({"x": 1, "y": 1})
+    assert Choice(x=None, y=1).model_dump() == {"y": 1}
+    assert Request(choice=Choice(x=None, y=1)).model_dump(exclude_none=True) == {"choice": {"y": 1}}
     with pytest.raises(ValidationError):
-        Choice(**{"x-id": None, "y": 1})
+        Choice(**{"x-id": None})
+    with pytest.raises(ValidationError):
+        Choice(**{"x-id": 1, "y": 1})
 
 
 def test_validation_context_strict_mode_and_no_double_initialization():
