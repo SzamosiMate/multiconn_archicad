@@ -25,6 +25,8 @@ For new proposals, prefer topic branches in upstream when the user has write acc
 
 Inspect existing PRs and active tracking before starting duplicate work. Review temporary and unresolved source-review candidates, including older items without a disposition; distinguish unmerged, merged-awaiting-release and released fixes. Skip already merged proposals. Permanent generator workarounds and intentional client contract choices remain out of scope unless selected. Valid inline schemas need not be extracted just because a generator names them poorly; require independent schema-design value or an explicitly selected extraction policy.
 
+Required-only union-member naming (`name_required_variants`) is Permanent MultiConn client policy, excluded from upstream candidates and routine release retirement. Keep Tapir's shared property set with required-only `oneOf`/`anyOf` selectors rather than proposing duplicate full variants solely for generated type names. This does not exclude genuinely distinct inline union branches or independent source-contract corrections.
+
 Trace dependencies back through local extractions to the original command/property before searching source. Count expanded helper operations separately from declarations; counts do not determine branch or PR boundaries.
 
 ## Decide and implement

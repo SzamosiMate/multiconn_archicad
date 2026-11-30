@@ -207,8 +207,8 @@ def replace_union_variant_with_ref(defs: dict[str, Any], parent_name: str, path:
 
 def apply_permanent_patches(master_defs: dict[str, Any]):
     """
-    Established creation/modification item naming retained as the Permanent exception.
-    Other schema-specific names and shared definitions belong in Temporary.
+    Established creation/modification item naming is Permanent.
+    Permanent required-only variant naming runs after Temporary producers.
     """
     print("Applying permanent schema patches...")
 
@@ -344,6 +344,39 @@ def apply_permanent_patches(master_defs: dict[str, Any]):
         extract_inline_schema(master_defs, parent_model, [field_name, "items"], new_model_name)
 
 
+def apply_permanent_variant_patches(master_defs: dict[str, Any]):
+    """Keep stable client names for required-only union alternatives.
+
+    Tapir keeps one shared property set with required-only selectors to avoid
+    source duplication. Naming those alternatives is an intentional client policy,
+    not an upstream extraction backlog. Run after Temporary producers such as
+    TextMeasurementData and LibraryPartScriptsUpdate; retain strict stale guards.
+    """
+    print("Applying permanent conditional-variant naming patches...")
+
+    name_required_variants(master_defs, "DatabaseIdAndWindowType", [], ["DatabaseByWindowType", "DatabaseById"])  # fmt: skip
+    master_defs["DatabaseByWindowType"]["description"] = (
+        "Selects a database by window type; a database ID may also be supplied."
+    )
+    master_defs["DatabaseById"]["description"] = "Selects a database by ID; a window type may also be supplied."
+    name_required_variants(master_defs, "SetActiveGraphicalOverrideCombinationParameters", [], ["ActiveGraphicalOverrideCombinationById", "ActiveGraphicalOverrideCombinationByName"])  # fmt: skip
+    name_required_variants(master_defs, "Hole2D", [], ["Hole2DWithOutline", "Hole2DWithLegacyCoordinates"])
+    name_required_variants(master_defs, "TextData", [], ["TextDataWithText", "TextDataWithRuns"])
+    name_required_variants(master_defs, "FindModelViewOptionParameters", [], ["ModelViewOptionById", "ModelViewOptionByName"])  # fmt: skip
+    name_required_variants(master_defs, "SetActiveRenovationFilterParameters", [], ["ActiveRenovationFilterById", "ActiveRenovationFilterByName"])  # fmt: skip
+    name_required_variants(master_defs, "LibraryPartScriptsUpdate", [], ["LibraryPartScriptDataWithScripts", "LibraryPartScriptDataWithDeletions"])  # fmt: skip
+    name_required_variants(master_defs, "TextMeasurementData", [], ["TextMeasurementByFontIndex", "TextMeasurementByFontName"])  # fmt: skip
+    name_required_variants(master_defs, "ElementFromAnalyticalMemberData", [], ["ElementFromCurveMemberData", "ElementFromSurfaceMemberData", "ElementFromSegmentedSurfaceMembersData"])  # fmt: skip
+    name_required_variants(master_defs, "ElementPropertyValue", [], ["ElementPropertyValueWithValue", "ElementPropertyValueWithStatus"])  # fmt: skip
+    name_required_variants(master_defs, "GetModelViewOptionDetailsParameters", ["modelViewOptions", "items"], ["ModelViewOptionDetailsById", "ModelViewOptionDetailsByName"])  # fmt: skip
+    name_required_variants(master_defs, "LibraryPartIdentifier", [], ["LibraryPartIdentifierByIndex", "LibraryPartIdentifierByName", "LibraryPartIdentifierByUniqueId"])  # fmt: skip
+    name_required_variants(master_defs, "LibraryPartIndexOrPath", [], ["LibraryPartLookupByIndex", "LibraryPartLookupByPath"])  # fmt: skip
+    name_required_variants(master_defs, "LibraryPartNameOrIndex", [], ["LibraryPartScriptsByName", "LibraryPartScriptsByIndex"])  # fmt: skip
+    name_required_variants(master_defs, "LibraryToRemove", [], ["LibraryRemovalByName", "LibraryRemovalByPath"])
+    name_required_variants(master_defs, "Set3DProjectionSettingsParameters", [], ["PerspectiveProjectionSettings", "AxonometricProjectionSettings"])  # fmt: skip
+    name_required_variants(master_defs, "RoofLevel", [], ["RoofLevelWithLevelHeight", "RoofLevelWithHeight"])
+
+
 def apply_breaking_permanent_patches(master_defs: dict[str, Any]):
     """Intentional client shape changes retained permanently, even if upstream differs.
 
@@ -427,9 +460,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_schema(master_defs, "CurtainWallPattern", ["sizes", "items"], "CurtainWallPatternSize")
     extract_inline_schema(master_defs, "CurtainWallPattern", ["flexibleIndices", "items"], "CurtainWallFlexibleIndex")
 
-    # Conditional selection remains a union, with separate ID/name public variants.
-    name_required_variants(master_defs, "SetActiveGraphicalOverrideCombinationParameters", [], ["ActiveGraphicalOverrideCombinationById", "ActiveGraphicalOverrideCombinationByName"])  # fmt: skip
-
     # Criterion enums describe filtering values, which can differ from element edit enums.
     for field, name in (
         ("structureType", "GraphicOverrideStructureType"),
@@ -472,8 +502,7 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, "CreateGraphicalOverrideRuleParameters", ["surfaceRGB"], "ColorRGB", preserve_description=True)  # fmt: skip
     for parent in (
         "GetActiveGraphicalOverrideCombinationResult",
-        "ActiveGraphicalOverrideCombinationById",
-        "ActiveGraphicalOverrideCombinationByName",
+        "SetActiveGraphicalOverrideCombinationParameters",
     ):
         replace_inline_schema_with_ref(master_defs, parent, ["combinationId"], "GraphicOverrideCombinationId")
 
@@ -496,10 +525,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     ):
         replace_inline_schema_with_ref(master_defs, "GraphicOverrideCriterion", [field], name, preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, "TextStyleSettableDetails", ["textFrameShape"], "TextFrameShape", preserve_description=True)  # fmt: skip
-
-    # --- Preserve stable public names for deliberate conditional object schemas ---
-    name_required_variants(master_defs, "Hole2D", [], ["Hole2DWithOutline", "Hole2DWithLegacyCoordinates"])
-    name_required_variants(master_defs, "TextData", [], ["TextDataWithText", "TextDataWithRuns"])
 
     # Released 1.7.3 inline enums need domain names to avoid displacing existing public enums.
     for parent, path, name in (
@@ -786,11 +811,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, 'GridSettingsUpdate', ['gridColor'], 'GridColorUpdate', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'MEPRoutingNodeParametersUpdate', ['elbow'], 'MEPElbowParameters', preserve_description=True)  # fmt: skip
 
-    # Name conditional alternatives while retaining each release-required field.
-    name_required_variants(master_defs, "FindModelViewOptionParameters", [], ["ModelViewOptionById", "ModelViewOptionByName"])  # fmt: skip
-    name_required_variants(master_defs, "SetActiveRenovationFilterParameters", [], ["ActiveRenovationFilterById", "ActiveRenovationFilterByName"])  # fmt: skip
-    name_required_variants(master_defs, "LibraryPartScriptsUpdate", [], ["LibraryPartScriptDataWithScripts", "LibraryPartScriptDataWithDeletions"])  # fmt: skip
-    name_required_variants(master_defs, "TextMeasurementData", [], ["TextMeasurementByFontIndex", "TextMeasurementByFontName"])  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'MEPRoutingNodeParametersUpdate', ['transition'], 'MEPTransitionDefaults', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'SetOpeningDefaultParameters', ['extrusionParameters'], 'OpeningExtrusionParametersUpdate', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'SetOpeningDefaultParameters', ['floorPlanParameters'], 'OpeningFloorPlanParametersUpdate', preserve_description=True)  # fmt: skip
@@ -815,16 +835,7 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, "ShellData", ["shellClass"], "ShellClass", preserve_description=True)
     replace_union_variant_with_ref(master_defs, "GetLinkedPropertyObjectsOfElementsParameters", ["elements", "items"], 0, "ElementIdArrayItem")  # fmt: skip
 
-    # Name distinct conditional alternatives while keeping their required fields
-    name_required_variants(master_defs, "ElementFromAnalyticalMemberData", [], ["ElementFromCurveMemberData", "ElementFromSurfaceMemberData", "ElementFromSegmentedSurfaceMembersData"])  # fmt: skip
-    name_required_variants(master_defs, "ElementPropertyValue", [], ["ElementPropertyValueWithValue", "ElementPropertyValueWithStatus"])  # fmt: skip
     replace_inline_schema_with_ref(master_defs, "GetModelViewOptionDetailsParameters", ["modelViewOptions", "items", "modelViewOptionId"], "ModelViewOptionId", preserve_description=True)  # fmt: skip
-    name_required_variants(master_defs, "GetModelViewOptionDetailsParameters", ["modelViewOptions", "items"], ["ModelViewOptionDetailsById", "ModelViewOptionDetailsByName"])  # fmt: skip
-    name_required_variants(master_defs, "LibraryPartIdentifier", [], ["LibraryPartIdentifierByIndex", "LibraryPartIdentifierByName", "LibraryPartIdentifierByUniqueId"])  # fmt: skip
-    name_required_variants(master_defs, "LibraryPartIndexOrPath", [], ["LibraryPartLookupByIndex", "LibraryPartLookupByPath"])  # fmt: skip
-    name_required_variants(master_defs, "LibraryPartNameOrIndex", [], ["LibraryPartScriptsByName", "LibraryPartScriptsByIndex"])  # fmt: skip
-    name_required_variants(master_defs, "LibraryToRemove", [], ["LibraryRemovalByName", "LibraryRemovalByPath"])
-    name_required_variants(master_defs, "Set3DProjectionSettingsParameters", [], ["PerspectiveProjectionSettings", "AxonometricProjectionSettings"])  # fmt: skip
 
     # Name distinct request and readback shapes
     extract_inline_enum(master_defs, "AssociativeDimensionData", ["appearance"], "DimensionAppearance")
@@ -1184,9 +1195,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, 'InteriorElevationSettableDetails', ['showOnStories'], 'InteriorElevationStoryVisibility', preserve_description=True)  # fmt: skip
     extract_inline_schema(master_defs, "RadialDimensionDetails", ["marker"], "RadialDimensionMarker")
     replace_inline_schema_with_ref(master_defs, 'RadialDimensionMarker', ['type'], 'DimensionMarkerType', preserve_description=True)  # fmt: skip
-
-    # Name conditional alternatives without losing required fields.
-    name_required_variants(master_defs, "RoofLevel", [], ["RoofLevelWithLevelHeight", "RoofLevelWithHeight"])
 
     # Model View Options reads and updates expose the same extensible settings contract.
     replace_inline_schema_with_ref(master_defs, "ModelViewOptionDetails", ["modelViewOptions"], "ModelViewOptions", preserve_description=True)  # fmt: skip
