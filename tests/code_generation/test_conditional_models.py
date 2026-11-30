@@ -326,6 +326,7 @@ def test_every_published_family_preserves_branches_and_wire_contract(name):
     family = conditional_object_families(source)[name]
     model = getattr(public, name)
     assert isinstance(model, type) and issubclass(model, BaseModel)
+    assert "__init__" not in vars(model)  # Type-only overloads must not replace runtime construction.
     if name.endswith("Parameters"):
         assert getattr(commands, name) is model
     point = {"x": 0, "y": 0}
@@ -534,3 +535,151 @@ def wrong(value: ElementPropertyValue) -> None:
     assert "valid_variants.py:" not in output, output
     assert "invalid_variant.py:" in output and "[arg-type]" in output, output
     assert "Found 1 error" in output, output
+
+
+def test_all_public_constructor_overloads_with_mypy(tmp_path):
+    from itertools import combinations
+    import re
+
+    root = Path(__file__).resolve().parents[2]
+    schema = json.loads((root / "code_generation/tapir/schema/tapir_master_schema.json").read_text())
+    valid = [
+        "from typing import assert_type",
+        "from multiconn_archicad.models.tapir import types as t",
+        "from multiconn_archicad.models.tapir import commands as c",
+    ]
+    invalid = [valid[1]]
+    for name, family in conditional_object_families(schema).items():
+        common = family.contract.schema["required"]
+        helpers = list(family.variants.items())
+        for helper, group in helpers:
+            args = ", ".join(f"{key}=sample.{key}" for key in [*common, *group])
+            valid.extend(
+                [
+                    f"def valid_{helper}(sample: t.{helper}) -> None:",
+                    f"    assert_type(t.{name}({args}), t.{name})",
+                    f"    t.{name}({args}, futureField=True)",
+                    f"    assert_type(t.{helper}({args}), t.{helper})",
+                ]
+            )
+            if name.endswith("Parameters"):
+                valid.append(f"    assert_type(c.{name}({args}), t.{name})")
+            common_args = ", ".join(f"{key}=sample.{key}" for key in common)
+            invalid.extend(
+                [
+                    f"def invalid_{helper}(sample: t.{helper}) -> None:",
+                    f"    t.{helper}({common_args})  # expected error",
+                ]
+            )
+        first = helpers[0][0]
+        common_args = ", ".join(f"{key}=sample.{key}" for key in common)
+        invalid.extend(
+            [
+                f"def missing_group_{name}(sample: t.{first}) -> None:",
+                f"    t.{name}({common_args})  # expected error",
+            ]
+        )
+        for index, ((first, first_group), (second, second_group)) in enumerate(combinations(helpers, 2)):
+            args = [*(f"{key}=a.{key}" for key in [*common, *first_group]), *(f"{key}=b.{key}" for key in second_group)]
+            destination = invalid if family.contract.operator == "oneOf" else valid
+            destination.extend(
+                [
+                    f"def combined_{name}_{index}(a: t.{first}, b: t.{second}) -> None:",
+                    f"    t.{name}({', '.join(args)})" + ("  # expected error" if destination is invalid else ""),
+                ]
+            )
+    valid.extend(
+        [
+            "t.LibraryPartIdentifier(index=1, name=None, futureField=True)",
+            "t.RoofLevel(height=3, angle=.5, levelHeight=1)",
+            "t.RoofLevel(height=3, angle=.5, levelHeight=None)",
+            "assert_type(t.Level(height=3, angle=.5), t.RoofLevel)",
+        ]
+    )
+    invalid.extend(
+        [
+            "t.RoofLevel(height=3)  # expected error",
+            "t.RoofLevel(height=3, levelAngle=.5)  # expected error",
+            "t.LibraryPartIdentifier(index='wrong')  # expected error",
+        ]
+    )
+    valid_path, invalid_path = tmp_path / "overloads_valid.py", tmp_path / "overloads_invalid.py"
+    valid_path.write_text("\n".join(valid), encoding="utf-8")
+    invalid_path.write_text("\n".join(invalid), encoding="utf-8")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mypy",
+            "--follow-imports=silent",
+            "--ignore-missing-imports",
+            "--no-incremental",
+            "--cache-dir",
+            str(tmp_path / "cache"),
+            str(valid_path),
+            str(invalid_path),
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        timeout=90,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 1, output
+    assert "overloads_valid.py:" not in output, output
+    errors = [int(line) for line in re.findall(r"overloads_invalid\.py:(\d+): error:", output)]
+    expected = {index + 1 for index, line in enumerate(invalid) if "# expected error" in line}
+    assert set(errors) == expected, output
+
+
+def test_constructor_overloads_preserve_python_aliases_and_optional_defaults(tmp_path, monkeypatch):
+    policy = {"Selector": {"ById": ("external-id",), "ByName": ("name",)}}
+    schema = {
+        "$defs": {
+            "Selector": {
+                "type": "object",
+                "properties": {
+                    "external-id": {"type": "integer"},
+                    "name": {"type": "string"},
+                    "tags": {"type": "array", "items": {"type": "string"}, "default": []},
+                },
+                "oneOf": [{"required": ["external-id"]}, {"required": ["name"]}],
+            }
+        }
+    }
+    module = _generate(schema, tmp_path, monkeypatch, policy)
+    result = module.Selector(external_id=1, futureField=True)
+    assert result.model_dump() == {"external-id": 1, "tags": []}
+    output = tmp_path / "generated.py"
+    source = cleaner.configure_conditional_objects(output.read_text(encoding="utf-8"), policies=policy)
+    output.write_text(cleaner.assemble_final_file(source), encoding="utf-8")
+    usage = tmp_path / "usage.py"
+    usage.write_text(
+        "from generated import Selector\n"
+        "Selector(external_id=1)\n"
+        "Selector(name='Door', external_id=None, tags=['a'], futureField=True)\n"
+        "Selector()  # invalid\n"
+        "Selector(external_id=1, name='Door')  # invalid\n",
+        encoding="utf-8",
+    )
+    check = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mypy",
+            "--follow-imports=silent",
+            "--ignore-missing-imports",
+            "--no-incremental",
+            "--cache-dir",
+            str(tmp_path / "cache"),
+            str(usage),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=90,
+    )
+    text = check.stdout + check.stderr
+    assert check.returncode == 1, text
+    assert "usage.py:4: error:" in text and "usage.py:5: error:" in text, text
+    assert "Found 2 errors" in text, text

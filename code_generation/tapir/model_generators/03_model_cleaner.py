@@ -1,5 +1,6 @@
 import ast
 import json
+from keyword import iskeyword
 import re
 from code_generation.tapir.paths import tapir_paths
 from code_generation.shared.conditional_models import conditional_object_families
@@ -159,6 +160,63 @@ def restore_open_object_configs(content: str) -> str:
     return "".join(lines)
 
 
+def conditional_constructor_overloads(classes, family):
+    """Reuse generated helper fields for type-only parent constructor signatures.
+
+    Singleton oneOf selectors can exclude competing fields directly. More complex
+    oneOf groups retain required-group typing and runtime exclusivity checks.
+    """
+    exclusive = family.contract.operator == "oneOf" and all(len(group) == 1 for group in family.contract.groups)
+    selectors = {field for group in family.contract.groups for field in group}
+    lines = ["if TYPE_CHECKING:"]
+    for helper, required in family.variants.items():
+        parameters = []
+        for field in classes[helper].body:
+            if not isinstance(field, ast.AnnAssign) or not isinstance(field.target, ast.Name):
+                continue
+            name = wire_name = field.target.id
+            default = field.value
+            if isinstance(default, ast.Call) and isinstance(default.func, ast.Name) and default.func.id == "Field":
+                options = {item.arg: item.value for item in default.keywords}
+                alias = options.get("alias")
+                if isinstance(alias, ast.Constant) and isinstance(alias.value, str):
+                    wire_name = alias.value
+                    if wire_name.isidentifier() and not iskeyword(wire_name):
+                        name = wire_name
+                default = options.get("default")
+                if "default_factory" in options:
+                    default = ast.Constant(value=Ellipsis)
+            annotation = ast.unparse(field.annotation)
+            if wire_name in required:
+                suffix = ""
+            elif exclusive and wire_name in selectors:
+                annotation, suffix = "None", " = None"
+            elif default is None or isinstance(default, ast.Constant) and default.value is Ellipsis:
+                # A default factory is optional, despite its placeholder above.
+                has_factory = isinstance(field.value, ast.Call) and any(
+                    item.arg == "default_factory" for item in field.value.keywords
+                )
+                suffix = " = ..." if has_factory else ""
+            else:
+                suffix = " = None" if isinstance(default, ast.Constant) and default.value is None else " = ..."
+            parameters.append((name, f"{name}: {annotation}{suffix}"))
+        names = {name for name, _ in parameters}
+        self_name, extra_name = "self", "extra"
+        while self_name in names:
+            self_name = "_" + self_name
+        while extra_name in names:
+            extra_name = "_" + extra_name
+        arguments = ", ".join(declaration for _, declaration in parameters)
+        lines.extend(
+            [
+                "    @overload",
+                f"    def __init__({self_name}, *, {arguments}, **{extra_name}: Any) -> None: ...",
+            ]
+        )
+    lines.append(f"    def __init__({self_name}, **data: Any) -> None: ...")
+    return ast.parse("\n".join(lines)).body[0]
+
+
 def configure_conditional_objects(content: str, *, policies=None) -> str:
     """Emit common types, native required-field subclasses and adapter bindings."""
     schema = json.loads(tapir_paths.MASTER_SCHEMA_OUTPUT.read_text(encoding="utf-8"))
@@ -191,6 +249,7 @@ def configure_conditional_objects(content: str, *, policies=None) -> str:
                             call.keywords.insert(0, ast.keyword(arg="default", value=default))
         base = classes[parent]
         base.bases = [ast.Name(id="UnionModel")]
+        base.body.append(conditional_constructor_overloads(classes, family))
         base_fields = {
             field.target.id: ast.dump(field, include_attributes=False)
             for field in base.body
@@ -344,7 +403,7 @@ def assemble_final_file(content: str) -> str:
 
     header = [
         "from __future__ import annotations",
-        "from typing import Any, Literal, Annotated, TypeAlias",
+        "from typing import Any, Literal, Annotated, TypeAlias, TYPE_CHECKING, overload",
         "from uuid import UUID",
         "from enum import Enum, IntEnum",
         pydantic_import,

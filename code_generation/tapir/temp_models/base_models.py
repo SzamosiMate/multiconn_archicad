@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Any, Literal, Annotated, TypeAlias
+from typing import Any, Literal, Annotated, TypeAlias, TYPE_CHECKING, overload
 from uuid import UUID
 from enum import Enum, IntEnum
 from pydantic import Field, ConfigDict
@@ -6561,6 +6561,22 @@ class LibraryPartIdentifier(UnionModel):
     index: int | None = Field(default=None, description='The index of the library part, as GetAvailableLibraryParts returns it. Indices may change when the libraries are reloaded.')
     name: str | None = Field(default=None, description='The name of the library part, as GetAvailableLibraryParts returns it in documentName and GetDetailsOfElements in libPart.name.')
     unId: str | None = Field(default=None, description="The full unique ID of the library part: main and revision GUID in the form '{MAIN-GUID}-{REVISION-GUID}', as GetLibraryPartDetails returns it.")
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, index: int, name: None=None, unId: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, index: None=None, name: str, unId: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, index: None=None, name: None=None, unId: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class LibraryPartIdentifierByIndex(LibraryPartIdentifier):
@@ -6638,6 +6654,18 @@ class LibraryPartIndexAndPassword(APIModel):
 class LibraryPartIndexOrPath(UnionModel):
     index: int | None = Field(default=None, description='The index of a loaded library part, as GetAvailableLibraryParts returns it.')
     path: str | None = Field(default=None, description='The path of a library part file, for example a .gsm file.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, index: int, path: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, index: None=None, path: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class LibraryPartLookupByIndex(LibraryPartIndexOrPath):
@@ -6773,6 +6801,18 @@ class LibraryPartNameOrIndex(UnionModel):
     name: str | None = Field(default=None, description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm').")
     index: int | None = Field(default=None, description='The index of the library part, as returned by FindLibraryParts.')
     password: str | None = Field(default=None, description='Optional. The password of a password protected library part, used to read its scripts.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, name: str, index: None=None, password: str | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, name: None=None, index: int, password: str | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class LibraryPartScriptsByName(LibraryPartNameOrIndex):
@@ -6996,6 +7036,18 @@ class LibraryPartScriptsUpdate(UnionModel):
     name: str = Field(description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').")
     scripts: LibraryPartScripts | None = None
     deleteScripts: list[LibraryPartScriptType] | None = Field(default=None, description='Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.', min_length=1)
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, name: str, scripts: LibraryPartScripts, deleteScripts: list[LibraryPartScriptType] | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, name: str, scripts: LibraryPartScripts | None=None, deleteScripts: list[LibraryPartScriptType], **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class LibraryPartScriptDataWithScripts(LibraryPartScriptsUpdate):
@@ -7160,6 +7212,18 @@ class LibraryPartTypeDetails(APIModel):
 class LibraryToRemove(UnionModel):
     name: str | None = Field(default=None, description='The name of the library, as returned by GetLibraries.')
     path: str | None = Field(default=None, description='The absolute path of the library, as returned by GetLibraries.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, name: str, path: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, name: None=None, path: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class LibraryRemovalByName(LibraryToRemove):
@@ -10914,6 +10978,18 @@ class RoofLevel(UnionModel):
     levelAngle: float | None = Field(default=None, gt=0.0)
     height: float | None = Field(default=None, description='The same as levelHeight, as GetDetailsOfElements reads it.')
     angle: float | None = Field(default=None, description='The same as levelAngle, as GetDetailsOfElements reads it.', gt=0.0)
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, levelHeight: float, levelAngle: float, height: float | None=None, angle: float | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, levelHeight: float | None=None, levelAngle: float | None=None, height: float, angle: float, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class RoofLevelWithLevelHeight(RoofLevel):
@@ -11505,6 +11581,18 @@ class Set3DWindowSettingsResult(APIModel):
 class SetActiveRenovationFilterParameters(UnionModel):
     renovationFilterId: GuidId | None = Field(default=None, description='Identifier of the renovation filter, as listed by GetRenovationFilters. Takes precedence over name when both are given.')
     name: str | None = Field(default=None, description='Name of the renovation filter. An exact match wins over a case-insensitive one.', min_length=1)
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, renovationFilterId: GuidId, name: str | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, renovationFilterId: GuidId | None=None, name: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class ActiveRenovationFilterById(SetActiveRenovationFilterParameters):
@@ -13737,6 +13825,18 @@ class TextMeasurementData(UnionModel):
     underline: bool | None = Field(default=None, description='Underline style. Optional, default false.')
     slant: float | None = Field(default=None, description='The slant angle of the characters in radians; pi/2 (the default) is upright text.')
     inModelUnits: bool | None = Field(default=None, description='When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, text: str, fontIndex: int, fontName: str | None=None, height: float, bold: bool | None=None, italic: bool | None=None, underline: bool | None=None, slant: float | None=None, inModelUnits: bool | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, text: str, fontIndex: int | None=None, fontName: str, height: float, bold: bool | None=None, italic: bool | None=None, underline: bool | None=None, slant: float | None=None, inModelUnits: bool | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class TextMeasurementByFontIndex(TextMeasurementData):
@@ -14868,6 +14968,18 @@ class Zoom(APIModel):
 class ModelViewOptionDetailsSelector(UnionModel):
     modelViewOptionId: ModelViewOptionId | None = Field(default=None, description='The identifier of the model view option combination (see FindModelViewOption).')
     name: str | None = Field(default=None, description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, modelViewOptionId: ModelViewOptionId, name: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, modelViewOptionId: None=None, name: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class ModelViewOptionDetailsById(ModelViewOptionDetailsSelector):
@@ -16727,6 +16839,18 @@ class DatabaseIdAndWindowType(UnionModel):
     windowType: WindowType | None = None
     databaseId: DatabaseId | None = Field(default=None, description='The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.')
     storyIndex: int | None = Field(default=None, description="Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.")
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, windowType: WindowType, databaseId: DatabaseId | None=None, storyIndex: int | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, windowType: WindowType | None=None, databaseId: DatabaseId, storyIndex: int | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class DatabaseByWindowType(DatabaseIdAndWindowType):
@@ -17685,6 +17809,18 @@ class ElementPropertyValue(UnionModel):
     propertyId: PropertyId
     propertyValue: PropertyValue | None = None
     valueStatus: ValueStatus | None = Field(default=None, description="Value (the default) sets propertyValue. Default removes the element's own value, so the property shows its default value (or its expression) again. UserUndefined sets the value to undefined. propertyValue is not needed and is ignored for Default and UserUndefined.")
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, elementId: ElementId, propertyId: PropertyId, propertyValue: PropertyValue, valueStatus: ValueStatus | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, elementId: ElementId, propertyId: PropertyId, propertyValue: PropertyValue | None=None, valueStatus: ValueStatus, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class ElementPropertyValueWithValue(ElementPropertyValue):
@@ -18074,6 +18210,18 @@ class FindModelViewOptionParameters(UnionModel):
     """
     modelViewOptionId: ModelViewOptionId | None = None
     name: str | None = Field(default=None, description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, modelViewOptionId: ModelViewOptionId, name: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, modelViewOptionId: None=None, name: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class ModelViewOptionById(FindModelViewOptionParameters):
@@ -22706,6 +22854,18 @@ class Hole2D(UnionModel):
     polygonOutline: list[Coordinate2D] | None = Field(default=None, description='The 2D coordinates of the edge of the hole.', min_length=3)
     polygonCoordinates: list[Coordinate2D] | None = Field(default=None, description='Legacy alias of polygonOutline.', min_length=3)
     polygonArcs: list[PolyArc] | None = Field(default=None, description='Polygon outline arcs of the hole.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, polygonOutline: list[Coordinate2D], polygonCoordinates: None=None, polygonArcs: list[PolyArc] | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, polygonOutline: None=None, polygonCoordinates: list[Coordinate2D], polygonArcs: list[PolyArc] | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class Hole2DWithOutline(Hole2D):
@@ -27039,6 +27199,18 @@ class PerspectiveProjectionParameters(APIModel):
 class Set3DProjectionSettingsParameters(UnionModel):
     perspective: PerspectiveProjectionParameters | None = None
     axonometry: Axonometry | None = Field(default=None, description='Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, perspective: PerspectiveProjectionParameters, axonometry: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, perspective: None=None, axonometry: Axonometry, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class PerspectiveProjectionSettings(Set3DProjectionSettingsParameters):
@@ -29619,6 +29791,18 @@ class SetActiveGraphicalOverrideCombinationParameters(UnionModel):
     """
     combinationId: GraphicOverrideCombinationId | None = None
     name: str | None = Field(default=None, description='The name of the graphic override combination, as shown in Document > Graphic Overrides > Graphic Override Combinations.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, combinationId: GraphicOverrideCombinationId, name: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, combinationId: None=None, name: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class ActiveGraphicalOverrideCombinationById(SetActiveGraphicalOverrideCombinationParameters):
@@ -31906,6 +32090,18 @@ class TextData(UnionModel):
     width: float | None = Field(default=None, description="Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false.", gt=0.0)
     floorIndex: int | None = Field(default=None, description="Optional floor index. If omitted, derived from the coordinate's z value.")
     layerIndex: int | None = Field(default=None, description='Optional layer attribute index. If omitted, the Text tool default layer is used.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, favoriteName: str | None=None, id: str | None=None, coordinate: Coordinate3D, text: str, runs: list[TextRunDetails] | None=None, height: float | None=None, pen: int | None=None, angle: float | None=None, justification: Justification | None=None, style: TextStyleSettableDetails | None=None, width: float | None=None, floorIndex: int | None=None, layerIndex: int | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, favoriteName: str | None=None, id: str | None=None, coordinate: Coordinate3D, text: str | None=None, runs: list[TextRunDetails], height: float | None=None, pen: int | None=None, angle: float | None=None, justification: Justification | None=None, style: TextStyleSettableDetails | None=None, width: float | None=None, floorIndex: int | None=None, layerIndex: int | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class TextDataWithText(TextData):
@@ -44920,6 +45116,22 @@ class ElementFromAnalyticalMemberData(UnionModel):
     surfaceMember: AnalyticalSurfaceMember | None = Field(default=None, description='A surface member, creating a wall, a slab or a roof.')
     segmentedSurfaceMembers: list[AnalyticalSurfaceMember] | None = Field(default=None, description='The segments of a segmented surface member (a curved wall), creating one element.', min_length=1)
     favoriteName: str | None = Field(default=None, description='The name of the favorite whose settings the new element gets.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, curveMember: AnalyticalCurveMember, surfaceMember: None=None, segmentedSurfaceMembers: None=None, favoriteName: str | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, curveMember: None=None, surfaceMember: AnalyticalSurfaceMember, segmentedSurfaceMembers: None=None, favoriteName: str | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, curveMember: None=None, surfaceMember: None=None, segmentedSurfaceMembers: list[AnalyticalSurfaceMember], favoriteName: str | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class ElementFromCurveMemberData(ElementFromAnalyticalMemberData):
