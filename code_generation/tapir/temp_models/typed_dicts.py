@@ -18427,6 +18427,11 @@ class ZoomToElementsParameters(TypedDict):
 ZoomToElementsResult: TypeAlias = ExecutionResult
 
 
+ModelViewOptionDetailsSelector: TypeAlias = (
+    ModelViewOptionDetailsById | ModelViewOptionDetailsByName
+)
+
+
 class ActivateDesignOptionsInCombinationsResult(TypedDict):
     executionResults: ExecutionResults
 
@@ -22120,9 +22125,7 @@ class GetMissingLibPartNamesResult(TypedDict):
 
 
 class GetModelViewOptionDetailsParameters(TypedDict):
-    modelViewOptions: NotRequired[
-        list[ModelViewOptionDetailsById | ModelViewOptionDetailsByName]
-    ]
+    modelViewOptions: NotRequired[list[ModelViewOptionDetailsSelector]]
 
 
 class GetOpeningDefaultResult(TypedDict):

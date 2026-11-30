@@ -114,8 +114,7 @@ from multiconn_archicad.models.tapir.types import (
     SlabData,
     SplineData,
     StairData,
-    TextDataWithRuns,
-    TextDataWithText,
+    TextData,
     WallData,
     WallThicknessDimensionData,
     WindowData,
@@ -1189,14 +1188,13 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_texts(
-        self, texts_data: list[TextDataWithRuns | TextDataWithText], *, database_id: DatabaseId | None = None
+        self, texts_data: list[TextData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates standalone Text elements based on the given parameters.
 
         Args:
-            texts_data (list[TextDataWithRuns | TextDataWithText]): Array of data to create
-                Texts.
+            texts_data (list[TextData]): Array of data to create Texts.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a

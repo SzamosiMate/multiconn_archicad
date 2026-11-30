@@ -108,9 +108,7 @@ from multiconn_archicad.models.tapir.types import (
     ConvertedAnalyticalLink,
     ElementAnalyticalRelease,
     ElementFromAnalyticalMember,
-    ElementFromCurveMemberData,
-    ElementFromSegmentedSurfaceMembersData,
-    ElementFromSurfaceMemberData,
+    ElementFromAnalyticalMemberData,
     ElementIdArrayItem,
     ErrorItem,
     FailedExecutionResult,
@@ -381,10 +379,7 @@ class AnalyticalCommands:
         return validated_response.elements
 
     def create_elements_from_analytical_members(
-        self,
-        members: list[
-            ElementFromCurveMemberData | ElementFromSegmentedSurfaceMembersData | ElementFromSurfaceMemberData
-        ],
+        self, members: list[ElementFromAnalyticalMemberData]
     ) -> list[ElementFromAnalyticalMember | ErrorItem]:
         """
         Creates elements (beams, columns, walls, slabs, roofs) from the given curve, surface or
@@ -393,11 +388,10 @@ class AnalyticalCommands:
         and, from Archicad 26, the mapping of their edges and vertices to member parts.
 
         Args:
-            members (list[ElementFromCurveMemberData | ElementFromSegmentedSurfaceMembersData |
-                ElementFromSurfaceMemberData]): The analytical members to create elements from,
-                in the form GetAnalyticalMemberDetails returns them, so a member read there can
-                be passed on as it is. The elemGuid of a member is ignored. A curve member needs
-                analyticalMemberType and curve, a surface member (or segment)
+            members (list[ElementFromAnalyticalMemberData]): The analytical members to create
+                elements from, in the form GetAnalyticalMemberDetails returns them, so a member
+                read there can be passed on as it is. The elemGuid of a member is ignored. A
+                curve member needs analyticalMemberType and curve, a surface member (or segment)
                 analyticalMemberType and contour; the other fields are zero when left out.
 
         Returns:

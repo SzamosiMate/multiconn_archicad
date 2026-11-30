@@ -17,6 +17,27 @@ from multiconn_archicad.models.tapir.types import (
 from code_generation.unified.api_generator.shipped_signatures import extract_signatures, load_shipped_signatures
 
 
+def test_constructible_parameter_families_keep_the_parameters_call_shape():
+    generator = import_module("code_generation.unified.api_generator.02_generate_method_code")
+    test_generator = import_module("code_generation.unified.api_generator.05_generate_command_tests")
+    for name in (
+        "FindModelViewOption",
+        "SetActiveGraphicalOverrideCombination",
+        "SetActiveRenovationFilter",
+        "Set3DProjectionSettings",
+    ):
+        model = getattr(generator.tapir_commands, name + "Parameters")
+        assert isinstance(model, type)
+        assert test_generator.is_union(model)
+        generated = generator.generate_method_code(
+            {"name": name, "source": "tapir", "description": "Choose a selector."}
+        )
+        args = ast.parse(generated["method_code"]).body[0].args
+        assert [arg.arg for arg in args.args] == ["self", "parameters"]
+        assert not args.kwonlyargs
+        assert "validate_python(parameters)" in generated["method_code"]
+
+
 def test_shipped_signature_extractor_records_keyword_only_arguments():
     source = """
 class ProjectCommands:

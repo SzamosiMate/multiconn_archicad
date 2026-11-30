@@ -1,4 +1,5 @@
 from copy import deepcopy
+import ast
 import importlib
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from code_generation.shared.conditional_models import (
     CONDITIONAL_OBJECT_MODELS,
     conditional_object_contract,
+    conditional_object_families,
     prepare_model_schema,
 )
 
@@ -53,7 +55,6 @@ def _generate(schema, tmp_path, monkeypatch, policy=POLICY):
     master = tmp_path / "master.json"
     master.write_text(json.dumps(schema), encoding="utf-8")
     monkeypatch.setattr(cleaner.tapir_paths, "MASTER_SCHEMA_OUTPUT", master)
-    monkeypatch.setattr(cleaner, "CONDITIONAL_OBJECT_MODELS", policy)
     output = tmp_path / "generated.py"
     generate(
         json.dumps(prepare_model_schema(schema, pydantic=True, policies=policy)),
@@ -70,7 +71,8 @@ def _generate(schema, tmp_path, monkeypatch, policy=POLICY):
         disable_timestamp=True,
         formatters=[Formatter.BLACK, Formatter.ISORT],
     )
-    source = cleaner.configure_conditional_objects(output.read_text(encoding="utf-8"))
+    source = cleaner.configure_conditional_objects(output.read_text(encoding="utf-8"), policies=policy)
+    source = cleaner.remove_redundant_model_configs(source)
     source = cleaner.assemble_final_file(source)
     module = types.ModuleType("test_conditional_generated")
     monkeypatch.setitem(sys.modules, module.__name__, module)
@@ -147,6 +149,58 @@ def test_adapter_variants_follow_new_schema_alternatives(tmp_path, monkeypatch):
     assert len(model.model_json_schema()["anyOf"]) == 3
 
 
+@pytest.mark.parametrize("form", ["inline", "references"])
+def test_exclusive_generated_constructors_keep_oneof_and_ignore_extra_fields(form, tmp_path, monkeypatch):
+    from jsonschema import Draft7Validator
+
+    schema = _schema(form)
+    root = schema["$defs"]["RoofLevel"]
+    root["oneOf"] = root.pop("anyOf")
+    module = _generate(schema, tmp_path, monkeypatch)
+    model = module.RoofLevel
+    assert model(height=3, angle=0.5).height == 3
+    assert model(height=3, angle=0.5, levelHeight=1).levelHeight == 1
+    assert model(levelHeight=None, height=3, angle=0.5).model_dump() == {"height": 3, "angle": 0.5}
+    for payload in ({"height": 3, "angle": 0.5, "levelHeight": 1, "levelAngle": 0.7},):
+        with pytest.raises(ValidationError):
+            model(**payload)
+        with pytest.raises(ValidationError):
+            module.RoofLevelWithHeight(**payload)
+        for mode in ("validation", "serialization"):
+            output = model.model_json_schema(mode=mode)
+            assert "oneOf" in output
+            assert not Draft7Validator(output).is_valid(payload)
+    for constructor in (model, module.RoofLevelWithHeight):
+        assert constructor(height=3, angle=0.5, futureField=1).model_dump() == {"height": 3, "angle": 0.5}
+
+
+@pytest.mark.parametrize("property_name", ["description", "title", "examples"])
+def test_annotation_names_are_real_properties_when_comparing_branches(property_name):
+    schema = _schema("references")
+    for name in ("NewHeightRecord", "NewLevelRecord"):
+        schema["$defs"][name]["properties"][property_name] = {"type": "string"}
+    schema["$defs"]["NewHeightRecord"]["properties"][property_name]["type"] = "integer"
+    with pytest.raises(ValueError, match="differ beyond required"):
+        conditional_object_contract(schema["$defs"], "RoofLevel")
+
+
+def test_discovery_is_structural_and_names_nested_records_without_mutating_source(tmp_path, monkeypatch):
+    schema = _schema("inline")
+    record = schema["$defs"].pop("RoofLevel")
+    schema["$defs"]["Request"] = {"type": "object", "properties": {"record": record}, "required": ["record"]}
+    original = deepcopy(schema)
+    families = conditional_object_families(schema)
+    assert set(families) == {"RequestRecord"}
+    assert families["RequestRecord"].path == ("Request", "properties", "record")
+    module = _generate(schema, tmp_path, monkeypatch, policy=None)
+    result = module.Request(record={"height": 3, "angle": 0.5})
+    assert isinstance(result.record, module.RequestRecord)
+    assert result.record.height == 3
+    with pytest.raises(ValidationError):
+        module.Request(record={})
+    assert schema == original
+
+
 def test_property_values_keep_common_ids_and_support_both_constructors(tmp_path, monkeypatch):
     schema = {
         "$defs": {
@@ -189,13 +243,13 @@ def test_typed_dict_projection_preserves_union_and_published_names():
         assert helper in projected["$defs"]
 
 
-@pytest.mark.parametrize("change", ["constraints", "oneOf", "helper_conflict"])
+@pytest.mark.parametrize("change", ["constraints", "both_operators", "helper_conflict"])
 def test_incompatible_contract_changes_fail_loudly(change):
     schema = _schema("references")
     if change == "constraints":
         schema["$defs"]["NewHeightRecord"]["properties"]["angle"]["minimum"] = 10
-    elif change == "oneOf":
-        schema["$defs"]["RoofLevel"]["oneOf"] = schema["$defs"]["RoofLevel"].pop("anyOf")
+    elif change == "both_operators":
+        schema["$defs"]["RoofLevel"]["oneOf"] = deepcopy(schema["$defs"]["RoofLevel"]["anyOf"])
     else:
         schema["$defs"]["RoofLevelWithHeight"] = {"type": "object"}
     with pytest.raises(ValueError):
@@ -259,6 +313,161 @@ def test_current_generated_public_constructors_accept_published_helpers():
     property_schema = Draft7Validator(ElementPropertyValue.model_json_schema())
     assert property_schema.is_valid(payload)
     assert not property_schema.is_valid({key: value for key, value in payload.items() if key != "valueStatus"})
+
+
+@pytest.mark.parametrize("name", list(CONDITIONAL_OBJECT_MODELS))
+def test_every_published_family_preserves_branches_and_wire_contract(name):
+    from jsonschema import Draft7Validator
+    from pydantic import create_model
+    from multiconn_archicad.models.tapir import types as public, commands
+
+    root = Path(__file__).resolve().parents[2]
+    source = json.loads((root / "code_generation/tapir/schema/tapir_master_schema.json").read_text())
+    family = conditional_object_families(source)[name]
+    model = getattr(public, name)
+    assert isinstance(model, type) and issubclass(model, BaseModel)
+    assert "__init__" not in vars(model)  # Type-only overloads must not replace runtime construction.
+    if name.endswith("Parameters"):
+        assert getattr(commands, name) is model
+    point = {"x": 0, "y": 0}
+    polygon = [point, {"x": 1, "y": 0}, {"x": 0, "y": 1}]
+    identifier = {"guid": "12345678-1234-1234-1234-123456789abc"}
+    values = {
+        "windowType": "FloorPlan",
+        "databaseId": identifier,
+        "curveMember": {},
+        "surfaceMember": {},
+        "segmentedSurfaceMembers": [{}],
+        "elementId": identifier,
+        "propertyId": identifier,
+        "propertyValue": {"value": "text"},
+        "valueStatus": "Default",
+        "modelViewOptionId": identifier,
+        "name": "Example",
+        "polygonOutline": polygon,
+        "polygonCoordinates": polygon,
+        "index": 1,
+        "unId": "id",
+        "path": "file",
+        "scripts": {"master": ""},
+        "deleteScripts": ["master"],
+        "levelHeight": 1,
+        "levelAngle": 0.5,
+        "height": 1,
+        "angle": 0.5,
+        "perspective": {
+            "cameraPosition": {**point, "z": 0},
+            "targetPosition": {**point, "z": 0},
+            "distance": 1,
+            "azimuth": 0,
+            "viewCone": 60,
+            "rollAngle": 0,
+            "isTwoPointPersp": False,
+        },
+        "axonometry": {"azimuth": 0},
+        "combinationId": identifier,
+        "renovationFilterId": identifier,
+        "coordinate": {**point, "z": 0},
+        "text": "text",
+        "runs": [{"text": "text"}],
+        "fontIndex": 1,
+        "fontName": "Arial",
+    }
+    # Compare the generated representation to the independent saved wire schema.
+    node = source["$defs"]
+    for part in family.path:
+        node = node[part]
+    wire_validator = Draft7Validator({**node, "$defs": source["$defs"]})
+    request = create_model("ConditionalRequest", item=(model, ...))
+    common = {key: values[key] for key in family.contract.schema["required"]}
+    for helper_name, group in family.variants.items():
+        helper = getattr(public, helper_name)
+        assert issubclass(helper, model)
+        payload = {**common, **{key: values[key] for key in group}}
+        wire_validator.validate(payload)
+        for obj in (model(**payload), helper(**payload), model.model_validate_json(json.dumps(payload))):
+            assert isinstance(obj, helper)
+            wire_validator.validate(obj.model_dump(mode="json", exclude_defaults=True))
+            assert TypeAdapter(model).validate_python(obj) is obj
+            assert request(item=obj).item is obj
+        for key in common:
+            with pytest.raises(ValidationError):
+                model(**{k: v for k, v in payload.items() if k != key})
+    combined = {**common, **{key: values[key] for group in family.contract.groups for key in group}}
+    if family.contract.operator == "oneOf":
+        assert not wire_validator.is_valid(combined)
+        with pytest.raises(ValidationError):
+            model(**combined)
+        for helper_name in family.variants:
+            with pytest.raises(ValidationError):
+                getattr(public, helper_name)(**combined)
+    else:
+        wire_validator.validate(model(**combined).model_dump(mode="json", exclude_defaults=True))
+    with pytest.raises(ValidationError):
+        model(**common)
+    helper_name, group = next(iter(family.variants.items()))
+    payload = {**common, **{key: values[key] for key in group}}
+    expected = model(**payload).model_dump(mode="json", exclude_defaults=True)
+    assert model(**payload, futureField=1).model_dump(mode="json", exclude_defaults=True) == expected
+    assert (
+        getattr(public, helper_name)(**payload, futureField=1).model_dump(mode="json", exclude_defaults=True)
+        == expected
+    )
+    assert request(item={**payload, "futureField": 1}).item.model_dump(mode="json", exclude_defaults=True) == expected
+    assert model.model_config["extra"] == "ignore"
+    for mode in ("validation", "serialization"):
+        generated = model.model_json_schema(mode=mode)
+        assert family.contract.operator in generated
+        assert Draft7Validator(generated).is_valid(combined) == (family.contract.operator == "anyOf")
+
+
+def test_existing_generated_consumers_validate_nested_conditional_families():
+    from multiconn_archicad.models.tapir.commands import CreateTextsParameters, GetModelViewOptionDetailsParameters
+
+    with pytest.raises(ValidationError):
+        GetModelViewOptionDetailsParameters(
+            modelViewOptions=[
+                {
+                    "modelViewOptionId": {"guid": "12345678-1234-1234-1234-123456789abc"},
+                    "name": "Example",
+                }
+            ]
+        )
+    with pytest.raises(ValidationError):
+        CreateTextsParameters(textsData=[{"coordinate": {"x": 0, "y": 0, "z": 0}}])
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    [
+        "code_generation/tapir/temp_models/base_models.py",
+        "src/multiconn_archicad/models/tapir/types.py",
+    ],
+)
+def test_generated_families_stay_together_before_consumers(relative_path):
+    root = Path(__file__).resolve().parents[2]
+    schema = json.loads((root / "code_generation/tapir/schema/tapir_master_schema.json").read_text())
+    nodes = ast.parse((root / relative_path).read_text(encoding="utf-8")).body
+    classes = {node.name: index for index, node in enumerate(nodes) if isinstance(node, ast.ClassDef)}
+    bindings = {
+        node.value.args[0].id: index
+        for index, node in enumerate(nodes)
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "bind_variants"
+    }
+    for name, family in conditional_object_families(schema).items():
+        names = [name, *family.variants]
+        positions = [classes[item] for item in names] + [bindings[name]]
+        assert positions == list(range(positions[0], positions[0] + len(positions))), name
+        # A valid Python forward reference can silently capture an unbound parent,
+        # so check consumers as well as the family's internal definition order.
+        for index, node in enumerate(nodes):
+            if index in positions:
+                continue
+            if any(isinstance(child, ast.Name) and child.id in names for child in ast.walk(node)):
+                assert index > bindings[name], (relative_path, name, node.lineno)
 
 
 def test_public_variants_satisfy_base_annotations_with_mypy(tmp_path):
@@ -326,3 +535,151 @@ def wrong(value: ElementPropertyValue) -> None:
     assert "valid_variants.py:" not in output, output
     assert "invalid_variant.py:" in output and "[arg-type]" in output, output
     assert "Found 1 error" in output, output
+
+
+def test_all_public_constructor_overloads_with_mypy(tmp_path):
+    from itertools import combinations
+    import re
+
+    root = Path(__file__).resolve().parents[2]
+    schema = json.loads((root / "code_generation/tapir/schema/tapir_master_schema.json").read_text())
+    valid = [
+        "from typing import assert_type",
+        "from multiconn_archicad.models.tapir import types as t",
+        "from multiconn_archicad.models.tapir import commands as c",
+    ]
+    invalid = [valid[1]]
+    for name, family in conditional_object_families(schema).items():
+        common = family.contract.schema["required"]
+        helpers = list(family.variants.items())
+        for helper, group in helpers:
+            args = ", ".join(f"{key}=sample.{key}" for key in [*common, *group])
+            valid.extend(
+                [
+                    f"def valid_{helper}(sample: t.{helper}) -> None:",
+                    f"    assert_type(t.{name}({args}), t.{name})",
+                    f"    t.{name}({args}, futureField=True)",
+                    f"    assert_type(t.{helper}({args}), t.{helper})",
+                ]
+            )
+            if name.endswith("Parameters"):
+                valid.append(f"    assert_type(c.{name}({args}), t.{name})")
+            common_args = ", ".join(f"{key}=sample.{key}" for key in common)
+            invalid.extend(
+                [
+                    f"def invalid_{helper}(sample: t.{helper}) -> None:",
+                    f"    t.{helper}({common_args})  # expected error",
+                ]
+            )
+        first = helpers[0][0]
+        common_args = ", ".join(f"{key}=sample.{key}" for key in common)
+        invalid.extend(
+            [
+                f"def missing_group_{name}(sample: t.{first}) -> None:",
+                f"    t.{name}({common_args})  # expected error",
+            ]
+        )
+        for index, ((first, first_group), (second, second_group)) in enumerate(combinations(helpers, 2)):
+            args = [*(f"{key}=a.{key}" for key in [*common, *first_group]), *(f"{key}=b.{key}" for key in second_group)]
+            destination = invalid if family.contract.operator == "oneOf" else valid
+            destination.extend(
+                [
+                    f"def combined_{name}_{index}(a: t.{first}, b: t.{second}) -> None:",
+                    f"    t.{name}({', '.join(args)})" + ("  # expected error" if destination is invalid else ""),
+                ]
+            )
+    valid.extend(
+        [
+            "t.LibraryPartIdentifier(index=1, name=None, futureField=True)",
+            "t.RoofLevel(height=3, angle=.5, levelHeight=1)",
+            "t.RoofLevel(height=3, angle=.5, levelHeight=None)",
+            "assert_type(t.Level(height=3, angle=.5), t.RoofLevel)",
+        ]
+    )
+    invalid.extend(
+        [
+            "t.RoofLevel(height=3)  # expected error",
+            "t.RoofLevel(height=3, levelAngle=.5)  # expected error",
+            "t.LibraryPartIdentifier(index='wrong')  # expected error",
+        ]
+    )
+    valid_path, invalid_path = tmp_path / "overloads_valid.py", tmp_path / "overloads_invalid.py"
+    valid_path.write_text("\n".join(valid), encoding="utf-8")
+    invalid_path.write_text("\n".join(invalid), encoding="utf-8")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mypy",
+            "--follow-imports=silent",
+            "--ignore-missing-imports",
+            "--no-incremental",
+            "--cache-dir",
+            str(tmp_path / "cache"),
+            str(valid_path),
+            str(invalid_path),
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        timeout=90,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 1, output
+    assert "overloads_valid.py:" not in output, output
+    errors = [int(line) for line in re.findall(r"overloads_invalid\.py:(\d+): error:", output)]
+    expected = {index + 1 for index, line in enumerate(invalid) if "# expected error" in line}
+    assert set(errors) == expected, output
+
+
+def test_constructor_overloads_preserve_python_aliases_and_optional_defaults(tmp_path, monkeypatch):
+    policy = {"Selector": {"ById": ("external-id",), "ByName": ("name",)}}
+    schema = {
+        "$defs": {
+            "Selector": {
+                "type": "object",
+                "properties": {
+                    "external-id": {"type": "integer"},
+                    "name": {"type": "string"},
+                    "tags": {"type": "array", "items": {"type": "string"}, "default": []},
+                },
+                "oneOf": [{"required": ["external-id"]}, {"required": ["name"]}],
+            }
+        }
+    }
+    module = _generate(schema, tmp_path, monkeypatch, policy)
+    result = module.Selector(external_id=1, futureField=True)
+    assert result.model_dump() == {"external-id": 1, "tags": []}
+    output = tmp_path / "generated.py"
+    source = cleaner.configure_conditional_objects(output.read_text(encoding="utf-8"), policies=policy)
+    output.write_text(cleaner.assemble_final_file(source), encoding="utf-8")
+    usage = tmp_path / "usage.py"
+    usage.write_text(
+        "from generated import Selector\n"
+        "Selector(external_id=1)\n"
+        "Selector(name='Door', external_id=None, tags=['a'], futureField=True)\n"
+        "Selector()  # invalid\n"
+        "Selector(external_id=1, name='Door')  # invalid\n",
+        encoding="utf-8",
+    )
+    check = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mypy",
+            "--follow-imports=silent",
+            "--ignore-missing-imports",
+            "--no-incremental",
+            "--cache-dir",
+            str(tmp_path / "cache"),
+            str(usage),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=90,
+    )
+    text = check.stdout + check.stderr
+    assert check.returncode == 1, text
+    assert "usage.py:4: error:" in text and "usage.py:5: error:" in text, text
+    assert "Found 2 errors" in text, text

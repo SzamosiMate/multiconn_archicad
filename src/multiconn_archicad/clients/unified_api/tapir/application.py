@@ -69,8 +69,7 @@ from multiconn_archicad.models.tapir.types import (
     ConvertedImage,
     Coordinate2D,
     Coordinate3D,
-    DatabaseById,
-    DatabaseByWindowType,
+    DatabaseIdAndWindowType,
     DatabaseIdArrayItem,
     ElementIdArrayItem,
     ElementType,
@@ -103,7 +102,7 @@ class ApplicationCommands:
         self._core = core
 
     def change_window(
-        self, parameters: NavigatorItemIdArrayItem | DatabaseByWindowType | DatabaseById
+        self, parameters: NavigatorItemIdArrayItem | DatabaseIdAndWindowType
     ) -> SuccessfulExecutionResult:
         """
         Changes the current (active) window to the given window. A databaseId on its own is
@@ -114,8 +113,8 @@ class ApplicationCommands:
         Archicad 26); its text cannot be read through the Archicad API.
 
         Args:
-            parameters (NavigatorItemIdArrayItem | DatabaseByWindowType | DatabaseById): Union
-                model configuration parameters.
+            parameters (NavigatorItemIdArrayItem | DatabaseIdAndWindowType): Union model
+                configuration parameters.
 
         Returns:
             SuccessfulExecutionResult

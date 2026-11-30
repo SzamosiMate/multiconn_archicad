@@ -14,6 +14,7 @@ from multiconn_archicad.models.official import commands as official_commands
 from multiconn_archicad.models.official import types as official_types
 from multiconn_archicad.models.tapir import commands as tapir_commands
 from multiconn_archicad.models.tapir import types as tapir_types
+from multiconn_archicad.models.union import union_variants
 
 
 MODEL_MODULES = {
@@ -64,6 +65,8 @@ def main():
 
 
 def is_union(obj: Any) -> bool:
+    if union_variants(obj):
+        return True
     if isinstance(obj, UnionType):
         return True
     origin = get_origin(obj)
@@ -322,7 +325,7 @@ def _build_signature_and_docs(
         return f"def {snake_name}(self) -> {return_type_hint}:", []
 
     if is_union(params_model):
-        args = get_args(params_model)
+        args = union_variants(params_model) or get_args(params_model)
         type_names = []
         for arg in args:
             name = getattr(arg, "__name__", str(arg).split(".")[-1])

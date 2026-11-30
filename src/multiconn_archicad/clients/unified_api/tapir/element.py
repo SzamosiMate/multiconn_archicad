@@ -383,8 +383,7 @@ from multiconn_archicad.models.tapir.types import (
     SuccessfulExecutionResult,
     TextContentChange,
     TextMeasurement,
-    TextMeasurementByFontIndex,
-    TextMeasurementByFontName,
+    TextMeasurementData,
     ToolDefaultFieldsUpdate,
     VisibleSkinStatus,
     WallRelations,
@@ -3589,18 +3588,15 @@ class ElementCommands:
         validated_response = TypeAdapter(SuccessfulExecutionResult).validate_python(response_dict)
         return validated_response
 
-    def measure_texts(
-        self, texts: list[TextMeasurementByFontIndex | TextMeasurementByFontName]
-    ) -> list[ErrorItem | TextMeasurement]:
+    def measure_texts(self, texts: list[TextMeasurementData]) -> list[ErrorItem | TextMeasurement]:
         """
         Measures texts before placing them: the length of every line for a given font, style and
         height, on paper in millimetres or in the model at the current drawing scale, and the
         font's capital size factor. Creates nothing.
 
         Args:
-            texts (list[TextMeasurementByFontIndex | TextMeasurementByFontName]): The texts to
-                measure, each with the font, style and height it would be placed with. Nothing
-                is created.
+            texts (list[TextMeasurementData]): The texts to measure, each with the font, style
+                and height it would be placed with. Nothing is created.
 
         Returns:
             list[ErrorItem | TextMeasurement]: One item per input text, in the same order. The

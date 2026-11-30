@@ -208,8 +208,7 @@ from multiconn_archicad.models.tapir.types import (
     ModelViewOptionById,
     ModelViewOptionByName,
     ModelViewOptionDetails,
-    ModelViewOptionDetailsById,
-    ModelViewOptionDetailsByName,
+    ModelViewOptionDetailsSelector,
     NavigatorItem,
     NavigatorItemId,
     NavigatorItemIdArrayItem,
@@ -1507,7 +1506,7 @@ class NavigatorCommands:
         return validated_response.subsetSettings
 
     def get_model_view_option_details(
-        self, model_view_options: None | list[ModelViewOptionDetailsById | ModelViewOptionDetailsByName] = None
+        self, model_view_options: None | list[ModelViewOptionDetailsSelector] = None
     ) -> list[ErrorItem | ModelViewOptionDetails]:
         """
         Gets the settings stored in model view option combinations (Document > Model View >
@@ -1518,10 +1517,9 @@ class NavigatorCommands:
         the options of the current window. Available from Archicad 27.
 
         Args:
-            model_view_options (None | list[ModelViewOptionDetailsById |
-                ModelViewOptionDetailsByName]): The model view option combinations to read, each
-                given by id or by name. When omitted, every combination of the project is
-                returned.
+            model_view_options (None | list[ModelViewOptionDetailsSelector]): The model view
+                option combinations to read, each given by id or by name. When omitted, every
+                combination of the project is returned.
 
         Returns:
             list[ErrorItem | ModelViewOptionDetails]: The settings of each model view option

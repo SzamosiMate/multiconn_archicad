@@ -5470,7 +5470,7 @@ def test_runtime_validation_FindModelViewOptionParameters(data: dict):
         pytest.fail(f"Typeguard validation failed for TypedDict 'dicts.FindModelViewOptionParameters' with data: {repr(data)}\nError: {e}")
 
     try:
-        TypeAdapter(models.FindModelViewOptionParameters).validate_python(data)
+        models.FindModelViewOptionParameters.model_validate(data)
     except Exception as e:
         pytest.fail(f"Pydantic validation failed for model 'models.FindModelViewOptionParameters' with data: {repr(data)}\nError: {e}")
 
@@ -17209,7 +17209,7 @@ def test_runtime_validation_Set3DProjectionSettingsParameters(data: dict):
         pytest.fail(f"Typeguard validation failed for TypedDict 'dicts.Set3DProjectionSettingsParameters' with data: {repr(data)}\nError: {e}")
 
     try:
-        TypeAdapter(models.Set3DProjectionSettingsParameters).validate_python(data)
+        models.Set3DProjectionSettingsParameters.model_validate(data)
     except Exception as e:
         pytest.fail(f"Pydantic validation failed for model 'models.Set3DProjectionSettingsParameters' with data: {repr(data)}\nError: {e}")
 
@@ -17287,7 +17287,7 @@ def test_runtime_validation_SetActiveGraphicalOverrideCombinationParameters(data
         pytest.fail(f"Typeguard validation failed for TypedDict 'dicts.SetActiveGraphicalOverrideCombinationParameters' with data: {repr(data)}\nError: {e}")
 
     try:
-        TypeAdapter(models.SetActiveGraphicalOverrideCombinationParameters).validate_python(data)
+        models.SetActiveGraphicalOverrideCombinationParameters.model_validate(data)
     except Exception as e:
         pytest.fail(f"Pydantic validation failed for model 'models.SetActiveGraphicalOverrideCombinationParameters' with data: {repr(data)}\nError: {e}")
 
@@ -17313,7 +17313,7 @@ def test_runtime_validation_SetActiveRenovationFilterParameters(data: dict):
         pytest.fail(f"Typeguard validation failed for TypedDict 'dicts.SetActiveRenovationFilterParameters' with data: {repr(data)}\nError: {e}")
 
     try:
-        TypeAdapter(models.SetActiveRenovationFilterParameters).validate_python(data)
+        models.SetActiveRenovationFilterParameters.model_validate(data)
     except Exception as e:
         pytest.fail(f"Pydantic validation failed for model 'models.SetActiveRenovationFilterParameters' with data: {repr(data)}\nError: {e}")
 

@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Any, Literal, Annotated, TypeAlias
+from typing import Any, Literal, Annotated, TypeAlias, TYPE_CHECKING, overload
 from uuid import UUID
 from enum import Enum, IntEnum
 from pydantic import Field, ConfigDict
@@ -6554,61 +6554,47 @@ class LibraryPartGDLParameterQuery(APIModel):
     )
 
 
-class LibraryPartIdentifierByIndex(APIModel):
+class LibraryPartIdentifier(UnionModel):
     """
     Identifies a loaded library part by exactly one of: its index, its name or its unique ID.
     """
+    index: int | None = Field(default=None, description='The index of the library part, as GetAvailableLibraryParts returns it. Indices may change when the libraries are reloaded.')
+    name: str | None = Field(default=None, description='The name of the library part, as GetAvailableLibraryParts returns it in documentName and GetDetailsOfElements in libPart.name.')
+    unId: str | None = Field(default=None, description="The full unique ID of the library part: main and revision GUID in the form '{MAIN-GUID}-{REVISION-GUID}', as GetLibraryPartDetails returns it.")
+    if TYPE_CHECKING:
 
-    index: int = Field(
-        ...,
-        description="The index of the library part, as GetAvailableLibraryParts returns it. Indices may change when the libraries are reloaded.",
-    )
-    name: str | None = Field(
-        None,
-        description="The name of the library part, as GetAvailableLibraryParts returns it in documentName and GetDetailsOfElements in libPart.name.",
-    )
-    unId: str | None = Field(
-        None,
-        description="The full unique ID of the library part: main and revision GUID in the form '{MAIN-GUID}-{REVISION-GUID}', as GetLibraryPartDetails returns it.",
-    )
+        @overload
+        def __init__(self, *, index: int, name: None=None, unId: None=None, **extra: Any) -> None:
+            ...
 
+        @overload
+        def __init__(self, *, index: None=None, name: str, unId: None=None, **extra: Any) -> None:
+            ...
 
-class LibraryPartIdentifierByName(APIModel):
-    """
-    Identifies a loaded library part by exactly one of: its index, its name or its unique ID.
-    """
+        @overload
+        def __init__(self, *, index: None=None, name: None=None, unId: str, **extra: Any) -> None:
+            ...
 
-    index: int | None = Field(
-        None,
-        description="The index of the library part, as GetAvailableLibraryParts returns it. Indices may change when the libraries are reloaded.",
-    )
-    name: str = Field(
-        ...,
-        description="The name of the library part, as GetAvailableLibraryParts returns it in documentName and GetDetailsOfElements in libPart.name.",
-    )
-    unId: str | None = Field(
-        None,
-        description="The full unique ID of the library part: main and revision GUID in the form '{MAIN-GUID}-{REVISION-GUID}', as GetLibraryPartDetails returns it.",
-    )
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
-class LibraryPartIdentifierByUniqueId(APIModel):
-    """
-    Identifies a loaded library part by exactly one of: its index, its name or its unique ID.
-    """
+class LibraryPartIdentifierByIndex(LibraryPartIdentifier):
+    """Requires index."""
+    index: int = Field(description='The index of the library part, as GetAvailableLibraryParts returns it. Indices may change when the libraries are reloaded.')
 
-    index: int | None = Field(
-        None,
-        description="The index of the library part, as GetAvailableLibraryParts returns it. Indices may change when the libraries are reloaded.",
-    )
-    name: str | None = Field(
-        None,
-        description="The name of the library part, as GetAvailableLibraryParts returns it in documentName and GetDetailsOfElements in libPart.name.",
-    )
-    unId: str = Field(
-        ...,
-        description="The full unique ID of the library part: main and revision GUID in the form '{MAIN-GUID}-{REVISION-GUID}', as GetLibraryPartDetails returns it.",
-    )
+
+class LibraryPartIdentifierByName(LibraryPartIdentifier):
+    """Requires name."""
+    name: str = Field(description='The name of the library part, as GetAvailableLibraryParts returns it in documentName and GetDetailsOfElements in libPart.name.')
+
+
+class LibraryPartIdentifierByUniqueId(LibraryPartIdentifier):
+    """Requires unId."""
+    unId: str = Field(description="The full unique ID of the library part: main and revision GUID in the form '{MAIN-GUID}-{REVISION-GUID}', as GetLibraryPartDetails returns it.")
+
+
+bind_variants(LibraryPartIdentifier, LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId, operator='oneOf', groups=(('index',), ('name',), ('unId',)))
 
 
 class LockStatus(Enum):
@@ -6665,6 +6651,36 @@ class LibraryPartIndexAndPassword(APIModel):
     )
 
 
+class LibraryPartIndexOrPath(UnionModel):
+    index: int | None = Field(default=None, description='The index of a loaded library part, as GetAvailableLibraryParts returns it.')
+    path: str | None = Field(default=None, description='The path of a library part file, for example a .gsm file.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, index: int, path: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, index: None=None, path: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
+
+
+class LibraryPartLookupByIndex(LibraryPartIndexOrPath):
+    """Requires index."""
+    index: int = Field(description='The index of a loaded library part, as GetAvailableLibraryParts returns it.')
+
+
+class LibraryPartLookupByPath(LibraryPartIndexOrPath):
+    """Requires path."""
+    path: str = Field(description='The path of a library part file, for example a .gsm file.')
+
+
+bind_variants(LibraryPartIndexOrPath, LibraryPartLookupByIndex | LibraryPartLookupByPath, operator='oneOf', groups=(('index',), ('path',)))
+
+
 class LibraryPartKind(Enum):
     """
     Optional. Which library parts to find: all of them (default), GDL objects, images or text files, as selected by the Library Manager's own selectors.
@@ -6707,26 +6723,6 @@ class LibraryPartLocation(APIModel):
     isPackage: bool | None = None
     isLocal: bool | None = None
     isMissing: bool | None = None
-
-
-class LibraryPartLookupByIndex(APIModel):
-    index: int = Field(
-        ...,
-        description="The index of a loaded library part, as GetAvailableLibraryParts returns it.",
-    )
-    path: str | None = Field(
-        None, description="The path of a library part file, for example a .gsm file."
-    )
-
-
-class LibraryPartLookupByPath(APIModel):
-    index: int | None = Field(
-        None,
-        description="The index of a loaded library part, as GetAvailableLibraryParts returns it.",
-    )
-    path: str = Field(
-        ..., description="The path of a library part file, for example a .gsm file."
-    )
 
 
 class LibraryPartMetadata(APIModel):
@@ -6799,6 +6795,37 @@ class LibraryPartNameOrGuid(APIModel):
     guid: str | None = Field(
         None, description="The guid GetAvailableLibraryParts returns."
     )
+
+
+class LibraryPartNameOrIndex(UnionModel):
+    name: str | None = Field(default=None, description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm').")
+    index: int | None = Field(default=None, description='The index of the library part, as returned by FindLibraryParts.')
+    password: str | None = Field(default=None, description='Optional. The password of a password protected library part, used to read its scripts.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, name: str, index: None=None, password: str | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, name: None=None, index: int, password: str | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
+
+
+class LibraryPartScriptsByName(LibraryPartNameOrIndex):
+    """Requires name."""
+    name: str = Field(description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm').")
+
+
+class LibraryPartScriptsByIndex(LibraryPartNameOrIndex):
+    """Requires index."""
+    index: int = Field(description='The index of the library part, as returned by FindLibraryParts.')
+
+
+bind_variants(LibraryPartNameOrIndex, LibraryPartScriptsByName | LibraryPartScriptsByIndex, operator='oneOf', groups=(('name',), ('index',)))
 
 
 class LibraryPartObjectDetails(APIModel):
@@ -6992,36 +7019,6 @@ class LibraryPartScripts(APIModel):
     )
 
 
-class LibraryPartScriptsByIndex(APIModel):
-    name: str | None = Field(
-        None,
-        description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm').",
-    )
-    index: int = Field(
-        ...,
-        description="The index of the library part, as returned by FindLibraryParts.",
-    )
-    password: str | None = Field(
-        None,
-        description="Optional. The password of a password protected library part, used to read its scripts.",
-    )
-
-
-class LibraryPartScriptsByName(APIModel):
-    name: str = Field(
-        ...,
-        description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts or the name field of FindLibraryParts (e.g. 'Door 26.gsm').",
-    )
-    index: int | None = Field(
-        None,
-        description="The index of the library part, as returned by FindLibraryParts.",
-    )
-    password: str | None = Field(
-        None,
-        description="Optional. The password of a password protected library part, used to read its scripts.",
-    )
-
-
 class LibraryPartScriptsDetails(APIModel):
     libraryPartName: str = Field(
         ..., description="The name of the library part file with its extension."
@@ -7033,6 +7030,37 @@ class LibraryPartScriptsDetails(APIModel):
     scripts: dict[str, LibraryPartScript] = Field(
         ..., description="The requested scripts, by the keys used in the input."
     )
+
+
+class LibraryPartScriptsUpdate(UnionModel):
+    name: str = Field(description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').")
+    scripts: LibraryPartScripts | None = None
+    deleteScripts: list[LibraryPartScriptType] | None = Field(default=None, description='Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.', min_length=1)
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, name: str, scripts: LibraryPartScripts, deleteScripts: list[LibraryPartScriptType] | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, name: str, scripts: LibraryPartScripts | None=None, deleteScripts: list[LibraryPartScriptType], **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
+
+
+class LibraryPartScriptDataWithScripts(LibraryPartScriptsUpdate):
+    """Requires scripts."""
+    scripts: LibraryPartScripts
+
+
+class LibraryPartScriptDataWithDeletions(LibraryPartScriptsUpdate):
+    """Requires deleteScripts."""
+    deleteScripts: list[LibraryPartScriptType] = Field(description='Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.', min_length=1)
+
+
+bind_variants(LibraryPartScriptsUpdate, LibraryPartScriptDataWithScripts | LibraryPartScriptDataWithDeletions, operator='anyOf', groups=(('scripts',), ('deleteScripts',)))
 
 
 class LibraryPartSection(APIModel):
@@ -7181,24 +7209,34 @@ class LibraryPartTypeDetails(APIModel):
     )
 
 
-class LibraryRemovalByName(APIModel):
-    name: str = Field(
-        ..., description="The name of the library, as returned by GetLibraries."
-    )
-    path: str | None = Field(
-        None,
-        description="The absolute path of the library, as returned by GetLibraries.",
-    )
+class LibraryToRemove(UnionModel):
+    name: str | None = Field(default=None, description='The name of the library, as returned by GetLibraries.')
+    path: str | None = Field(default=None, description='The absolute path of the library, as returned by GetLibraries.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, name: str, path: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, name: None=None, path: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
-class LibraryRemovalByPath(APIModel):
-    name: str | None = Field(
-        None, description="The name of the library, as returned by GetLibraries."
-    )
-    path: str = Field(
-        ...,
-        description="The absolute path of the library, as returned by GetLibraries.",
-    )
+class LibraryRemovalByName(LibraryToRemove):
+    """Requires name."""
+    name: str = Field(description='The name of the library, as returned by GetLibraries.')
+
+
+class LibraryRemovalByPath(LibraryToRemove):
+    """Requires path."""
+    path: str = Field(description='The absolute path of the library, as returned by GetLibraries.')
+
+
+bind_variants(LibraryToRemove, LibraryRemovalByName | LibraryRemovalByPath, operator='oneOf', groups=(('name',), ('path',)))
 
 
 class LineArrowheadType(Enum):
@@ -8260,7 +8298,7 @@ class ModifyLibraryListParameters(APIModel):
     add: list[LibraryLocation] | None = Field(
         None, description="Library folders or container files to add, by absolute path."
     )
-    remove: list[LibraryRemovalByName | LibraryRemovalByPath] | None = Field(
+    remove: list[LibraryToRemove] | None = Field(
         None, description="Loaded libraries to remove, each by its name or by its path."
     )
 
@@ -10940,6 +10978,18 @@ class RoofLevel(UnionModel):
     levelAngle: float | None = Field(default=None, gt=0.0)
     height: float | None = Field(default=None, description='The same as levelHeight, as GetDetailsOfElements reads it.')
     angle: float | None = Field(default=None, description='The same as levelAngle, as GetDetailsOfElements reads it.', gt=0.0)
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, levelHeight: float, levelAngle: float, height: float | None=None, angle: float | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, levelHeight: float | None=None, levelAngle: float | None=None, height: float, angle: float, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class RoofLevelWithLevelHeight(RoofLevel):
@@ -10954,7 +11004,7 @@ class RoofLevelWithHeight(RoofLevel):
     angle: float = Field(description='The same as levelAngle, as GetDetailsOfElements reads it.', gt=0.0)
 
 
-bind_variants(RoofLevel, RoofLevelWithLevelHeight | RoofLevelWithHeight)
+bind_variants(RoofLevel, RoofLevelWithLevelHeight | RoofLevelWithHeight, operator='anyOf', groups=(('levelHeight', 'levelAngle'), ('height', 'angle')))
 
 
 class RoofOverhangType(Enum):
@@ -11460,6 +11510,28 @@ class Set3DFilterAndCutSettingsParameters(APIModel):
     )
 
 
+class Axonometry(APIModel):
+    """
+    Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.
+    """
+
+    projectionType: AxonometryProjectionType | None = None
+    azimuth: float | None = Field(
+        None,
+        description="The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on.",
+    )
+    transformationMatrix: list[float] | None = Field(
+        None,
+        description="The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers), as Get3DProjectionSettings returns it. Its 3x3 part must be invertible.",
+        max_length=12,
+        min_length=12,
+    )
+    sun: ProjectionSunSettings | None = Field(
+        None,
+        description="The sun position of the axonometry. Only the values given change.",
+    )
+
+
 class Set3DWindowSettingsParameters(APIModel):
     hSize: int | None = Field(
         None,
@@ -11504,6 +11576,36 @@ class Set3DWindowSettingsResult(APIModel):
     zoomDispY: float = Field(
         ..., description="The vertical displacement (pan) of the 3D projection."
     )
+
+
+class SetActiveRenovationFilterParameters(UnionModel):
+    renovationFilterId: GuidId | None = Field(default=None, description='Identifier of the renovation filter, as listed by GetRenovationFilters. Takes precedence over name when both are given.')
+    name: str | None = Field(default=None, description='Name of the renovation filter. An exact match wins over a case-insensitive one.', min_length=1)
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, renovationFilterId: GuidId, name: str | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, renovationFilterId: GuidId | None=None, name: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
+
+
+class ActiveRenovationFilterById(SetActiveRenovationFilterParameters):
+    """Requires renovationFilterId."""
+    renovationFilterId: GuidId = Field(description='Identifier of the renovation filter, as listed by GetRenovationFilters. Takes precedence over name when both are given.')
+
+
+class ActiveRenovationFilterByName(SetActiveRenovationFilterParameters):
+    """Requires name."""
+    name: str = Field(description='Name of the renovation filter. An exact match wins over a case-insensitive one.', min_length=1)
+
+
+bind_variants(SetActiveRenovationFilterParameters, ActiveRenovationFilterById | ActiveRenovationFilterByName, operator='anyOf', groups=(('renovationFilterId',), ('name',)))
 
 
 class SetAnalyticalVisibilitySettingsParameters(APIModel):
@@ -11819,6 +11921,13 @@ class SetLibraryPartPicturesParameters(APIModel):
     delete2DSymbol: bool | None = Field(
         None,
         description="Optional. When true, the 2D symbol (the drawn 2D vector image) is deleted. Cannot be combined with copy2DSymbolFrom.",
+    )
+
+
+class SetLibraryPartScriptsParameters(APIModel):
+    libraryParts: list[LibraryPartScriptsUpdate] = Field(
+        ...,
+        description="The library parts to modify, with the scripts to set and to delete in each.",
     )
 
 
@@ -13706,70 +13815,41 @@ class TextMeasurement(APIModel):
     )
 
 
-class TextMeasurementByFontIndex(APIModel):
-    text: str = Field(
-        ...,
-        description="The text to measure. Newlines separate lines, each measured on its own; Windows-style CRLF (and bare CR) line endings are treated as LF.",
-    )
-    fontIndex: int = Field(
-        ...,
-        description="The index of the font, as GetDetailsOfElements and GetFontsByName report it in fontIndex. One of fontName and fontIndex is required.",
-    )
-    fontName: str | None = Field(
-        None,
-        description="Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required.",
-    )
-    height: float = Field(
-        ..., description="The character height in millimetres, as a Text's height."
-    )
-    bold: bool | None = Field(None, description="Bold style. Optional, default false.")
-    italic: bool | None = Field(
-        None, description="Italic style. Optional, default false."
-    )
-    underline: bool | None = Field(
-        None, description="Underline style. Optional, default false."
-    )
-    slant: float | None = Field(
-        None,
-        description="The slant angle of the characters in radians; pi/2 (the default) is upright text.",
-    )
-    inModelUnits: bool | None = Field(
-        None,
-        description="When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres.",
-    )
+class TextMeasurementData(UnionModel):
+    text: str = Field(description='The text to measure. Newlines separate lines, each measured on its own; Windows-style CRLF (and bare CR) line endings are treated as LF.')
+    fontIndex: int | None = Field(default=None, description='The index of the font, as GetDetailsOfElements and GetFontsByName report it in fontIndex. One of fontName and fontIndex is required.')
+    fontName: str | None = Field(default=None, description="Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required.")
+    height: float = Field(description="The character height in millimetres, as a Text's height.")
+    bold: bool | None = Field(default=None, description='Bold style. Optional, default false.')
+    italic: bool | None = Field(default=None, description='Italic style. Optional, default false.')
+    underline: bool | None = Field(default=None, description='Underline style. Optional, default false.')
+    slant: float | None = Field(default=None, description='The slant angle of the characters in radians; pi/2 (the default) is upright text.')
+    inModelUnits: bool | None = Field(default=None, description='When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, text: str, fontIndex: int, fontName: str | None=None, height: float, bold: bool | None=None, italic: bool | None=None, underline: bool | None=None, slant: float | None=None, inModelUnits: bool | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, text: str, fontIndex: int | None=None, fontName: str, height: float, bold: bool | None=None, italic: bool | None=None, underline: bool | None=None, slant: float | None=None, inModelUnits: bool | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
-class TextMeasurementByFontName(APIModel):
-    text: str = Field(
-        ...,
-        description="The text to measure. Newlines separate lines, each measured on its own; Windows-style CRLF (and bare CR) line endings are treated as LF.",
-    )
-    fontIndex: int | None = Field(
-        None,
-        description="The index of the font, as GetDetailsOfElements and GetFontsByName report it in fontIndex. One of fontName and fontIndex is required.",
-    )
-    fontName: str = Field(
-        ...,
-        description="Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required.",
-    )
-    height: float = Field(
-        ..., description="The character height in millimetres, as a Text's height."
-    )
-    bold: bool | None = Field(None, description="Bold style. Optional, default false.")
-    italic: bool | None = Field(
-        None, description="Italic style. Optional, default false."
-    )
-    underline: bool | None = Field(
-        None, description="Underline style. Optional, default false."
-    )
-    slant: float | None = Field(
-        None,
-        description="The slant angle of the characters in radians; pi/2 (the default) is upright text.",
-    )
-    inModelUnits: bool | None = Field(
-        None,
-        description="When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres.",
-    )
+class TextMeasurementByFontIndex(TextMeasurementData):
+    """Requires fontIndex."""
+    fontIndex: int = Field(description='The index of the font, as GetDetailsOfElements and GetFontsByName report it in fontIndex. One of fontName and fontIndex is required.')
+
+
+class TextMeasurementByFontName(TextMeasurementData):
+    """Requires fontName."""
+    fontName: str = Field(description="Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required.")
+
+
+bind_variants(TextMeasurementData, TextMeasurementByFontIndex | TextMeasurementByFontName, operator='anyOf', groups=(('fontIndex',), ('fontName',)))
 
 
 class TextRunDetails(APIModel):
@@ -14885,28 +14965,34 @@ class Zoom(APIModel):
     yMax: float = Field(..., description="The maximum Y value of the zoom box.")
 
 
-class ActiveRenovationFilterById(APIModel):
-    renovationFilterId: GuidId = Field(
-        ...,
-        description="Identifier of the renovation filter, as listed by GetRenovationFilters. Takes precedence over name when both are given.",
-    )
-    name: str | None = Field(
-        None,
-        description="Name of the renovation filter. An exact match wins over a case-insensitive one.",
-        min_length=1,
-    )
+class ModelViewOptionDetailsSelector(UnionModel):
+    modelViewOptionId: ModelViewOptionId | None = Field(default=None, description='The identifier of the model view option combination (see FindModelViewOption).')
+    name: str | None = Field(default=None, description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, modelViewOptionId: ModelViewOptionId, name: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, modelViewOptionId: None=None, name: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
-class ActiveRenovationFilterByName(APIModel):
-    renovationFilterId: GuidId | None = Field(
-        None,
-        description="Identifier of the renovation filter, as listed by GetRenovationFilters. Takes precedence over name when both are given.",
-    )
-    name: str = Field(
-        ...,
-        description="Name of the renovation filter. An exact match wins over a case-insensitive one.",
-        min_length=1,
-    )
+class ModelViewOptionDetailsById(ModelViewOptionDetailsSelector):
+    """Requires modelViewOptionId."""
+    modelViewOptionId: ModelViewOptionId = Field(description='The identifier of the model view option combination (see FindModelViewOption).')
+
+
+class ModelViewOptionDetailsByName(ModelViewOptionDetailsSelector):
+    """Requires name."""
+    name: str = Field(description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
+
+
+bind_variants(ModelViewOptionDetailsSelector, ModelViewOptionDetailsById | ModelViewOptionDetailsByName, operator='oneOf', groups=(('modelViewOptionId',), ('name',)))
 
 
 class AddCommentToIssueParameters(APIModel):
@@ -15488,28 +15574,6 @@ class AxonometricProjectionParameters(APIModel):
     )
     sun: ProjectionSunSettings = Field(
         ..., description="The sun position of the axonometry."
-    )
-
-
-class Axonometry(APIModel):
-    """
-    Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.
-    """
-
-    projectionType: AxonometryProjectionType | None = None
-    azimuth: float | None = Field(
-        None,
-        description="The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on.",
-    )
-    transformationMatrix: list[float] | None = Field(
-        None,
-        description="The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers), as Get3DProjectionSettings returns it. Its 3x3 part must be invertible.",
-        max_length=12,
-        min_length=12,
-    )
-    sun: ProjectionSunSettings | None = Field(
-        None,
-        description="The sun position of the axonometry. Only the values given change.",
     )
 
 
@@ -16768,6 +16832,40 @@ class DatabaseId(APIModel):
     )
 
 
+class DatabaseIdAndWindowType(UnionModel):
+    """
+    Selects a database by window type; a database ID may also be supplied.
+    """
+    windowType: WindowType | None = None
+    databaseId: DatabaseId | None = Field(default=None, description='The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.')
+    storyIndex: int | None = Field(default=None, description="Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.")
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, windowType: WindowType, databaseId: DatabaseId | None=None, storyIndex: int | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, windowType: WindowType | None=None, databaseId: DatabaseId, storyIndex: int | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
+
+
+class DatabaseByWindowType(DatabaseIdAndWindowType):
+    """Requires windowType."""
+    windowType: WindowType
+
+
+class DatabaseById(DatabaseIdAndWindowType):
+    """Requires databaseId."""
+    databaseId: DatabaseId = Field(description='The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.')
+
+
+bind_variants(DatabaseIdAndWindowType, DatabaseByWindowType | DatabaseById, operator='anyOf', groups=(('windowType',), ('databaseId',)))
+
+
 class DatabaseIdArrayItem(APIModel):
     databaseId: DatabaseId
 
@@ -17711,6 +17809,18 @@ class ElementPropertyValue(UnionModel):
     propertyId: PropertyId
     propertyValue: PropertyValue | None = None
     valueStatus: ValueStatus | None = Field(default=None, description="Value (the default) sets propertyValue. Default removes the element's own value, so the property shows its default value (or its expression) again. UserUndefined sets the value to undefined. propertyValue is not needed and is ignored for Default and UserUndefined.")
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, elementId: ElementId, propertyId: PropertyId, propertyValue: PropertyValue, valueStatus: ValueStatus | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, elementId: ElementId, propertyId: PropertyId, propertyValue: PropertyValue | None=None, valueStatus: ValueStatus, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
 class ElementPropertyValueWithValue(ElementPropertyValue):
@@ -17723,7 +17833,7 @@ class ElementPropertyValueWithStatus(ElementPropertyValue):
     valueStatus: ValueStatus = Field(description="Value (the default) sets propertyValue. Default removes the element's own value, so the property shows its default value (or its expression) again. UserUndefined sets the value to undefined. propertyValue is not needed and is ignored for Default and UserUndefined.")
 
 
-bind_variants(ElementPropertyValue, ElementPropertyValueWithValue | ElementPropertyValueWithStatus)
+bind_variants(ElementPropertyValue, ElementPropertyValueWithValue | ElementPropertyValueWithStatus, operator='anyOf', groups=(('propertyValue',), ('valueStatus',)))
 
 
 class ElementReservationStatus(APIModel):
@@ -18092,6 +18202,39 @@ class FindLibraryPartsResult(APIModel):
     libraryParts: list[FoundLibraryPart] = Field(
         ..., description="The matching library parts."
     )
+
+
+class FindModelViewOptionParameters(UnionModel):
+    """
+    The model view option combination to find, given by id or by name.
+    """
+    modelViewOptionId: ModelViewOptionId | None = None
+    name: str | None = Field(default=None, description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, modelViewOptionId: ModelViewOptionId, name: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, modelViewOptionId: None=None, name: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
+
+
+class ModelViewOptionById(FindModelViewOptionParameters):
+    """Requires modelViewOptionId."""
+    modelViewOptionId: ModelViewOptionId
+
+
+class ModelViewOptionByName(FindModelViewOptionParameters):
+    """Requires name."""
+    name: str = Field(description='The name of the model view option combination, as shown in Document > Model View > Model View Options.')
+
+
+bind_variants(FindModelViewOptionParameters, ModelViewOptionById | ModelViewOptionByName, operator='oneOf', groups=(('modelViewOptionId',), ('name',)))
 
 
 class FindModelViewOptionResult(APIModel):
@@ -19460,6 +19603,20 @@ class GetLibraryPart2DPrimitivesParameters(APIModel):
     )
 
 
+class GetLibraryPartDetailsParameters(APIModel):
+    libraryParts: list[LibraryPartNameOrIndex] = Field(
+        ..., description="The library parts to read, each by its name or by its index."
+    )
+    subTypeOf: str | None = Field(
+        None,
+        description="Optional. The name of another loaded library part, e.g. a subtype template. When given, the isInSubTypeOf field of each library part tells whether it is in that subtype.",
+    )
+    includeScripts: bool | None = Field(
+        None,
+        description="Optional. When true, the interface script and the forward and backward migration scripts are returned too. By default false.",
+    )
+
+
 class GetLibraryPartFileInfoParameters(APIModel):
     files: list[str] = Field(
         ...,
@@ -19475,6 +19632,13 @@ class GetLibraryPartFileInfoParameters(APIModel):
     includeParameters: bool | None = Field(
         None,
         description="Also returns the parameters of each file with their default values and descriptions, in the format of GetLibraryPartParameterValues. Default is false, so a caller that only wants the scripts gets them even when the parameters of a file cannot be read.",
+    )
+
+
+class GetLibraryPartIdentitiesParameters(APIModel):
+    libraryParts: list[LibraryPartIndexOrPath] = Field(
+        ...,
+        description="The library parts, each given by its index or by the path of its file.",
     )
 
 
@@ -19532,6 +19696,12 @@ class GetLibraryPartSectionsParameters(APIModel):
 class GetLibraryPartSectionsResult(APIModel):
     libraryParts: list[LibraryPartSections | ErrorItem] = Field(
         ..., description="One item for each given library part, in the same order."
+    )
+
+
+class GetLibraryPartTypeDetailsParameters(APIModel):
+    libraryParts: list[LibraryPartIdentifier] = Field(
+        ..., description="The library parts to get the details of."
     )
 
 
@@ -19693,6 +19863,13 @@ class GetMissingAttributesParameters(APIModel):
 
 class GetMissingLibPartNamesParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
+
+
+class GetModelViewOptionDetailsParameters(APIModel):
+    modelViewOptions: list[ModelViewOptionDetailsSelector] | None = Field(
+        None,
+        description="The model view option combinations to read, each given by id or by name. When omitted, every combination of the project is returned.",
+    )
 
 
 class GetNavigatorParentItemsParameters(APIModel):
@@ -22670,36 +22847,38 @@ class HighlightElementsParameters(APIModel):
 HighlightElementsResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
 
 
-class Hole2DWithLegacyCoordinates(APIModel):
+class Hole2D(UnionModel):
     """
     A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.
     """
+    polygonOutline: list[Coordinate2D] | None = Field(default=None, description='The 2D coordinates of the edge of the hole.', min_length=3)
+    polygonCoordinates: list[Coordinate2D] | None = Field(default=None, description='Legacy alias of polygonOutline.', min_length=3)
+    polygonArcs: list[PolyArc] | None = Field(default=None, description='Polygon outline arcs of the hole.')
+    if TYPE_CHECKING:
 
-    polygonOutline: list[Coordinate2D] | None = Field(
-        None, description="The 2D coordinates of the edge of the hole.", min_length=3
-    )
-    polygonCoordinates: list[Coordinate2D] = Field(
-        ..., description="Legacy alias of polygonOutline.", min_length=3
-    )
-    polygonArcs: list[PolyArc] | None = Field(
-        None, description="Polygon outline arcs of the hole."
-    )
+        @overload
+        def __init__(self, *, polygonOutline: list[Coordinate2D], polygonCoordinates: None=None, polygonArcs: list[PolyArc] | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, polygonOutline: None=None, polygonCoordinates: list[Coordinate2D], polygonArcs: list[PolyArc] | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
-class Hole2DWithOutline(APIModel):
-    """
-    A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.
-    """
+class Hole2DWithOutline(Hole2D):
+    """Requires polygonOutline."""
+    polygonOutline: list[Coordinate2D] = Field(description='The 2D coordinates of the edge of the hole.', min_length=3)
 
-    polygonOutline: list[Coordinate2D] = Field(
-        ..., description="The 2D coordinates of the edge of the hole.", min_length=3
-    )
-    polygonCoordinates: list[Coordinate2D] | None = Field(
-        None, description="Legacy alias of polygonOutline.", min_length=3
-    )
-    polygonArcs: list[PolyArc] | None = Field(
-        None, description="Polygon outline arcs of the hole."
-    )
+
+class Hole2DWithLegacyCoordinates(Hole2D):
+    """Requires polygonCoordinates."""
+    polygonCoordinates: list[Coordinate2D] = Field(description='Legacy alias of polygonOutline.', min_length=3)
+
+
+bind_variants(Hole2D, Hole2DWithOutline | Hole2DWithLegacyCoordinates, operator='oneOf', groups=(('polygonOutline',), ('polygonCoordinates',)))
 
 
 class Hole3D(APIModel):
@@ -23052,6 +23231,20 @@ class InterpretAutoTextsParameters(APIModel):
 class InterpretAutoTextsResult(APIModel):
     values: list[InterpretedAutoText | ErrorItem] = Field(
         ..., description="One result per input autotext, in the same order."
+    )
+
+
+class IsLibraryPartSubtypeOfParameters(APIModel):
+    libraryParts: list[LibraryPartIdentifier] = Field(
+        ..., description="The library parts to check."
+    )
+    ancestor: LibraryPartIdentifier = Field(
+        ...,
+        description="The subtype to check against. Given by unId, it is used as it is, without checking that such a library part is loaded.",
+    )
+    matchAncestorByMainId: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, only the main GUID of the ancestor's unique ID is compared, so any revision of the ancestor matches; when false, the full unique ID (main and revision GUID) must match.",
     )
 
 
@@ -23912,32 +24105,6 @@ class LibraryPartParameterValues(APIModel):
     parameters: list[LibraryPartParameterValue] = Field(
         ...,
         description="The parameters of the library part with their default values, in the format of GetGDLParametersOfElements. Separators, titles and dictionary parameters have no value here and are left out.",
-    )
-
-
-class LibraryPartScriptDataWithDeletions(APIModel):
-    name: str = Field(
-        ...,
-        description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').",
-    )
-    scripts: LibraryPartScripts | None = None
-    deleteScripts: list[LibraryPartScriptType] = Field(
-        ...,
-        description="Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.",
-        min_length=1,
-    )
-
-
-class LibraryPartScriptDataWithScripts(APIModel):
-    name: str = Field(
-        ...,
-        description="The name of the loaded library part file with its extension, as returned in the fileName field of GetAvailableLibraryParts (e.g. 'My Door.gsm').",
-    )
-    scripts: LibraryPartScripts
-    deleteScripts: list[LibraryPartScriptType] | None = Field(
-        None,
-        description="Optional. The script sections to delete from the library part. A script cannot be both set in scripts and deleted here.",
-        min_length=1,
     )
 
 
@@ -25031,6 +25198,22 @@ class MakePropertyUnavailableForElementsParameters(APIModel):
 MakePropertyUnavailableForElementsResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
 
 
+class ManualZoneGeometry(APIModel):
+    """
+    Manual zone placement.
+    """
+
+    polygonCoordinates: list[Coordinate2D] = Field(
+        ..., description="The 2D coordinates of the edge of the zone.", min_length=3
+    )
+    polygonArcs: list[PolyArc] | None = Field(
+        None, description="Polygon outline arcs of the zone."
+    )
+    holes: list[Hole2D] | None = Field(
+        None, description="A list of 2D holes in an element defined by closed polylines"
+    )
+
+
 class MarkerParametersOfElement(APIModel):
     libPart: LibPartDetails | None = Field(
         None,
@@ -25042,7 +25225,7 @@ class MarkerParametersOfElement(APIModel):
 
 
 class MeasureTextsParameters(APIModel):
-    texts: list[TextMeasurementByFontIndex | TextMeasurementByFontName] = Field(
+    texts: list[TextMeasurementData] = Field(
         ...,
         description="The texts to measure, each with the font, style and height it would be placed with. Nothing is created.",
     )
@@ -25227,52 +25410,6 @@ class ModelToScreenResult(APIModel):
     screenPoints: list[ScreenPoint | ErrorItem] = Field(
         ...,
         description="One item per input coordinate, in the same order: the pixel position local to the current Archicad view window (not global desktop coordinates), or an error.",
-    )
-
-
-class ModelViewOptionById(APIModel):
-    """
-    The model view option combination to find, given by id or by name.
-    """
-
-    modelViewOptionId: ModelViewOptionId
-    name: str | None = Field(
-        None,
-        description="The name of the model view option combination, as shown in Document > Model View > Model View Options.",
-    )
-
-
-class ModelViewOptionByName(APIModel):
-    """
-    The model view option combination to find, given by id or by name.
-    """
-
-    modelViewOptionId: ModelViewOptionId | None = None
-    name: str = Field(
-        ...,
-        description="The name of the model view option combination, as shown in Document > Model View > Model View Options.",
-    )
-
-
-class ModelViewOptionDetailsById(APIModel):
-    modelViewOptionId: ModelViewOptionId = Field(
-        ...,
-        description="The identifier of the model view option combination (see FindModelViewOption).",
-    )
-    name: str | None = Field(
-        None,
-        description="The name of the model view option combination, as shown in Document > Model View > Model View Options.",
-    )
-
-
-class ModelViewOptionDetailsByName(APIModel):
-    modelViewOptionId: ModelViewOptionId | None = Field(
-        None,
-        description="The identifier of the model view option combination (see FindModelViewOption).",
-    )
-    name: str = Field(
-        ...,
-        description="The name of the model view option combination, as shown in Document > Model View > Model View Options.",
     )
 
 
@@ -27059,12 +27196,34 @@ class PerspectiveProjectionParameters(APIModel):
     )
 
 
-class PerspectiveProjectionSettings(APIModel):
+class Set3DProjectionSettingsParameters(UnionModel):
+    perspective: PerspectiveProjectionParameters | None = None
+    axonometry: Axonometry | None = Field(default=None, description='Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, perspective: PerspectiveProjectionParameters, axonometry: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, perspective: None=None, axonometry: Axonometry, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
+
+
+class PerspectiveProjectionSettings(Set3DProjectionSettingsParameters):
+    """Requires perspective."""
     perspective: PerspectiveProjectionParameters
-    axonometry: Axonometry | None = Field(
-        None,
-        description="Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.",
-    )
+
+
+class AxonometricProjectionSettings(Set3DProjectionSettingsParameters):
+    """Requires axonometry."""
+    axonometry: Axonometry = Field(description='Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.')
+
+
+bind_variants(Set3DProjectionSettingsParameters, PerspectiveProjectionSettings | AxonometricProjectionSettings, operator='oneOf', groups=(('perspective',), ('axonometry',)))
 
 
 PhotoRenderResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -27187,6 +27346,18 @@ class PolygonContourAncestry(APIModel):
     edges: list[PolygonEdgeAncestry] = Field(
         ...,
         description="For each edge of the contour (edge i runs from vertex i to the next one), the input edge it came from.",
+    )
+
+
+class PolygonRegularizationData(APIModel):
+    polygonCoordinates: list[Coordinate2D] = Field(
+        ...,
+        description="The 2D coordinates of the outline. A last coordinate equal to the first is ignored.",
+        min_length=3,
+    )
+    polygonArcs: list[PolyArc] | None = Field(None, description="Arcs of the outline.")
+    holes: list[Hole2D] | None = Field(
+        None, description="A list of 2D holes in an element defined by closed polylines"
     )
 
 
@@ -28435,6 +28606,17 @@ class RefreshElementsResult(APIModel):
     )
 
 
+class RegularizePolygonsParameters(APIModel):
+    polygons: list[PolygonRegularizationData] = Field(
+        ...,
+        description="The polygons to regularize, in the format of CreateSlabs (polygonCoordinates, polygonArcs, holes). For CreateHatches, pass the outline of a result as its coordinates and arcs.",
+    )
+    withAncestry: bool | None = Field(
+        None,
+        description="Also return for every vertex and edge of the results which input vertex or edge it came from. Optional, false by default.",
+    )
+
+
 class RegularizedPolyline(APIModel):
     coordinates: list[Coordinate2D] = Field(
         ...,
@@ -28863,6 +29045,24 @@ class RevisionIssue(APIModel):
         None, description="All document revisions belong to the current issue."
     )
     customSchemeData: list[RevisionCustomSchemeEntry] | None = None
+
+
+class RoofContourPolygonUpdate(APIModel):
+    """
+    Multi-plane roofs only: the roof's contour (the finished outline of the eaves, as Edit Roof Contour in Archicad changes it), written without moving the pivot polygon. Switches the roof's overhang to Manual (overhangType of GetDetailsOfElements). Takes the contour as GetDetailsOfElements returns it in polygonOutline, polygonArcs and holes. The edges of the new contour that lie on an edge of the old one keep its side surface and edge type. After writing, the roof is read back, and the item fails when Archicad did not keep the overhang Manual or the contour does not have the given points and holes. Cannot be combined with polygonOutline, holes (the holes of the pivot polygon), pivotEdges, eavesOverhang or edgeTrims (send the trims of the new contour in a second call).
+    """
+
+    polygonOutline: list[Coordinate2D] = Field(
+        ...,
+        description="The plan (x, y) coordinates of the contour's outline.",
+        min_length=3,
+    )
+    polygonArcs: list[PolyArc] | None = Field(
+        None, description="The arcs of the contour's outline."
+    )
+    holes: list[Hole2D] | None = Field(
+        None, description="A list of 2D holes in an element defined by closed polylines"
+    )
 
 
 class RoofEdgeTrim(APIModel):
@@ -29585,10 +29785,40 @@ class SetActiveDesignOptionsInCombinationsResult(APIModel):
     )
 
 
+class SetActiveGraphicalOverrideCombinationParameters(UnionModel):
+    """
+    The graphic override combination to apply, given by id or by name.
+    """
+    combinationId: GraphicOverrideCombinationId | None = None
+    name: str | None = Field(default=None, description='The name of the graphic override combination, as shown in Document > Graphic Overrides > Graphic Override Combinations.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, combinationId: GraphicOverrideCombinationId, name: None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, combinationId: None=None, name: str, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
+
+
+class ActiveGraphicalOverrideCombinationById(SetActiveGraphicalOverrideCombinationParameters):
+    """Requires combinationId."""
+    combinationId: GraphicOverrideCombinationId
+
+
+class ActiveGraphicalOverrideCombinationByName(SetActiveGraphicalOverrideCombinationParameters):
+    """Requires name."""
+    name: str = Field(description='The name of the graphic override combination, as shown in Document > Graphic Overrides > Graphic Override Combinations.')
+
+
+bind_variants(SetActiveGraphicalOverrideCombinationParameters, ActiveGraphicalOverrideCombinationById | ActiveGraphicalOverrideCombinationByName, operator='oneOf', groups=(('combinationId',), ('name',)))
+
+
 SetActiveGraphicalOverrideCombinationResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
-
-
-SetActiveRenovationFilterParameters: TypeAlias = ActiveRenovationFilterById | ActiveRenovationFilterByName
 
 
 SetActiveRenovationFilterResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -30025,15 +30255,6 @@ SetLibraryPartPictureImagesResult: TypeAlias = SuccessfulExecutionResult | Faile
 
 
 SetLibraryPartPicturesResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
-
-
-class SetLibraryPartScriptsParameters(APIModel):
-    libraryParts: list[
-        LibraryPartScriptDataWithScripts | LibraryPartScriptDataWithDeletions
-    ] = Field(
-        ...,
-        description="The library parts to modify, with the scripts to set and to delete in each.",
-    )
 
 
 class SetLibraryPartScriptsResult(APIModel):
@@ -30852,6 +31073,16 @@ class SkylightDetails(APIModel):
     useObjectLineTypes: bool | None = None
     useObjectMaterials: bool | None = None
     useObjectSectionAttributes: bool | None = None
+
+
+class SkylightHolePolygon(APIModel):
+    polygonOutline: list[Coordinate2D] = Field(
+        ...,
+        description="The 2D coordinates of the outline of the hole, as Archicad returns them. The outline is closed implicitly (the first vertex is not repeated at the end); a curved edge is given by its end points only.",
+    )
+    holes: list[Hole2D] = Field(
+        ..., description="A list of 2D holes in an element defined by closed polylines"
+    )
 
 
 class SkylightRecreationData(APIModel):
@@ -31842,122 +32073,48 @@ class TextContentChange(APIModel):
     )
 
 
-class TextDataWithRuns(APIModel):
+class TextData(UnionModel):
     """
     The parameters of the new Text element.
     """
+    favoriteName: str | None = Field(default=None, description='Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.')
+    id: str | None = Field(default=None, description='Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.')
+    coordinate: Coordinate3D = Field(description='The placement position of the text. The z value is used to determine the floor when floorIndex is omitted.')
+    text: str | None = Field(default=None, description="The text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given.")
+    runs: list[TextRunDetails] | None = Field(default=None, description="Multi-style text content: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given.", min_length=1)
+    height: float | None = Field(default=None, description='The character height in millimeters. Optional; defaults to the Text tool default. Equivalent to style.height.')
+    pen: int | None = Field(default=None, description='Optional pen attribute index. Equivalent to style.penIndex.')
+    angle: float | None = Field(default=None, description='Optional rotation angle in radians. Equivalent to style.angle.')
+    justification: Justification | None = Field(default=None, description='Optional; equivalent to style.justification.')
+    style: TextStyleSettableDetails | None = Field(default=None, description='height/pen/angle/justification above take precedence over the same fields here if both are given.')
+    width: float | None = Field(default=None, description="Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false.", gt=0.0)
+    floorIndex: int | None = Field(default=None, description="Optional floor index. If omitted, derived from the coordinate's z value.")
+    layerIndex: int | None = Field(default=None, description='Optional layer attribute index. If omitted, the Text tool default layer is used.')
+    if TYPE_CHECKING:
 
-    favoriteName: str | None = Field(
-        None,
-        description="Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.",
-    )
-    id: str | None = Field(
-        None,
-        description="Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.",
-    )
-    coordinate: Coordinate3D = Field(
-        ...,
-        description="The placement position of the text. The z value is used to determine the floor when floorIndex is omitted.",
-    )
-    text: str | None = Field(
-        None,
-        description="The text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given.",
-    )
-    runs: list[TextRunDetails] = Field(
-        ...,
-        description="Multi-style text content: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given.",
-        min_length=1,
-    )
-    height: float | None = Field(
-        None,
-        description="The character height in millimeters. Optional; defaults to the Text tool default. Equivalent to style.height.",
-    )
-    pen: int | None = Field(
-        None, description="Optional pen attribute index. Equivalent to style.penIndex."
-    )
-    angle: float | None = Field(
-        None,
-        description="Optional rotation angle in radians. Equivalent to style.angle.",
-    )
-    justification: Justification | None = Field(
-        None, description="Optional; equivalent to style.justification."
-    )
-    style: TextStyleSettableDetails | None = Field(
-        None,
-        description="height/pen/angle/justification above take precedence over the same fields here if both are given.",
-    )
-    width: float | None = Field(
-        None,
-        description="Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false.",
-        gt=0.0,
-    )
-    floorIndex: int | None = Field(
-        None,
-        description="Optional floor index. If omitted, derived from the coordinate's z value.",
-    )
-    layerIndex: int | None = Field(
-        None,
-        description="Optional layer attribute index. If omitted, the Text tool default layer is used.",
-    )
+        @overload
+        def __init__(self, *, favoriteName: str | None=None, id: str | None=None, coordinate: Coordinate3D, text: str, runs: list[TextRunDetails] | None=None, height: float | None=None, pen: int | None=None, angle: float | None=None, justification: Justification | None=None, style: TextStyleSettableDetails | None=None, width: float | None=None, floorIndex: int | None=None, layerIndex: int | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, favoriteName: str | None=None, id: str | None=None, coordinate: Coordinate3D, text: str | None=None, runs: list[TextRunDetails], height: float | None=None, pen: int | None=None, angle: float | None=None, justification: Justification | None=None, style: TextStyleSettableDetails | None=None, width: float | None=None, floorIndex: int | None=None, layerIndex: int | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
-class TextDataWithText(APIModel):
-    """
-    The parameters of the new Text element.
-    """
+class TextDataWithText(TextData):
+    """Requires text."""
+    text: str = Field(description="The text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given.")
 
-    favoriteName: str | None = Field(
-        None,
-        description="Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.",
-    )
-    id: str | None = Field(
-        None,
-        description="Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.",
-    )
-    coordinate: Coordinate3D = Field(
-        ...,
-        description="The placement position of the text. The z value is used to determine the floor when floorIndex is omitted.",
-    )
-    text: str = Field(
-        ...,
-        description="The text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given.",
-    )
-    runs: list[TextRunDetails] | None = Field(
-        None,
-        description="Multi-style text content: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given.",
-        min_length=1,
-    )
-    height: float | None = Field(
-        None,
-        description="The character height in millimeters. Optional; defaults to the Text tool default. Equivalent to style.height.",
-    )
-    pen: int | None = Field(
-        None, description="Optional pen attribute index. Equivalent to style.penIndex."
-    )
-    angle: float | None = Field(
-        None,
-        description="Optional rotation angle in radians. Equivalent to style.angle.",
-    )
-    justification: Justification | None = Field(
-        None, description="Optional; equivalent to style.justification."
-    )
-    style: TextStyleSettableDetails | None = Field(
-        None,
-        description="height/pen/angle/justification above take precedence over the same fields here if both are given.",
-    )
-    width: float | None = Field(
-        None,
-        description="Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false.",
-        gt=0.0,
-    )
-    floorIndex: int | None = Field(
-        None,
-        description="Optional floor index. If omitted, derived from the coordinate's z value.",
-    )
-    layerIndex: int | None = Field(
-        None,
-        description="Optional layer attribute index. If omitted, the Text tool default layer is used.",
-    )
+
+class TextDataWithRuns(TextData):
+    """Requires runs."""
+    runs: list[TextRunDetails] = Field(description="Multi-style text content: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given.", min_length=1)
+
+
+bind_variants(TextData, TextDataWithText | TextDataWithRuns, operator='anyOf', groups=(('text',), ('runs',)))
 
 
 class TextDetails(APIModel):
@@ -33443,6 +33600,33 @@ class ZoneRecreationData(APIModel):
     )
 
 
+class ZoneReduction(APIModel):
+    type: ZoneReductionType
+    percent: float = Field(
+        ...,
+        description="The percentage by which the area of the polygon reduces the Zone area, as the DevKit reports it.",
+    )
+    area: float = Field(..., description="The area of the polygon in square meters.")
+    polygonOutline: list[Coordinate2D] = Field(
+        ...,
+        description="The 2D coordinates of the outline of the polygon in meters; the last coordinate repeats the first.",
+    )
+    polygonArcs: list[PolyArc] | None = Field(
+        None,
+        description="The arcs of the outline, indices into polygonOutline. Absent when the outline has no arc.",
+    )
+    holes: list[Hole2D] = Field(
+        ..., description="A list of 2D holes in an element defined by closed polylines"
+    )
+
+
+class ZoneReductions(APIModel):
+    reductions: list[ZoneReduction] = Field(
+        ...,
+        description="The reduction polygons of the Zone, as its Zone Stamp's area calculation uses them: the parts of the Zone polygon covered by Walls, Columns and reducing Fills, and the parts under a low ceiling (for example under a sloping Roof), each with the percentage it is reduced by and its area. Empty when nothing reduces the Zone's area.",
+    )
+
+
 class ZoneRelations(APIModel):
     """
     The relations of a zone: the related elements grouped by type and the boundary sections of walls, beams and curtain wall segments.
@@ -33485,6 +33669,79 @@ class ZoneSurface(APIModel):
     )
 
 
+class ZoneWithDetails(APIModel):
+    elementId: ElementId
+    name: str | None = Field(None, description="Name of the zone.")
+    numberStr: str | None = Field(None, description="Zone number.")
+    categoryAttributeId: AttributeId | None = Field(
+        None, description="The identifier of the zone category attribute."
+    )
+    stampPosition: Coordinate2D | None = Field(
+        None, description="Position of the origin of the zone stamp."
+    )
+    stampAngle: float | None = Field(
+        None, description="Rotation angle of the zone stamp in radians."
+    )
+    fixedStampAngle: bool | None = Field(
+        None,
+        description="If true, the zone stamp angle remains fixed when the element is rotated.",
+    )
+    height: float | None = Field(
+        None,
+        description="Height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height), so do not combine it with relativeTopStory in the same call: whichever is applied last wins.",
+        gt=0.0,
+    )
+    bottomOffset: float | None = Field(
+        None, description="Base level of the zone relative to its home story level."
+    )
+    topOffset: float | None = Field(
+        None,
+        description="Offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero.",
+    )
+    relativeTopStory: float | None = Field(
+        None,
+        description="Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height.",
+    )
+    floorThickness: float | None = Field(
+        None,
+        description="Thickness of the floor finish (subfloor thickness) of the zone.",
+        ge=0.0,
+    )
+    roomLSize: float | None = Field(
+        None,
+        description="Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks.",
+        gt=0.0,
+    )
+    contourLine: ZoneContourLine | None = Field(
+        None, description="Contour line of the zone. Only the given fields are changed."
+    )
+    coverFill: ZoneCoverFill | None = Field(
+        None, description="Cover fill of the zone. Only the given fields are changed."
+    )
+    surface: ZoneSurface | None = Field(
+        None,
+        description="3D surface of the zone (the Model panel). Only the given fields are changed.",
+    )
+    polygonDisplay: ZonePolygonDisplay | None = None
+    stampPen: ZoneStampPen | None = Field(
+        None, description="Pen of the zone stamp. Only the given fields are changed."
+    )
+    reducePercent: float | None = Field(
+        None,
+        description='Reduces the calculated area of the zone by this percentage ("reduce area by %" of the Zone settings). 0 means no reduction.',
+        ge=0.0,
+        le=100.0,
+    )
+    geometry: ManualZoneGeometry | None = Field(
+        None,
+        description="Optional new polygon of a manual zone (isManual true in GetDetailsOfElements): its outline, arcs and holes, the same geometry as a manual zone of CreateZones. The whole polygon is replaced and the zone keeps its GUID, properties and other settings; the stamp stays where it is unless stampPosition is given too. Refused for an automatic zone, whose polygon Archicad computes from its boundaries (see UpdateZones).",
+    )
+    allowOverlap: bool | None = Field(
+        None,
+        description="Optional, defaults to false, only used with geometry. As in CreateZones: a new polygon that would overlap another zone on the same story fails with an error naming that zone instead of risking Archicad's modal overlap warning, which blocks the API. Set it to true to change the polygon anyway.",
+    )
+
+
 class ZoomToElementsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
     keepSelection: bool | None = Field(
@@ -33507,30 +33764,6 @@ class ActivateLayerCombinationParameters(APIModel):
 
 
 ActivateLayerCombinationResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
-
-
-class ActiveGraphicalOverrideCombinationById(APIModel):
-    """
-    The graphic override combination to apply, given by id or by name.
-    """
-
-    combinationId: GraphicOverrideCombinationId
-    name: str | None = Field(
-        None,
-        description="The name of the graphic override combination, as shown in Document > Graphic Overrides > Graphic Override Combinations.",
-    )
-
-
-class ActiveGraphicalOverrideCombinationByName(APIModel):
-    """
-    The graphic override combination to apply, given by id or by name.
-    """
-
-    combinationId: GraphicOverrideCombinationId | None = None
-    name: str = Field(
-        ...,
-        description="The name of the graphic override combination, as shown in Document > Graphic Overrides > Graphic Override Combinations.",
-    )
 
 
 AddCommentToIssueResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -34593,14 +34826,6 @@ class AttributeReplacementResult(APIModel):
     )
 
 
-class AxonometricProjectionSettings(APIModel):
-    perspective: PerspectiveProjectionParameters | None = None
-    axonometry: Axonometry = Field(
-        ...,
-        description="Makes the projection axonometric. Only the given values change, in sun too; the others are kept from the current axonometry, or from the last one when the projection is a perspective.",
-    )
-
-
 class BeamData(APIModel):
     favoriteName: str | None = Field(
         None,
@@ -35225,6 +35450,9 @@ class ChangeTextContentResult(APIModel):
     executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
         ..., description="A list of execution results."
     )
+
+
+ChangeWindowParameters: TypeAlias = NavigatorItemIdArrayItem | DatabaseIdAndWindowType
 
 
 ChangeWindowResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -36725,6 +36953,14 @@ class CreateSurfacesParameters(APIModel):
     )
 
 
+class CreateTextsParameters(APIModel):
+    textsData: list[TextData] = Field(..., description="Array of data to create Texts.")
+    databaseId: DatabaseId | None = Field(
+        None,
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+    )
+
+
 class CreateTextsResult(APIModel):
     elements: list[ElementIdArrayItem | ErrorItem] = Field(
         ..., description="A list of element identifiers or errors."
@@ -37210,35 +37446,10 @@ class CurtainWallWithDetails(APIModel):
     )
 
 
-class DatabaseById(APIModel):
-    """
-    Selects a database by ID; a window type may also be supplied.
-    """
-
-    windowType: WindowType | None = None
-    databaseId: DatabaseId = Field(
-        ...,
-        description="The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.",
-    )
-    storyIndex: int | None = Field(
-        None,
-        description="Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.",
-    )
-
-
-class DatabaseByWindowType(APIModel):
-    """
-    Selects a database by window type; a database ID may also be supplied.
-    """
-
-    windowType: WindowType
-    databaseId: DatabaseId | None = Field(
-        None,
-        description="The database to activate. When windowType is omitted, the window type is taken from the database; when both are given, they must match.",
-    )
-    storyIndex: int | None = Field(
-        None,
-        description="Story index to activate. Only valid when windowType is 'FloorPlan'. As returned by GetStories.",
+class CutPolygon(APIModel):
+    polygonOutline: list[Coordinate2D]
+    holes: list[Hole2D] = Field(
+        ..., description="A list of 2D holes in an element defined by closed polylines"
     )
 
 
@@ -39404,9 +39615,6 @@ class FillData(APIModel):
     )
 
 
-FindModelViewOptionParameters: TypeAlias = ModelViewOptionById | ModelViewOptionByName
-
-
 class FloorFill(APIModel):
     """
     Floor plan cover fill settings of a Slab. When modifying an element, omitted properties keep their current values.
@@ -40043,31 +40251,10 @@ class GetLibraryPart2DPrimitivesResult(APIModel):
     )
 
 
-class GetLibraryPartDetailsParameters(APIModel):
-    libraryParts: list[LibraryPartScriptsByName | LibraryPartScriptsByIndex] = Field(
-        ..., description="The library parts to read, each by its name or by its index."
-    )
-    subTypeOf: str | None = Field(
-        None,
-        description="Optional. The name of another loaded library part, e.g. a subtype template. When given, the isInSubTypeOf field of each library part tells whether it is in that subtype.",
-    )
-    includeScripts: bool | None = Field(
-        None,
-        description="Optional. When true, the interface script and the forward and backward migration scripts are returned too. By default false.",
-    )
-
-
 class GetLibraryPartDetailsResult(APIModel):
     libraryParts: list[LibraryPartDetails | ErrorItem] = Field(
         ...,
         description="The details of each given library part, or an error, in the order of the input. A field is omitted when Archicad cannot return it for that library part.",
-    )
-
-
-class GetLibraryPartIdentitiesParameters(APIModel):
-    libraryParts: list[LibraryPartLookupByIndex | LibraryPartLookupByPath] = Field(
-        ...,
-        description="The library parts, each given by its index or by the path of its file.",
     )
 
 
@@ -40092,14 +40279,6 @@ class GetLibraryPartScriptsParameters(APIModel):
         None,
         description="The password of password protected library parts. Reading a script of a protected part without the right password is an error for that part.",
     )
-
-
-class GetLibraryPartTypeDetailsParameters(APIModel):
-    libraryParts: list[
-        LibraryPartIdentifierByIndex
-        | LibraryPartIdentifierByName
-        | LibraryPartIdentifierByUniqueId
-    ] = Field(..., description="The library parts to get the details of.")
 
 
 class GetLineFromUserParameters(APIModel):
@@ -40229,15 +40408,6 @@ class GetMissingLibPartNamesResult(APIModel):
     libPartNames: list[MissingLibraryPartName | ErrorItem] = Field(
         ...,
         description="The library part name of each given element, in the order of the input, or an error.",
-    )
-
-
-class GetModelViewOptionDetailsParameters(APIModel):
-    modelViewOptions: (
-        list[ModelViewOptionDetailsById | ModelViewOptionDetailsByName] | None
-    ) = Field(
-        None,
-        description="The model view option combinations to read, each given by id or by name. When omitted, every combination of the project is returned.",
     )
 
 
@@ -40379,6 +40549,13 @@ class GetShapePrimitivesOfElementsResult(APIModel):
     )
 
 
+class GetSkylightHolePolygonsResult(APIModel):
+    skylightHolePolygons: list[SkylightHolePolygon | ErrorItem] = Field(
+        ...,
+        description="The hole each Skylight cuts into its host Roof or Shell, aligned with the input: its polygon, or an error (for example for an element that is not a Skylight).",
+    )
+
+
 class GetSolidElementLinksResult(APIModel):
     solidLinks: list[SolidLinksOfElement] = Field(
         ...,
@@ -40480,6 +40657,13 @@ class GetViewSettingsResult(APIModel):
 class GetZoneCategoriesResult(APIModel):
     zoneCategories: list[ZoneCategoryAttribute | ErrorItem] = Field(
         ..., description="A list of zone categories or errors."
+    )
+
+
+class GetZoneReductionsResult(APIModel):
+    reductionsOfZones: list[ZoneReductions | ErrorItem] = Field(
+        ...,
+        description="The area reductions of each Zone, aligned with the input array of elements, or an error.",
     )
 
 
@@ -40587,6 +40771,258 @@ class GraphicalOverrideStyle(APIModel):
     showSkinSeparators: bool | None = None
     hideCutContours: bool | None = None
     hideUncutContours: bool | None = None
+
+
+class HatchData(APIModel):
+    """
+    The parameters of the new Hatch.
+    """
+
+    favoriteName: str | None = Field(
+        None,
+        description="Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.",
+    )
+    id: str | None = Field(
+        None,
+        description="Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.",
+    )
+    floorInd: float | None = Field(
+        None,
+        description="The identifier of the floor. Optional parameter, by default the current floor is used.",
+    )
+    layerIndex: int | None = Field(
+        None,
+        description="Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used.",
+    )
+    coordinates: list[Coordinate2D] = Field(
+        ...,
+        description="The 2D coordinates of the hatch outline. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored.",
+        min_length=3,
+    )
+    arcs: list[PolyArc] | None = Field(
+        None, description="The arcs of the hatch outline."
+    )
+    holes: list[Hole2D] | None = Field(
+        None,
+        description="Optional holes of the hatch, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline). The same format SetDetailsOfElements accepts and GetDetailsOfElements returns for hatches.",
+    )
+    contourPenIndex: int | None = Field(
+        None,
+        description="Optional pen index for the contour; 0 switches the contour off.",
+        ge=0,
+        le=255,
+    )
+    contourLineTypeId: AttributeId | None = Field(
+        None, description="Optional line type of the contour."
+    )
+    fillPenIndex: int | None = Field(
+        None,
+        description="Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too.",
+        ge=1,
+        le=255,
+    )
+    fillBackgroundPenIndex: int | None = Field(
+        None,
+        description="Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too.",
+        ge=-1,
+        le=255,
+    )
+    foregroundColor: ColorRGB | None = Field(
+        None,
+        description="Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables.",
+    )
+    backgroundColor: ColorRGB | None = Field(
+        None,
+        description="Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.",
+    )
+    fillId: AttributeId | None = Field(
+        None,
+        description="Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written.",
+    )
+    buildingMaterialId: AttributeId | None = Field(
+        None,
+        description="Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch.",
+    )
+    roomSpecial: int | None = Field(
+        None,
+        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.",
+        ge=-128,
+        le=100,
+    )
+    showArea: bool | None = Field(
+        None, description="Optional: show the area text of the hatch."
+    )
+    fillOrientation: HatchOrientation | None = Field(
+        None,
+        description="Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills.",
+    )
+    fillCategory: HatchFillCategory | None = Field(
+        None, description="Optional fill category: Drafting, Cut or Cover."
+    )
+
+
+class HatchDetails(APIModel):
+    coordinates: list[Coordinate2D]
+    arcs: list[PolyArc] | None = Field(
+        None, description="The arcs of the hatch outline."
+    )
+    holes: list[Hole2D] | None = Field(
+        None, description="A list of 2D holes in an element defined by closed polylines"
+    )
+    contourPenIndex: int | None = Field(
+        None, description="Pen of the contour; 0 means the contour is switched off."
+    )
+    contourLineTypeId: AttributeId | None = Field(
+        None, description="The line type of the contour."
+    )
+    fillPenIndex: int | None = None
+    fillBackgroundPenIndex: int | None = Field(
+        None,
+        description="Pen of the fill background; 0 means a transparent background and -1 the window background color.",
+    )
+    foregroundColor: ColorRGB | None = Field(
+        None,
+        description="RGB color of the fill foreground. Only present when it overrides fillPenIndex.",
+    )
+    backgroundColor: ColorRGB | None = Field(
+        None,
+        description="RGB color of the fill background. Only present when it overrides fillBackgroundPenIndex.",
+    )
+    fillId: AttributeId | None = Field(
+        None,
+        description="The fill attribute used, if the hatch's type is a plain fill hatch.",
+    )
+    buildingMaterialId: AttributeId | None = Field(
+        None,
+        description="The building material attribute used, if the hatch's type is a building material hatch.",
+    )
+    roomSpecial: int | None = Field(
+        None,
+        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); negative means off.",
+    )
+    showArea: bool | None = Field(None, description="True if the area text is shown.")
+    fillOrientation: HatchOrientation | None = Field(
+        None, description="Orientation, origin and distortion of the fill pattern."
+    )
+    fillCategory: HatchFillCategory | None = None
+    zCoordinate: float
+
+
+class HatchSettings(APIModel):
+    """
+    Settings for modifying a Hatch. Setting coordinates replaces the entire polygon (outline plus optional holes) and may change the number of vertices.
+    """
+
+    coordinates: list[Coordinate2D] | None = Field(None, min_length=3)
+    arcs: list[PolyArc] | None = None
+    holes: list[Hole2D] | None = Field(
+        None, description="A list of 2D holes in an element defined by closed polylines"
+    )
+    contourPenIndex: int | None = Field(
+        None,
+        description="Pen of the contour; 0 switches the contour off, a pen switches it on.",
+    )
+    contourLineTypeId: AttributeId | None = Field(
+        None, description="The line type of the contour."
+    )
+    fillPenIndex: int | None = Field(
+        None,
+        description="Setting a pen removes the foregroundColor override, so the pen shows.",
+    )
+    fillBackgroundPenIndex: int | None = Field(
+        None,
+        description="Pen of the fill background; 0 makes the background transparent and -1 gives it the window background color. Setting a pen removes the backgroundColor override, so the pen shows.",
+    )
+    foregroundColor: ColorRGB | None = Field(
+        None,
+        description="RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given.",
+    )
+    backgroundColor: ColorRGB | None = Field(
+        None,
+        description="RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.",
+    )
+    fillId: AttributeId | None = None
+    buildingMaterialId: AttributeId | None = None
+    roomSpecial: int | None = Field(
+        None,
+        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.",
+    )
+    showArea: bool | None = None
+    fillOrientation: HatchOrientation | None = Field(
+        None,
+        description="Orientation, origin and distortion of the fill pattern. Omitted properties keep their current values. A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills (there is no pattern to orient).",
+    )
+    fillCategory: HatchFillCategory | None = None
+
+
+class HatchWithDetails(APIModel):
+    elementId: ElementId
+    coordinates: list[Coordinate2D] | None = Field(
+        None,
+        description="The new outline of the hatch, replacing the whole polygon, as CreateHatches takes it. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored. Optional parameter.",
+        min_length=3,
+    )
+    arcs: list[PolyArc] | None = Field(
+        None,
+        description="The arcs of the new outline, with indices into coordinates. Only taken with coordinates; without it the new outline has straight edges only.",
+    )
+    holes: list[Hole2D] | None = Field(
+        None,
+        description="The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes.",
+    )
+    contourPenIndex: int | None = Field(
+        None,
+        description="Optional pen index for the contour; 0 switches the contour off.",
+        ge=0,
+        le=255,
+    )
+    contourLineTypeId: AttributeId | None = Field(
+        None, description="Optional line type of the contour."
+    )
+    fillPenIndex: int | None = Field(
+        None,
+        description="Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too.",
+        ge=1,
+        le=255,
+    )
+    fillBackgroundPenIndex: int | None = Field(
+        None,
+        description="Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too.",
+        ge=-1,
+        le=255,
+    )
+    foregroundColor: ColorRGB | None = Field(
+        None,
+        description="Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables.",
+    )
+    backgroundColor: ColorRGB | None = Field(
+        None,
+        description="Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.",
+    )
+    fillId: AttributeId | None = Field(
+        None,
+        description="Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written.",
+    )
+    buildingMaterialId: AttributeId | None = Field(
+        None,
+        description="Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch.",
+    )
+    roomSpecial: int | None = Field(
+        None,
+        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.",
+        ge=-128,
+        le=100,
+    )
+    showArea: bool | None = Field(
+        None, description="Optional: show the area text of the hatch."
+    )
+    fillOrientation: HatchOrientation | None = Field(
+        None,
+        description="Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills.",
+    )
+    fillCategory: HatchFillCategory | None = Field(
+        None, description="Optional fill category: Drafting, Cut or Cover."
+    )
 
 
 class ImportedAttribute(APIModel):
@@ -40711,26 +41147,6 @@ class InteriorElevationSettableDetails(APIModel):
 class InteriorElevationWithDetails(APIModel):
     elementId: ElementId
     details: InteriorElevationSettableDetails
-
-
-class IsLibraryPartSubtypeOfParameters(APIModel):
-    libraryParts: list[
-        LibraryPartIdentifierByIndex
-        | LibraryPartIdentifierByName
-        | LibraryPartIdentifierByUniqueId
-    ] = Field(..., description="The library parts to check.")
-    ancestor: (
-        LibraryPartIdentifierByIndex
-        | LibraryPartIdentifierByName
-        | LibraryPartIdentifierByUniqueId
-    ) = Field(
-        ...,
-        description="The subtype to check against. Given by unId, it is used as it is, without checking that such a library part is loaded.",
-    )
-    matchAncestorByMainId: bool | None = Field(
-        None,
-        description="Optional, false by default. When true, only the main GUID of the ancestor's unique ID is compared, so any revision of the ancestor matches; when false, the full unique ID (main and revision GUID) must match.",
-    )
 
 
 class KeynoteFolderDetails(APIModel):
@@ -41163,22 +41579,6 @@ class MEPRoutingElementDetails(APIModel):
     )
 
 
-class ManualZoneGeometry(APIModel):
-    """
-    Manual zone placement.
-    """
-
-    polygonCoordinates: list[Coordinate2D] = Field(
-        ..., description="The 2D coordinates of the edge of the zone.", min_length=3
-    )
-    polygonArcs: list[PolyArc] | None = Field(
-        None, description="Polygon outline arcs of the zone."
-    )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
-        None, description="A list of 2D holes in an element defined by closed polylines"
-    )
-
-
 class MeshData(APIModel):
     """
     The parameters of the new Mesh.
@@ -41562,6 +41962,17 @@ class ModifyGraphicOverrideRulesParameters(APIModel):
     )
 
 
+class ModifyHatchesParameters(APIModel):
+    hatchesWithDetails: list[HatchWithDetails] = Field(
+        ...,
+        description="The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
+    )
+    databaseId: DatabaseId | None = Field(
+        None,
+        description="Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.",
+    )
+
+
 class ModifyMeshesParameters(APIModel):
     meshesData: list[MeshWithDetails] = Field(
         ..., description="Array of meshes to modify."
@@ -41607,6 +42018,13 @@ class ModifyWallsParameters(APIModel):
 
 class ModifyWindowsParameters(APIModel):
     windowsWithDetails: list[WindowWithDetails]
+
+
+class ModifyZonesParameters(APIModel):
+    zonesWithDetails: list[ZoneWithDetails] = Field(
+        ...,
+        description="Array of Zone elements to modify, with the fields to change. Only the given fields are changed and the omitted fields are kept; the polygon is kept unless geometry is given. The same fields as the ZoneSettings of SetDetailsOfElements, plus geometry and allowOverlap.",
+    )
 
 
 class MorphBody(APIModel):
@@ -41925,18 +42343,6 @@ class PolygonAncestry(APIModel):
     contours: list[PolygonContourAncestry] = Field(
         ...,
         description="One item per contour of this result: the outline first, then the holes in order.",
-    )
-
-
-class PolygonRegularizationData(APIModel):
-    polygonCoordinates: list[Coordinate2D] = Field(
-        ...,
-        description="The 2D coordinates of the outline. A last coordinate equal to the first is ignored.",
-        min_length=3,
-    )
-    polygonArcs: list[PolyArc] | None = Field(None, description="Arcs of the outline.")
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
-        None, description="A list of 2D holes in an element defined by closed polylines"
     )
 
 
@@ -42408,17 +42814,6 @@ class RecreateZonesResult(APIModel):
     )
 
 
-class RegularizePolygonsParameters(APIModel):
-    polygons: list[PolygonRegularizationData] = Field(
-        ...,
-        description="The polygons to regularize, in the format of CreateSlabs (polygonCoordinates, polygonArcs, holes). For CreateHatches, pass the outline of a result as its coordinates and arcs.",
-    )
-    withAncestry: bool | None = Field(
-        None,
-        description="Also return for every vertex and edge of the results which input vertex or edge it came from. Optional, false by default.",
-    )
-
-
 class RegularizePolylinesResult(APIModel):
     results: list[RegularizedPolyline | ErrorItem] = Field(
         ..., description="One item per input polyline, in the order of the request."
@@ -42431,7 +42826,7 @@ class RegularizedPolygon(APIModel):
         description="The 2D coordinates of the outline, without a closing coordinate.",
     )
     polygonArcs: list[PolyArc] | None = Field(None, description="Arcs of the outline.")
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] = Field(
+    holes: list[Hole2D] = Field(
         ..., description="A list of 2D holes in an element defined by closed polylines"
     )
     ancestry: PolygonAncestry | None = Field(
@@ -42513,24 +42908,6 @@ class RevisionChangesArrayItem(APIModel):
     revisionChanges: list[RevisionChange]
 
 
-class RoofContourPolygonUpdate(APIModel):
-    """
-    Multi-plane roofs only: the roof's contour (the finished outline of the eaves, as Edit Roof Contour in Archicad changes it), written without moving the pivot polygon. Switches the roof's overhang to Manual (overhangType of GetDetailsOfElements). Takes the contour as GetDetailsOfElements returns it in polygonOutline, polygonArcs and holes. The edges of the new contour that lie on an edge of the old one keep its side surface and edge type. After writing, the roof is read back, and the item fails when Archicad did not keep the overhang Manual or the contour does not have the given points and holes. Cannot be combined with polygonOutline, holes (the holes of the pivot polygon), pivotEdges, eavesOverhang or edgeTrims (send the trims of the new contour in a second call).
-    """
-
-    polygonOutline: list[Coordinate2D] = Field(
-        ...,
-        description="The plan (x, y) coordinates of the contour's outline.",
-        min_length=3,
-    )
-    polygonArcs: list[PolyArc] | None = Field(
-        None, description="The arcs of the contour's outline."
-    )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
-        None, description="A list of 2D holes in an element defined by closed polylines"
-    )
-
-
 class RoofPivotEdge(APIModel):
     levels: list[RoofPivotEdgeLevel] = Field(
         ...,
@@ -42590,7 +42967,7 @@ class RoofWithDetails(APIModel):
         min_length=3,
     )
     polygonArcs: list[PolyArc] | None = None
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
+    holes: list[Hole2D] | None = Field(
         None,
         description="The holes of the roof: of a single-plane roof in its polygon, of a multi-plane roof in its pivot polygon. Replaces the roof's holes; given without 'polygonOutline' the roof keeps its outline, and an empty array removes every hole. On a multi-plane roof the edges of an outline that keeps its number of points keep their roof planes; every other edge (a new hole's, or each edge of an outline with another number of points) gets the roof planes of the first edge of the old outline.",
     )
@@ -42725,12 +43102,6 @@ class Set3DDocumentSettingsResult(APIModel):
         ...,
         description="The settings of the 3D Document, with the field names of API_DocumentFrom3DType.",
     )
-
-
-Set3DProjectionSettingsParameters: TypeAlias = PerspectiveProjectionSettings | AxonometricProjectionSettings
-
-
-SetActiveGraphicalOverrideCombinationParameters: TypeAlias = ActiveGraphicalOverrideCombinationById | ActiveGraphicalOverrideCombinationByName
 
 
 class SetAnalyticalReleasesParameters(APIModel):
@@ -43053,16 +43424,6 @@ class ShellDetails(APIModel):
     )
 
 
-class SkylightHolePolygon(APIModel):
-    polygonOutline: list[Coordinate2D] = Field(
-        ...,
-        description="The 2D coordinates of the outline of the hole, as Archicad returns them. The outline is closed implicitly (the first vertex is not repeated at the end); a curved edge is given by its end points only.",
-    )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] = Field(
-        ..., description="A list of 2D holes in an element defined by closed polylines"
-    )
-
-
 class SlabData(APIModel):
     """
     The parameters of the new Slab.
@@ -43111,7 +43472,7 @@ class SlabData(APIModel):
     polygonArcs: list[PolyArc] | None = Field(
         None, description="Polygon outline arcs of the slab."
     )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
+    holes: list[Hole2D] | None = Field(
         None, description="A list of 2D holes in an element defined by closed polylines"
     )
     floorIndex: int | None = Field(
@@ -43193,7 +43554,7 @@ class SlabDetails(APIModel):
     polygonArcs: list[PolyArc] | None = Field(
         None, description="Polygon outline arcs of the slab."
     )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] = Field(
+    holes: list[Hole2D] = Field(
         ..., description="A list of 2D holes in an element defined by closed polylines"
     )
     edgeSideMaterials: list[OverriddenMaterial] | None = Field(
@@ -43282,7 +43643,7 @@ class SlabWithDetails(APIModel):
         min_length=3,
     )
     polygonArcs: list[PolyArc] | None = None
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
+    holes: list[Hole2D] | None = Field(
         None,
         description="Can be given on its own, without polygonOutline, to add/remove/clear holes in place (an empty array clears all holes) - the slab's current outline is reused unchanged.",
     )
@@ -43954,7 +44315,7 @@ class ZoneDetails(APIModel):
     polygonArcs: list[PolyArc] | None = Field(
         None, description="Polygon outline arcs of the zone."
     )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
+    holes: list[Hole2D] | None = Field(
         None, description="A list of 2D holes in an element defined by closed polylines"
     )
     zCoordinate: float = Field(
@@ -43994,33 +44355,6 @@ class ZoneDetails(APIModel):
         description='Reduces the calculated area of the zone by this percentage ("reduce area by %" of the Zone settings). 0 means no reduction.',
         ge=0.0,
         le=100.0,
-    )
-
-
-class ZoneReduction(APIModel):
-    type: ZoneReductionType
-    percent: float = Field(
-        ...,
-        description="The percentage by which the area of the polygon reduces the Zone area, as the DevKit reports it.",
-    )
-    area: float = Field(..., description="The area of the polygon in square meters.")
-    polygonOutline: list[Coordinate2D] = Field(
-        ...,
-        description="The 2D coordinates of the outline of the polygon in meters; the last coordinate repeats the first.",
-    )
-    polygonArcs: list[PolyArc] | None = Field(
-        None,
-        description="The arcs of the outline, indices into polygonOutline. Absent when the outline has no arc.",
-    )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] = Field(
-        ..., description="A list of 2D holes in an element defined by closed polylines"
-    )
-
-
-class ZoneReductions(APIModel):
-    reductions: list[ZoneReduction] = Field(
-        ...,
-        description="The reduction polygons of the Zone, as its Zone Stamp's area calculation uses them: the parts of the Zone polygon covered by Walls, Columns and reducing Fills, and the parts under a low ceiling (for example under a sloping Roof), each with the percentage it is reduced by and its area. Empty when nothing reduces the Zone's area.",
     )
 
 
@@ -44076,79 +44410,6 @@ class ZoneSettings(APIModel):
         description='Reduces the calculated area of the zone by this percentage ("reduce area by %" of the Zone settings). 0 means no reduction.',
         ge=0.0,
         le=100.0,
-    )
-
-
-class ZoneWithDetails(APIModel):
-    elementId: ElementId
-    name: str | None = Field(None, description="Name of the zone.")
-    numberStr: str | None = Field(None, description="Zone number.")
-    categoryAttributeId: AttributeId | None = Field(
-        None, description="The identifier of the zone category attribute."
-    )
-    stampPosition: Coordinate2D | None = Field(
-        None, description="Position of the origin of the zone stamp."
-    )
-    stampAngle: float | None = Field(
-        None, description="Rotation angle of the zone stamp in radians."
-    )
-    fixedStampAngle: bool | None = Field(
-        None,
-        description="If true, the zone stamp angle remains fixed when the element is rotated.",
-    )
-    height: float | None = Field(
-        None,
-        description="Height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height), so do not combine it with relativeTopStory in the same call: whichever is applied last wins.",
-        gt=0.0,
-    )
-    bottomOffset: float | None = Field(
-        None, description="Base level of the zone relative to its home story level."
-    )
-    topOffset: float | None = Field(
-        None,
-        description="Offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero.",
-    )
-    relativeTopStory: float | None = Field(
-        None,
-        description="Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height.",
-    )
-    floorThickness: float | None = Field(
-        None,
-        description="Thickness of the floor finish (subfloor thickness) of the zone.",
-        ge=0.0,
-    )
-    roomLSize: float | None = Field(
-        None,
-        description="Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks.",
-        gt=0.0,
-    )
-    contourLine: ZoneContourLine | None = Field(
-        None, description="Contour line of the zone. Only the given fields are changed."
-    )
-    coverFill: ZoneCoverFill | None = Field(
-        None, description="Cover fill of the zone. Only the given fields are changed."
-    )
-    surface: ZoneSurface | None = Field(
-        None,
-        description="3D surface of the zone (the Model panel). Only the given fields are changed.",
-    )
-    polygonDisplay: ZonePolygonDisplay | None = None
-    stampPen: ZoneStampPen | None = Field(
-        None, description="Pen of the zone stamp. Only the given fields are changed."
-    )
-    reducePercent: float | None = Field(
-        None,
-        description='Reduces the calculated area of the zone by this percentage ("reduce area by %" of the Zone settings). 0 means no reduction.',
-        ge=0.0,
-        le=100.0,
-    )
-    geometry: ManualZoneGeometry | None = Field(
-        None,
-        description="Optional new polygon of a manual zone (isManual true in GetDetailsOfElements): its outline, arcs and holes, the same geometry as a manual zone of CreateZones. The whole polygon is replaced and the zone keeps its GUID, properties and other settings; the stamp stays where it is unless stampPosition is given too. Refused for an automatic zone, whose polygon Archicad computes from its boundaries (see UpdateZones).",
-    )
-    allowOverlap: bool | None = Field(
-        None,
-        description="Optional, defaults to false, only used with geometry. As in CreateZones: a new polygon that would overlap another zone on the same story fails with an error naming that zone instead of risking Archicad's modal overlap warning, which blocks the API. Set it to true to change the polygon anyway.",
     )
 
 
@@ -44502,6 +44763,28 @@ class BeamSegmentRelations(APIModel):
     beamSegmentConnections: EndpointConnections
 
 
+class BodyCutPolygons(APIModel):
+    bodyIndex: int = Field(
+        ..., description="The index of the body in the element, starting from 0."
+    )
+    buildingMaterialId: AttributeId | None = Field(
+        None,
+        description="The building material of the body. Left out when it cannot be found among the attributes of the project.",
+    )
+    buildingMaterialName: str | None = Field(
+        None,
+        description="The name of the building material. Left out together with buildingMaterialId.",
+    )
+    area: float = Field(
+        ...,
+        description="The area of the cut surface of the body. 0 when the plane does not cut the body.",
+    )
+    polygons: list[CutPolygon] = Field(
+        ...,
+        description="The polygons of the cut surface of the body, in 2D coordinates of the plane (basePoint, axisX, axisY). Curved edges are given by their end points. Empty when the plane does not cut the body.",
+    )
+
+
 class CanMoveElementsToDesignOptionsResult(APIModel):
     canMoveElements: list[DesignOptionMoveCapability] = Field(
         ..., description="The result for each given element, in the order of the input."
@@ -44513,9 +44796,6 @@ class ChangeLayoutSubsetSettingsParameters(APIModel):
         ...,
         description="The Layout Book subsets to change, each with the settings to change.",
     )
-
-
-ChangeWindowParameters: TypeAlias = NavigatorItemIdArrayItem | DatabaseByWindowType | DatabaseById
 
 
 class ColumnDetails(APIModel):
@@ -44723,6 +45003,17 @@ class CreateGraphicOverrideRulesParameters(APIModel):
     )
 
 
+class CreateHatchesParameters(APIModel):
+    hatchesData: list[HatchData] = Field(
+        ...,
+        description="Array of data to create Hatches. The settings left out come from the Fill tool defaults, or from the favorite given by favoriteName.",
+    )
+    databaseId: DatabaseId | None = Field(
+        None,
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+    )
+
+
 class CreateLabelsParameters(APIModel):
     labelsData: list[LabelData] = Field(
         ..., description="Array of data to create Labels."
@@ -44771,16 +45062,6 @@ class CreateSlabsParameters(APIModel):
     slabsData: list[SlabData] = Field(..., description="Array of data to create Slabs.")
 
 
-class CreateTextsParameters(APIModel):
-    textsData: list[TextDataWithText | TextDataWithRuns] = Field(
-        ..., description="Array of data to create Texts."
-    )
-    databaseId: DatabaseId | None = Field(
-        None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
-    )
-
-
 class CreateWorksheetsResult(APIModel):
     databases: list[CreatedDatabase | ErrorItem] = Field(
         ..., description="One item per input item, in the same order."
@@ -44789,13 +45070,6 @@ class CreateWorksheetsResult(APIModel):
 
 class CreateZonesParameters(APIModel):
     zonesData: list[ZoneData] = Field(..., description="Array of data to create Zones.")
-
-
-class CutPolygon(APIModel):
-    polygonOutline: list[Coordinate2D]
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] = Field(
-        ..., description="A list of 2D holes in an element defined by closed polylines"
-    )
 
 
 class DeactivateDesignOptionsInCombinationsParameters(APIModel):
@@ -44825,63 +45099,57 @@ class ElementCategoryDetails(APIModel):
     )
 
 
+class ElementCutPolygons(APIModel):
+    bodies: list[BodyCutPolygons] = Field(
+        ...,
+        description="The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.",
+    )
+
+
 class ElementFromAnalyticalMember(APIModel):
     elementId: ElementId
     idMapping: AnalyticalImportIdMapping | None = None
 
 
-class ElementFromCurveMemberData(APIModel):
-    curveMember: AnalyticalCurveMember = Field(
-        ..., description="A curve member, creating a beam or a column."
-    )
-    surfaceMember: AnalyticalSurfaceMember | None = Field(
-        None, description="A surface member, creating a wall, a slab or a roof."
-    )
-    segmentedSurfaceMembers: list[AnalyticalSurfaceMember] | None = Field(
-        None,
-        description="The segments of a segmented surface member (a curved wall), creating one element.",
-        min_length=1,
-    )
-    favoriteName: str | None = Field(
-        None,
-        description="The name of the favorite whose settings the new element gets.",
-    )
+class ElementFromAnalyticalMemberData(UnionModel):
+    curveMember: AnalyticalCurveMember | None = Field(default=None, description='A curve member, creating a beam or a column.')
+    surfaceMember: AnalyticalSurfaceMember | None = Field(default=None, description='A surface member, creating a wall, a slab or a roof.')
+    segmentedSurfaceMembers: list[AnalyticalSurfaceMember] | None = Field(default=None, description='The segments of a segmented surface member (a curved wall), creating one element.', min_length=1)
+    favoriteName: str | None = Field(default=None, description='The name of the favorite whose settings the new element gets.')
+    if TYPE_CHECKING:
+
+        @overload
+        def __init__(self, *, curveMember: AnalyticalCurveMember, surfaceMember: None=None, segmentedSurfaceMembers: None=None, favoriteName: str | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, curveMember: None=None, surfaceMember: AnalyticalSurfaceMember, segmentedSurfaceMembers: None=None, favoriteName: str | None=None, **extra: Any) -> None:
+            ...
+
+        @overload
+        def __init__(self, *, curveMember: None=None, surfaceMember: None=None, segmentedSurfaceMembers: list[AnalyticalSurfaceMember], favoriteName: str | None=None, **extra: Any) -> None:
+            ...
+
+        def __init__(self, **data: Any) -> None:
+            ...
 
 
-class ElementFromSegmentedSurfaceMembersData(APIModel):
-    curveMember: AnalyticalCurveMember | None = Field(
-        None, description="A curve member, creating a beam or a column."
-    )
-    surfaceMember: AnalyticalSurfaceMember | None = Field(
-        None, description="A surface member, creating a wall, a slab or a roof."
-    )
-    segmentedSurfaceMembers: list[AnalyticalSurfaceMember] = Field(
-        ...,
-        description="The segments of a segmented surface member (a curved wall), creating one element.",
-        min_length=1,
-    )
-    favoriteName: str | None = Field(
-        None,
-        description="The name of the favorite whose settings the new element gets.",
-    )
+class ElementFromCurveMemberData(ElementFromAnalyticalMemberData):
+    """Requires curveMember."""
+    curveMember: AnalyticalCurveMember = Field(description='A curve member, creating a beam or a column.')
 
 
-class ElementFromSurfaceMemberData(APIModel):
-    curveMember: AnalyticalCurveMember | None = Field(
-        None, description="A curve member, creating a beam or a column."
-    )
-    surfaceMember: AnalyticalSurfaceMember = Field(
-        ..., description="A surface member, creating a wall, a slab or a roof."
-    )
-    segmentedSurfaceMembers: list[AnalyticalSurfaceMember] | None = Field(
-        None,
-        description="The segments of a segmented surface member (a curved wall), creating one element.",
-        min_length=1,
-    )
-    favoriteName: str | None = Field(
-        None,
-        description="The name of the favorite whose settings the new element gets.",
-    )
+class ElementFromSurfaceMemberData(ElementFromAnalyticalMemberData):
+    """Requires surfaceMember."""
+    surfaceMember: AnalyticalSurfaceMember = Field(description='A surface member, creating a wall, a slab or a roof.')
+
+
+class ElementFromSegmentedSurfaceMembersData(ElementFromAnalyticalMemberData):
+    """Requires segmentedSurfaceMembers."""
+    segmentedSurfaceMembers: list[AnalyticalSurfaceMember] = Field(description='The segments of a segmented surface member (a curved wall), creating one element.', min_length=1)
+
+
+bind_variants(ElementFromAnalyticalMemberData, ElementFromCurveMemberData | ElementFromSurfaceMemberData | ElementFromSegmentedSurfaceMembersData, operator='oneOf', groups=(('curveMember',), ('surfaceMember',), ('segmentedSurfaceMembers',)))
 
 
 class ElementGroupParameters(APIModel):
@@ -45008,6 +45276,13 @@ class GetCurrentRevisionChangesOfLayoutsResult(APIModel):
     currentRevisionChangesOfLayouts: list[RevisionChangesArrayItem | ErrorItem] = Field(
         ...,
         description="The revision changes of the requested entities, in the order of the input, or an error for an entity whose changes could not be retrieved.",
+    )
+
+
+class GetCutPolygonsOfElementsResult(APIModel):
+    cutPolygons: list[ElementCutPolygons | ErrorItem] = Field(
+        ...,
+        description="The cut of each body of each element, aligned with the input, or an error.",
     )
 
 
@@ -45209,276 +45484,10 @@ class GetRevisionChangesResult(APIModel):
     revisionChanges: list[RevisionChange]
 
 
-class GetSkylightHolePolygonsResult(APIModel):
-    skylightHolePolygons: list[SkylightHolePolygon | ErrorItem] = Field(
-        ...,
-        description="The hole each Skylight cuts into its host Roof or Shell, aligned with the input: its polygon, or an error (for example for an element that is not a Skylight).",
-    )
-
-
 class GetTypedPropertyValuesOfElementsResult(APIModel):
     propertyValuesForElements: list[TypedPropertyValuesForElement | ErrorItem] = Field(
         ...,
         description="One item per given element, in their order: the values of the element's properties, or an error for an element that was not found.",
-    )
-
-
-class GetZoneReductionsResult(APIModel):
-    reductionsOfZones: list[ZoneReductions | ErrorItem] = Field(
-        ...,
-        description="The area reductions of each Zone, aligned with the input array of elements, or an error.",
-    )
-
-
-class HatchData(APIModel):
-    """
-    The parameters of the new Hatch.
-    """
-
-    favoriteName: str | None = Field(
-        None,
-        description="Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.",
-    )
-    id: str | None = Field(
-        None,
-        description="Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.",
-    )
-    floorInd: float | None = Field(
-        None,
-        description="The identifier of the floor. Optional parameter, by default the current floor is used.",
-    )
-    layerIndex: int | None = Field(
-        None,
-        description="Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used.",
-    )
-    coordinates: list[Coordinate2D] = Field(
-        ...,
-        description="The 2D coordinates of the hatch outline. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored.",
-        min_length=3,
-    )
-    arcs: list[PolyArc] | None = Field(
-        None, description="The arcs of the hatch outline."
-    )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
-        None,
-        description="Optional holes of the hatch, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline). The same format SetDetailsOfElements accepts and GetDetailsOfElements returns for hatches.",
-    )
-    contourPenIndex: int | None = Field(
-        None,
-        description="Optional pen index for the contour; 0 switches the contour off.",
-        ge=0,
-        le=255,
-    )
-    contourLineTypeId: AttributeId | None = Field(
-        None, description="Optional line type of the contour."
-    )
-    fillPenIndex: int | None = Field(
-        None,
-        description="Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too.",
-        ge=1,
-        le=255,
-    )
-    fillBackgroundPenIndex: int | None = Field(
-        None,
-        description="Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too.",
-        ge=-1,
-        le=255,
-    )
-    foregroundColor: ColorRGB | None = Field(
-        None,
-        description="Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables.",
-    )
-    backgroundColor: ColorRGB | None = Field(
-        None,
-        description="Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.",
-    )
-    fillId: AttributeId | None = Field(
-        None,
-        description="Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written.",
-    )
-    buildingMaterialId: AttributeId | None = Field(
-        None,
-        description="Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch.",
-    )
-    roomSpecial: int | None = Field(
-        None,
-        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.",
-        ge=-128,
-        le=100,
-    )
-    showArea: bool | None = Field(
-        None, description="Optional: show the area text of the hatch."
-    )
-    fillOrientation: HatchOrientation | None = Field(
-        None,
-        description="Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills.",
-    )
-    fillCategory: HatchFillCategory | None = Field(
-        None, description="Optional fill category: Drafting, Cut or Cover."
-    )
-
-
-class HatchDetails(APIModel):
-    coordinates: list[Coordinate2D]
-    arcs: list[PolyArc] | None = Field(
-        None, description="The arcs of the hatch outline."
-    )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
-        None, description="A list of 2D holes in an element defined by closed polylines"
-    )
-    contourPenIndex: int | None = Field(
-        None, description="Pen of the contour; 0 means the contour is switched off."
-    )
-    contourLineTypeId: AttributeId | None = Field(
-        None, description="The line type of the contour."
-    )
-    fillPenIndex: int | None = None
-    fillBackgroundPenIndex: int | None = Field(
-        None,
-        description="Pen of the fill background; 0 means a transparent background and -1 the window background color.",
-    )
-    foregroundColor: ColorRGB | None = Field(
-        None,
-        description="RGB color of the fill foreground. Only present when it overrides fillPenIndex.",
-    )
-    backgroundColor: ColorRGB | None = Field(
-        None,
-        description="RGB color of the fill background. Only present when it overrides fillBackgroundPenIndex.",
-    )
-    fillId: AttributeId | None = Field(
-        None,
-        description="The fill attribute used, if the hatch's type is a plain fill hatch.",
-    )
-    buildingMaterialId: AttributeId | None = Field(
-        None,
-        description="The building material attribute used, if the hatch's type is a building material hatch.",
-    )
-    roomSpecial: int | None = Field(
-        None,
-        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); negative means off.",
-    )
-    showArea: bool | None = Field(None, description="True if the area text is shown.")
-    fillOrientation: HatchOrientation | None = Field(
-        None, description="Orientation, origin and distortion of the fill pattern."
-    )
-    fillCategory: HatchFillCategory | None = None
-    zCoordinate: float
-
-
-class HatchSettings(APIModel):
-    """
-    Settings for modifying a Hatch. Setting coordinates replaces the entire polygon (outline plus optional holes) and may change the number of vertices.
-    """
-
-    coordinates: list[Coordinate2D] | None = Field(None, min_length=3)
-    arcs: list[PolyArc] | None = None
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
-        None, description="A list of 2D holes in an element defined by closed polylines"
-    )
-    contourPenIndex: int | None = Field(
-        None,
-        description="Pen of the contour; 0 switches the contour off, a pen switches it on.",
-    )
-    contourLineTypeId: AttributeId | None = Field(
-        None, description="The line type of the contour."
-    )
-    fillPenIndex: int | None = Field(
-        None,
-        description="Setting a pen removes the foregroundColor override, so the pen shows.",
-    )
-    fillBackgroundPenIndex: int | None = Field(
-        None,
-        description="Pen of the fill background; 0 makes the background transparent and -1 gives it the window background color. Setting a pen removes the backgroundColor override, so the pen shows.",
-    )
-    foregroundColor: ColorRGB | None = Field(
-        None,
-        description="RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given.",
-    )
-    backgroundColor: ColorRGB | None = Field(
-        None,
-        description="RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.",
-    )
-    fillId: AttributeId | None = None
-    buildingMaterialId: AttributeId | None = None
-    roomSpecial: int | None = Field(
-        None,
-        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.",
-    )
-    showArea: bool | None = None
-    fillOrientation: HatchOrientation | None = Field(
-        None,
-        description="Orientation, origin and distortion of the fill pattern. Omitted properties keep their current values. A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills (there is no pattern to orient).",
-    )
-    fillCategory: HatchFillCategory | None = None
-
-
-class HatchWithDetails(APIModel):
-    elementId: ElementId
-    coordinates: list[Coordinate2D] | None = Field(
-        None,
-        description="The new outline of the hatch, replacing the whole polygon, as CreateHatches takes it. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored. Optional parameter.",
-        min_length=3,
-    )
-    arcs: list[PolyArc] | None = Field(
-        None,
-        description="The arcs of the new outline, with indices into coordinates. Only taken with coordinates; without it the new outline has straight edges only.",
-    )
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
-        None,
-        description="The holes of the new polygon, each with its polygonOutline and optional polygonArcs (arc indices are relative to the hole's own outline), in the format GetDetailsOfElements returns. Only taken with coordinates; without it the new polygon has no holes.",
-    )
-    contourPenIndex: int | None = Field(
-        None,
-        description="Optional pen index for the contour; 0 switches the contour off.",
-        ge=0,
-        le=255,
-    )
-    contourLineTypeId: AttributeId | None = Field(
-        None, description="Optional line type of the contour."
-    )
-    fillPenIndex: int | None = Field(
-        None,
-        description="Optional pen index for the fill. It switches off the RGB color of the fill foreground (foregroundColor), unless that is given too.",
-        ge=1,
-        le=255,
-    )
-    fillBackgroundPenIndex: int | None = Field(
-        None,
-        description="Optional pen index for the fill background; 0 makes the background transparent and -1 gives it the window background color. It switches off the RGB color of the fill background (backgroundColor), unless that is given too.",
-        ge=-1,
-        le=255,
-    )
-    foregroundColor: ColorRGB | None = Field(
-        None,
-        description="Optional RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given. The same format as the colors returned by GetZoneCategories and GetPenTables.",
-    )
-    backgroundColor: ColorRGB | None = Field(
-        None,
-        description="Optional RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.",
-    )
-    fillId: AttributeId | None = Field(
-        None,
-        description="Optional fill attribute. Given without buildingMaterialId, it makes the hatch a fill hatch; given with it, the hatch keeps its type (fill or building material) and both are written.",
-    )
-    buildingMaterialId: AttributeId | None = Field(
-        None,
-        description="Optional building material attribute, whose cut fill the hatch shows. Given without fillId, it makes the hatch a building material hatch.",
-    )
-    roomSpecial: int | None = Field(
-        None,
-        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.",
-        ge=-128,
-        le=100,
-    )
-    showArea: bool | None = Field(
-        None, description="Optional: show the area text of the hatch."
-    )
-    fillOrientation: HatchOrientation | None = Field(
-        None,
-        description="Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills.",
-    )
-    fillCategory: HatchFillCategory | None = Field(
-        None, description="Optional fill category: Drafting, Cut or Cover."
     )
 
 
@@ -45760,17 +45769,6 @@ class MEPRoutingElementData(APIModel):
     defaults: MEPRoutingElementDefaults | None = None
 
 
-class ModifyHatchesParameters(APIModel):
-    hatchesWithDetails: list[HatchWithDetails] = Field(
-        ...,
-        description="The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
-    )
-    databaseId: DatabaseId | None = Field(
-        None,
-        description="Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.",
-    )
-
-
 class ModifyMEPElementsParameters(APIModel):
     elements: list[MEPElementModificationData] = Field(
         ...,
@@ -45843,13 +45841,6 @@ class ModifyStairsParameters(APIModel):
     stairsWithDetails: list[StairWithDetails] = Field(
         ...,
         description="Array of Stair elements to modify, with the settings to change. Only the given settings are changed; the baseline, the position and the omitted settings are kept.",
-    )
-
-
-class ModifyZonesParameters(APIModel):
-    zonesWithDetails: list[ZoneWithDetails] = Field(
-        ...,
-        description="Array of Zone elements to modify, with the fields to change. Only the given fields are changed and the omitted fields are kept; the polygon is kept unless geometry is given. The same fields as the ZoneSettings of SetDetailsOfElements, plus geometry and allowOverlap.",
     )
 
 
@@ -46080,7 +46071,7 @@ class RoofData(APIModel):
     )
     polygonCoordinates: list[Coordinate2D] = Field(..., min_length=3)
     polygonArcs: list[PolyArc] | None = None
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
+    holes: list[Hole2D] | None = Field(
         None, description="A list of 2D holes in an element defined by closed polylines"
     )
     pivotLine: RoofPivotLine | None = Field(
@@ -46209,7 +46200,7 @@ class RoofDetails(APIModel):
         description="The roof's polygon: the plane roof's outline, the multi-plane roof's contour (the finished outline, outside the pivot polygon by the eaves overhangs). ModifyRoofs' polygonOutline writes the outline of a single-plane roof but the pivot polygon (pivotPolygonOutline) of a multi-plane roof, so a multi-plane roof's contour read here cannot be sent back as polygonOutline unchanged; ModifyRoofs takes it, with polygonArcs and holes, as contourPolygon.",
     )
     polygonArcs: list[PolyArc] | None = None
-    holes: list[Hole2DWithOutline | Hole2DWithLegacyCoordinates] | None = Field(
+    holes: list[Hole2D] | None = Field(
         None, description="A list of 2D holes in an element defined by closed polylines"
     )
     edgeSideMaterials: list[OverriddenMaterial] | None = Field(
@@ -46600,32 +46591,17 @@ class ZoneBoundariesOfZonesWrapper(APIModel):
     )
 
 
-class BodyCutPolygons(APIModel):
-    bodyIndex: int = Field(
-        ..., description="The index of the body in the element, starting from 0."
-    )
-    buildingMaterialId: AttributeId | None = Field(
-        None,
-        description="The building material of the body. Left out when it cannot be found among the attributes of the project.",
-    )
-    buildingMaterialName: str | None = Field(
-        None,
-        description="The name of the building material. Left out together with buildingMaterialId.",
-    )
-    area: float = Field(
-        ...,
-        description="The area of the cut surface of the body. 0 when the plane does not cut the body.",
-    )
-    polygons: list[CutPolygon] = Field(
-        ...,
-        description="The polygons of the cut surface of the body, in 2D coordinates of the plane (basePoint, axisX, axisY). Curved edges are given by their end points. Empty when the plane does not cut the body.",
-    )
-
-
 class ConvertAnalyticalLinksToNonShortestResult(APIModel):
     links: list[ConvertedAnalyticalLink | ErrorItem] = Field(
         ...,
         description="The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.",
+    )
+
+
+class CreateElementsFromAnalyticalMembersParameters(APIModel):
+    members: list[ElementFromAnalyticalMemberData] = Field(
+        ...,
+        description="The analytical members to create elements from, in the form GetAnalyticalMemberDetails returns them, so a member read there can be passed on as it is. The elemGuid of a member is ignored. A curve member needs analyticalMemberType and curve, a surface member (or segment) analyticalMemberType and contour; the other fields are zero when left out.",
     )
 
 
@@ -46639,17 +46615,6 @@ class CreateElementsFromAnalyticalMembersResult(APIModel):
 class CreateGroupsParameters(APIModel):
     elementGroups: list[ElementGroupParameters] = Field(
         ..., description="A list of element groups to create."
-    )
-
-
-class CreateHatchesParameters(APIModel):
-    hatchesData: list[HatchData] = Field(
-        ...,
-        description="Array of data to create Hatches. The settings left out come from the Fill tool defaults, or from the favorite given by favoriteName.",
-    )
-    databaseId: DatabaseId | None = Field(
-        None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -46788,21 +46753,7 @@ class DetailsOfElement(APIModel):
     )
 
 
-class ElementCutPolygons(APIModel):
-    bodies: list[BodyCutPolygons] = Field(
-        ...,
-        description="The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.",
-    )
-
-
 GetAttributesFromProjectResult: TypeAlias = ProjectAttributes | ErrorItem
-
-
-class GetCutPolygonsOfElementsResult(APIModel):
-    cutPolygons: list[ElementCutPolygons | ErrorItem] = Field(
-        ...,
-        description="The cut of each body of each element, aligned with the input, or an error.",
-    )
 
 
 class GetDetailsOfElementsResult(APIModel):
@@ -46913,17 +46864,6 @@ class ElementsWithDetail(APIModel):
 class SetDetailsOfElementsParameters(APIModel):
     elementsWithDetails: list[ElementsWithDetail] = Field(
         ..., description="The elements with parameters."
-    )
-
-
-class CreateElementsFromAnalyticalMembersParameters(APIModel):
-    members: list[
-        ElementFromCurveMemberData
-        | ElementFromSurfaceMemberData
-        | ElementFromSegmentedSurfaceMembersData
-    ] = Field(
-        ...,
-        description="The analytical members to create elements from, in the form GetAnalyticalMemberDetails returns them, so a member read there can be passed on as it is. The elemGuid of a member is ignored. A curve member needs analyticalMemberType and curve, a surface member (or segment) analyticalMemberType and contour; the other fields are zero when left out.",
     )
 
 
@@ -47051,9 +46991,6 @@ ConnectedElementsOrError: TypeAlias = ConnectedElementsWrapper | ErrorItem
 CreatedProjectInfoFieldOrError: TypeAlias = CreatedProjectInfoField | ErrorItem
 
 
-DatabaseIdAndWindowType: TypeAlias = DatabaseByWindowType | DatabaseById
-
-
 DatabaseIdOrError: TypeAlias = DatabaseIdArrayItem | ErrorItem
 
 
@@ -47085,9 +47022,6 @@ ElementComponentsOrError: TypeAlias = ElementComponentsArrayItem | ErrorItem
 
 
 ElementFieldValue: TypeAlias = float | int | bool | str | ElementFieldOptionalValue
-
-
-ElementFromAnalyticalMemberData: TypeAlias = ElementFromCurveMemberData | ElementFromSurfaceMemberData | ElementFromSegmentedSurfaceMembersData
 
 
 ElementIFCAttributesOrError: TypeAlias = ElementIFCAttributes | ErrorItem
@@ -47159,9 +47093,6 @@ GraphicOverrideRuleOrError: TypeAlias = GraphicOverrideRule | ErrorItem
 GroupIdOrError: TypeAlias = GroupIdArrayItem | ErrorItem
 
 
-Hole2D: TypeAlias = Hole2DWithOutline | Hole2DWithLegacyCoordinates
-
-
 HotlinkNodeCreatedOrError: TypeAlias = HotlinkNodeCreated | ErrorItem
 
 
@@ -47181,21 +47112,6 @@ LayerAttributeOrError: TypeAlias = LayerAttribute | ErrorItem
 
 
 LayerCombinationAttributeOrError: TypeAlias = LayerCombinationAttribute | ErrorItem
-
-
-LibraryPartIdentifier: TypeAlias = LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId
-
-
-LibraryPartIndexOrPath: TypeAlias = LibraryPartLookupByIndex | LibraryPartLookupByPath
-
-
-LibraryPartNameOrIndex: TypeAlias = LibraryPartScriptsByName | LibraryPartScriptsByIndex
-
-
-LibraryPartScriptsUpdate: TypeAlias = LibraryPartScriptDataWithScripts | LibraryPartScriptDataWithDeletions
-
-
-LibraryToRemove: TypeAlias = LibraryRemovalByName | LibraryRemovalByPath
 
 
 LineAttributeOrError: TypeAlias = LineAttribute | ErrorItem
@@ -47274,12 +47190,6 @@ SpecialFolderPathOrError: TypeAlias = SpecialFolderPath | ErrorItem
 
 
 SurfaceAttributeOrError: TypeAlias = SurfaceAttribute | ErrorItem
-
-
-TextData: TypeAlias = TextDataWithText | TextDataWithRuns
-
-
-TextMeasurementData: TypeAlias = TextMeasurementByFontIndex | TextMeasurementByFontName
 
 
 TypeSpecificDetails: TypeAlias = HotlinkDetails | WallDetails | BeamDetails | SlabDetails | RoofDetails | ShellDetails | ColumnDetails | ColumnSegmentDetails | BeamSegmentDetails | DetailWorksheetDetails | WindowDoorDetails | SkylightDetails | LibPartBasedElementDetails | ObjectDetails | PolylineDetails | ZoneDetails | RailingDetails | RailingPostDetails | RailingInnerPostDetails | RailingRailDetails | RailingBalusterDetails | RailingBalusterSetDetails | RailingPanelDetails | RailingPatternDetails | RailingRailEndDetails | RailingRailConnectionDetails | RailingEndFinishDetails | CurtainWallDetails | CurtainWallSegmentDetails | CurtainWallPanelDetails | CurtainWallFrameDetails | CurtainWallJunctionDetails | CurtainWallAccessoryDetails | MeshDetails | MorphDetails | DrawingDetails | LabelDetails | TextDetails | LevelDimensionDetails | AngleDimensionDetails | DimensionDetails | RadialDimensionDetails | ChangeMarkerDetails | StairDetails | StairTreadDetails | StairRiserDetails | StairStructureDetails | SectionDetails | InteriorElevationDetails | PictureDetails | NotYetSupportedElementTypeDetails

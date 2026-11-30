@@ -113,37 +113,31 @@ from multiconn_archicad.models.tapir.types import (
     LibraryPartFileInfo,
     LibraryPartGDLParameterQuery,
     LibraryPartGDLParameters,
-    LibraryPartIdentifierByIndex,
-    LibraryPartIdentifierByName,
-    LibraryPartIdentifierByUniqueId,
+    LibraryPartIdentifier,
     LibraryPartIdentity,
     LibraryPartIndexAndPassword,
+    LibraryPartIndexOrPath,
     LibraryPartKind,
-    LibraryPartLookupByIndex,
-    LibraryPartLookupByPath,
     LibraryPartMetadataDetails,
     LibraryPartMetadataUpdate,
     LibraryPartName,
     LibraryPartNameOrGuid,
+    LibraryPartNameOrIndex,
     LibraryPartOriginalLocation,
     LibraryPartParameterValues,
     LibraryPartParameterValuesByName,
     LibraryPartParametersUpdate,
     LibraryPartReadableScriptType,
-    LibraryPartScriptDataWithDeletions,
-    LibraryPartScriptDataWithScripts,
     LibraryPartScriptQueryByElement,
     LibraryPartScriptQueryByName,
-    LibraryPartScriptsByIndex,
-    LibraryPartScriptsByName,
     LibraryPartScriptsDetails,
+    LibraryPartScriptsUpdate,
     LibraryPartSearchResult,
     LibraryPartSectionUpdate,
     LibraryPartSections,
     LibraryPartType,
     LibraryPartTypeDetails,
-    LibraryRemovalByName,
-    LibraryRemovalByPath,
+    LibraryToRemove,
     MissingLibraryPartName,
     Scripts,
     SuccessfulExecutionResult,
@@ -833,7 +827,7 @@ class LibraryCommands:
 
     def get_library_part_details(
         self,
-        library_parts: list[LibraryPartScriptsByIndex | LibraryPartScriptsByName],
+        library_parts: list[LibraryPartNameOrIndex],
         sub_type_of: None | str = None,
         include_scripts: None | bool = None,
     ) -> list[ErrorItem | LibraryPartDetails]:
@@ -845,8 +839,8 @@ class LibraryCommands:
         Available from Archicad 28.
 
         Args:
-            library_parts (list[LibraryPartScriptsByIndex | LibraryPartScriptsByName]): The
-                library parts to read, each by its name or by its index.
+            library_parts (list[LibraryPartNameOrIndex]): The library parts to read, each by its
+                name or by its index.
             sub_type_of (None | str): Optional. The name of another loaded library part, e.g. a
                 subtype template. When given, the isInSubTypeOf field of each library part tells
                 whether it is in that subtype.
@@ -926,7 +920,7 @@ class LibraryCommands:
         return validated_response.files
 
     def get_library_part_identities(
-        self, library_parts: list[LibraryPartLookupByIndex | LibraryPartLookupByPath]
+        self, library_parts: list[LibraryPartIndexOrPath]
     ) -> list[ErrorItem | LibraryPartIdentity]:
         """
         Gets the unique ID (main and revision GUID), the reference GUID and the Teamwork lock
@@ -934,8 +928,8 @@ class LibraryCommands:
         library.
 
         Args:
-            library_parts (list[LibraryPartLookupByIndex | LibraryPartLookupByPath]): The
-                library parts, each given by its index or by the path of its file.
+            library_parts (list[LibraryPartIndexOrPath]): The library parts, each given by its
+                index or by the path of its file.
 
         Returns:
             list[ErrorItem | LibraryPartIdentity]: One item for each given library part, in the
@@ -1198,10 +1192,7 @@ class LibraryCommands:
         return validated_response.libraryParts
 
     def get_library_part_type_details(
-        self,
-        library_parts: list[
-            LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId
-        ],
+        self, library_parts: list[LibraryPartIdentifier]
     ) -> list[ErrorItem | LibraryPartTypeDetails]:
         """
         Returns the type details of the given library parts (ACAPI_LibraryPart_GetDetails): full
@@ -1211,8 +1202,8 @@ class LibraryCommands:
         license and scripts see GetLibraryPartDetails.
 
         Args:
-            library_parts (list[LibraryPartIdentifierByIndex | LibraryPartIdentifierByName |
-                LibraryPartIdentifierByUniqueId]): The library parts to get the details of.
+            library_parts (list[LibraryPartIdentifier]): The library parts to get the details
+                of.
 
         Returns:
             list[ErrorItem | LibraryPartTypeDetails]: The details of the library parts, in the
@@ -1345,10 +1336,8 @@ class LibraryCommands:
 
     def is_library_part_subtype_of(
         self,
-        library_parts: list[
-            LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId
-        ],
-        ancestor: LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId,
+        library_parts: list[LibraryPartIdentifier],
+        ancestor: LibraryPartIdentifier,
         match_ancestor_by_main_id: None | bool = None,
     ) -> IsLibraryPartSubtypeOfResult:
         """
@@ -1358,11 +1347,9 @@ class LibraryCommands:
         the ancestor matches.
 
         Args:
-            library_parts (list[LibraryPartIdentifierByIndex | LibraryPartIdentifierByName |
-                LibraryPartIdentifierByUniqueId]): The library parts to check.
-            ancestor (LibraryPartIdentifierByIndex | LibraryPartIdentifierByName |
-                LibraryPartIdentifierByUniqueId): The subtype to check against. Given by unId,
-                it is used as it is, without checking that such a library part is loaded.
+            library_parts (list[LibraryPartIdentifier]): The library parts to check.
+            ancestor (LibraryPartIdentifier): The subtype to check against. Given by unId, it is
+                used as it is, without checking that such a library part is loaded.
             match_ancestor_by_main_id (None | bool): Optional, false by default. When true, only
                 the main GUID of the ancestor's unique ID is compared, so any revision of the
                 ancestor matches; when false, the full unique ID (main and revision GUID) must
@@ -1418,9 +1405,7 @@ class LibraryCommands:
         return validated_response.results
 
     def modify_library_list(
-        self,
-        add: None | list[LibraryLocation] = None,
-        remove: None | list[LibraryRemovalByName | LibraryRemovalByPath] = None,
+        self, add: None | list[LibraryLocation] = None, remove: None | list[LibraryToRemove] = None
     ) -> ModifyLibraryListResult:
         """
         Adds libraries by path and removes loaded libraries by name or path, in one change of
@@ -1430,8 +1415,8 @@ class LibraryCommands:
         Args:
             add (None | list[LibraryLocation]): Library folders or container files to add, by
                 absolute path.
-            remove (None | list[LibraryRemovalByName | LibraryRemovalByPath]): Loaded libraries
-                to remove, each by its name or by its path.
+            remove (None | list[LibraryToRemove]): Loaded libraries to remove, each by its name
+                or by its path.
 
         Returns:
             ModifyLibraryListResult
@@ -1843,7 +1828,7 @@ class LibraryCommands:
         return validated_response
 
     def set_library_part_scripts(
-        self, library_parts: list[LibraryPartScriptDataWithDeletions | LibraryPartScriptDataWithScripts]
+        self, library_parts: list[LibraryPartScriptsUpdate]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Sets and deletes the master, parameter, 2D, 3D, properties, interface and forward and
@@ -1855,9 +1840,8 @@ class LibraryCommands:
         main GUID, and the libraries are reloaded. Available from Archicad 28.
 
         Args:
-            library_parts (list[LibraryPartScriptDataWithDeletions |
-                LibraryPartScriptDataWithScripts]): The library parts to modify, with the
-                scripts to set and to delete in each.
+            library_parts (list[LibraryPartScriptsUpdate]): The library parts to modify, with
+                the scripts to set and to delete in each.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
