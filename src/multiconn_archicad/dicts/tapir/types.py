@@ -12387,6 +12387,9 @@ class ZoneSurface(TypedDict):
     useOnAllSides: NotRequired[bool]
 
 
+ModelViewOptionDetailsSelector: TypeAlias = ModelViewOptionDetailsById | ModelViewOptionDetailsByName
+
+
 class ActiveGraphicalOverrideCombinationById(TypedDict):
     """The graphic override combination to apply, given by id or by name."""
     combinationId: GraphicOverrideCombinationId

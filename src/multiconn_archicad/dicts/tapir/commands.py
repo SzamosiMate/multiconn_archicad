@@ -601,8 +601,7 @@ from .types import (
     ModelViewOptionById,
     ModelViewOptionByName,
     ModelViewOptionDetails,
-    ModelViewOptionDetailsById,
-    ModelViewOptionDetailsByName,
+    ModelViewOptionDetailsSelector,
     ModelViewOptionId,
     ModulData,
     ModuleDataEntry,
@@ -4534,7 +4533,7 @@ GetModelExtentResult: TypeAlias = BoundingBox3D
 
 
 class GetModelViewOptionDetailsParameters(TypedDict):
-    modelViewOptions: NotRequired[list[ModelViewOptionDetailsById | ModelViewOptionDetailsByName]]
+    modelViewOptions: NotRequired[list[ModelViewOptionDetailsSelector]]
 
 
 class GetModelViewOptionDetailsResult(TypedDict):

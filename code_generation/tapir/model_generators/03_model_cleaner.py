@@ -2,7 +2,7 @@ import ast
 import json
 import re
 from code_generation.tapir.paths import tapir_paths
-from code_generation.shared.conditional_models import CONDITIONAL_OBJECT_MODELS, conditional_object_variants
+from code_generation.shared.conditional_models import conditional_object_families
 
 
 def main():
@@ -159,14 +159,14 @@ def restore_open_object_configs(content: str) -> str:
     return "".join(lines)
 
 
-def configure_conditional_objects(content: str) -> str:
+def configure_conditional_objects(content: str, *, policies=None) -> str:
     """Emit common types, native required-field subclasses and adapter bindings."""
-    definitions = json.loads(tapir_paths.MASTER_SCHEMA_OUTPUT.read_text(encoding="utf-8"))["$defs"]
+    schema = json.loads(tapir_paths.MASTER_SCHEMA_OUTPUT.read_text(encoding="utf-8"))
     classes = {node.name: node for node in ast.parse(content).body if isinstance(node, ast.ClassDef)}
     lines = content.splitlines(keepends=True)
     edits = []
-    for parent, helpers in CONDITIONAL_OBJECT_MODELS.items():
-        variants = conditional_object_variants(definitions, parent, helpers)
+    for parent, family in conditional_object_families(schema, policies=policies).items():
+        variants = family.variants
         names = [parent, *variants]
         missing = set(names) - classes.keys()
         if missing:
@@ -179,7 +179,7 @@ def configure_conditional_objects(content: str) -> str:
                 if isinstance(item, ast.Assign) and any(
                     isinstance(target, ast.Name) and target.id == "model_config" for target in item.targets
                 ):
-                    if ast.unparse(item.value) != "ConfigDict(extra='forbid')":
+                    if ast.unparse(item.value) not in ("ConfigDict(extra='forbid')", "ConfigDict(extra='allow')"):
                         raise ValueError(f"Unexpected model_config on conditional model {name}")
                     node.body.remove(item)
                 if isinstance(item, ast.AnnAssign) and isinstance(item.value, ast.Call):
@@ -209,7 +209,10 @@ def configure_conditional_objects(content: str) -> str:
             ]
             node.body = [ast.Expr(value=ast.Constant("Requires " + ", ".join(fields) + ".")), *differences]
             blocks.append(ast.unparse(node))
-        blocks.append(f"bind_variants({parent}, {' | '.join(variants)})")
+        blocks.append(
+            f"bind_variants({parent}, {' | '.join(variants)}, operator={family.contract.operator!r}, "
+            f"groups={family.contract.groups!r})"
+        )
         # Bind before any consumer captures the parent's placeholder core schema.
         first = min(classes[name].lineno for name in names)
         for name in names:
@@ -300,9 +303,10 @@ def remove_redundant_model_configs(content: str) -> str:
     """
     print("    - Removing redundant `model_config` blocks...")
 
+    tree = ast.parse(content)
     config_only_classes = {
         node.body[0].lineno
-        for node in ast.walk(ast.parse(content))
+        for node in ast.walk(tree)
         if isinstance(node, ast.ClassDef)
         and len(node.body) == 1
         and isinstance(node.body[0], ast.Assign)

@@ -179,6 +179,7 @@ from .types import (
     DatabaseByWindowType,
     DatabaseDetails,
     DatabaseId,
+    DatabaseIdAndWindowType,
     DatabaseIdArrayItem,
     DatabaseType,
     DefaultCategoryValueData,
@@ -271,6 +272,7 @@ from .types import (
     ElementFieldsUpdate,
     ElementFilter,
     ElementFromAnalyticalMember,
+    ElementFromAnalyticalMemberData,
     ElementFromCurveMemberData,
     ElementFromSegmentedSurfaceMembersData,
     ElementFromSurfaceMemberData,
@@ -304,6 +306,8 @@ from .types import (
     ElementPropertyEditabilityResult,
     ElementPropertyObjects,
     ElementPropertyValue,
+    ElementPropertyValueWithStatus,
+    ElementPropertyValueWithValue,
     ElementQuantityDetails,
     ElementReservationStatus,
     ElementSetData,
@@ -372,6 +376,7 @@ from .types import (
     FillData,
     Filter,
     Filter3DSettingsUpdate,
+    FindModelViewOptionParameters,
     FloorPlanCutPlanePreferences,
     FloorPlanCutPlanePreferencesUpdate,
     FontDetails,
@@ -496,11 +501,13 @@ from .types import (
     LibraryPartFileInfo,
     LibraryPartGDLParameterQuery,
     LibraryPartGDLParameters,
+    LibraryPartIdentifier,
     LibraryPartIdentifierByIndex,
     LibraryPartIdentifierByName,
     LibraryPartIdentifierByUniqueId,
     LibraryPartIdentity,
     LibraryPartIndexAndPassword,
+    LibraryPartIndexOrPath,
     LibraryPartKind,
     LibraryPartLookupByIndex,
     LibraryPartLookupByPath,
@@ -508,6 +515,7 @@ from .types import (
     LibraryPartMetadataUpdate,
     LibraryPartName,
     LibraryPartNameOrGuid,
+    LibraryPartNameOrIndex,
     LibraryPartOriginalLocation,
     LibraryPartParameterValues,
     LibraryPartParameterValuesByName,
@@ -522,6 +530,7 @@ from .types import (
     LibraryPartScriptsByIndex,
     LibraryPartScriptsByName,
     LibraryPartScriptsDetails,
+    LibraryPartScriptsUpdate,
     LibraryPartSearchResult,
     LibraryPartSectionUpdate,
     LibraryPartSections,
@@ -531,6 +540,7 @@ from .types import (
     LibraryPath,
     LibraryRemovalByName,
     LibraryRemovalByPath,
+    LibraryToRemove,
     LicenseFlag,
     LicenseType,
     Line,
@@ -615,6 +625,7 @@ from .types import (
     ModelViewOptionDetails,
     ModelViewOptionDetailsById,
     ModelViewOptionDetailsByName,
+    ModelViewOptionDetailsSelector,
     ModelViewOptionId,
     ModelViewOptions,
     ModulData,
@@ -768,6 +779,9 @@ from .types import (
     SectionElevationDetails,
     SectionOrElevationDetailsUpdate,
     SectionsWithDetail,
+    Set3DProjectionSettingsParameters,
+    SetActiveGraphicalOverrideCombinationParameters,
+    SetActiveRenovationFilterParameters,
     ShellData,
     ShellWithDetails,
     SkippedLibraryPart,
@@ -817,11 +831,13 @@ from .types import (
     TapirCommandDescription,
     TeamworkUser,
     TextContentChange,
+    TextData,
     TextDataWithRuns,
     TextDataWithText,
     TextMeasurement,
     TextMeasurementByFontIndex,
     TextMeasurementByFontName,
+    TextMeasurementData,
     TextsWithDetail,
     ToolDefaultClassifications,
     ToolDefaultFieldsUpdate,
@@ -1257,7 +1273,7 @@ class ChangeTextContentResult(APIModel):
     )
 
 
-ChangeWindowParameters: TypeAlias = NavigatorItemIdArrayItem | DatabaseByWindowType | DatabaseById
+ChangeWindowParameters: TypeAlias = NavigatorItemIdArrayItem | DatabaseIdAndWindowType
 
 
 ChangeWindowResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -1905,9 +1921,7 @@ class CreateElementSetsResult(APIModel):
 
 
 class CreateElementsFromAnalyticalMembersParameters(APIModel):
-    members: list[
-        ElementFromCurveMemberData | ElementFromSurfaceMemberData | ElementFromSegmentedSurfaceMembersData
-    ] = Field(
+    members: list[ElementFromAnalyticalMemberData] = Field(
         ...,
         description="The analytical members to create elements from, in the form GetAnalyticalMemberDetails returns them, so a member read there can be passed on as it is. The elemGuid of a member is ignored. A curve member needs analyticalMemberType and curve, a surface member (or segment) analyticalMemberType and contour; the other fields are zero when left out.",
     )
@@ -2767,7 +2781,7 @@ class CreateSurfacesResult(APIModel):
 
 
 class CreateTextsParameters(APIModel):
-    textsData: list[TextDataWithText | TextDataWithRuns] = Field(..., description="Array of data to create Texts.")
+    textsData: list[TextData] = Field(..., description="Array of data to create Texts.")
     databaseId: DatabaseId | None = Field(
         None,
         description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
@@ -3662,9 +3676,6 @@ class FindLibraryPartsParameters(APIModel):
 
 class FindLibraryPartsResult(APIModel):
     libraryParts: list[FoundLibraryPart] = Field(..., description="The matching library parts.")
-
-
-FindModelViewOptionParameters: TypeAlias = ModelViewOptionById | ModelViewOptionByName
 
 
 class FindModelViewOptionResult(APIModel):
@@ -6017,7 +6028,7 @@ class GetLibraryPartCustomSectionResult(APIModel):
 
 
 class GetLibraryPartDetailsParameters(APIModel):
-    libraryParts: list[LibraryPartScriptsByName | LibraryPartScriptsByIndex] = Field(
+    libraryParts: list[LibraryPartNameOrIndex] = Field(
         ..., description="The library parts to read, each by its name or by its index."
     )
     subTypeOf: str | None = Field(
@@ -6063,7 +6074,7 @@ class GetLibraryPartFileInfoResult(APIModel):
 
 
 class GetLibraryPartIdentitiesParameters(APIModel):
-    libraryParts: list[LibraryPartLookupByIndex | LibraryPartLookupByPath] = Field(
+    libraryParts: list[LibraryPartIndexOrPath] = Field(
         ...,
         description="The library parts, each given by its index or by the path of its file.",
     )
@@ -6192,9 +6203,7 @@ class GetLibraryPartSectionsResult(APIModel):
 
 
 class GetLibraryPartTypeDetailsParameters(APIModel):
-    libraryParts: list[LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId] = (
-        Field(..., description="The library parts to get the details of.")
-    )
+    libraryParts: list[LibraryPartIdentifier] = Field(..., description="The library parts to get the details of.")
 
 
 class GetLibraryPartTypeDetailsResult(APIModel):
@@ -6605,7 +6614,7 @@ GetModelExtentResult: TypeAlias = BoundingBox3D
 
 
 class GetModelViewOptionDetailsParameters(APIModel):
-    modelViewOptions: list[ModelViewOptionDetailsById | ModelViewOptionDetailsByName] | None = Field(
+    modelViewOptions: list[ModelViewOptionDetailsSelector] | None = Field(
         None,
         description="The model view option combinations to read, each given by id or by name. When omitted, every combination of the project is returned.",
     )
@@ -8130,10 +8139,8 @@ class InterpretGDLScript3DResult(APIModel):
 
 
 class IsLibraryPartSubtypeOfParameters(APIModel):
-    libraryParts: list[LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId] = (
-        Field(..., description="The library parts to check.")
-    )
-    ancestor: LibraryPartIdentifierByIndex | LibraryPartIdentifierByName | LibraryPartIdentifierByUniqueId = Field(
+    libraryParts: list[LibraryPartIdentifier] = Field(..., description="The library parts to check.")
+    ancestor: LibraryPartIdentifier = Field(
         ...,
         description="The subtype to check against. Given by unId, it is used as it is, without checking that such a library part is loaded.",
     )
@@ -8198,7 +8205,7 @@ MakePropertyUnavailableForElementsResult: TypeAlias = SuccessfulExecutionResult 
 
 
 class MeasureTextsParameters(APIModel):
-    texts: list[TextMeasurementByFontIndex | TextMeasurementByFontName] = Field(
+    texts: list[TextMeasurementData] = Field(
         ...,
         description="The texts to measure, each with the font, style and height it would be placed with. Nothing is created.",
     )
@@ -8603,7 +8610,7 @@ class ModifyLibraryListParameters(APIModel):
     add: list[LibraryLocation] | None = Field(
         None, description="Library folders or container files to add, by absolute path."
     )
-    remove: list[LibraryRemovalByName | LibraryRemovalByPath] | None = Field(
+    remove: list[LibraryToRemove] | None = Field(
         None, description="Loaded libraries to remove, each by its name or by its path."
     )
 
@@ -10434,9 +10441,6 @@ class Set3DFilterAndCutSettingsParameters(APIModel):
     )
 
 
-Set3DProjectionSettingsParameters: TypeAlias = PerspectiveProjectionSettings | AxonometricProjectionSettings
-
-
 Set3DProjectionSettingsResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
 
 
@@ -10478,15 +10482,7 @@ class SetActiveDesignOptionsInCombinationsResult(APIModel):
     )
 
 
-SetActiveGraphicalOverrideCombinationParameters: TypeAlias = (
-    ActiveGraphicalOverrideCombinationById | ActiveGraphicalOverrideCombinationByName
-)
-
-
 SetActiveGraphicalOverrideCombinationResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
-
-
-SetActiveRenovationFilterParameters: TypeAlias = ActiveRenovationFilterById | ActiveRenovationFilterByName
 
 
 SetActiveRenovationFilterResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -11248,7 +11244,7 @@ SetLibraryPartPicturesResult: TypeAlias = SuccessfulExecutionResult | FailedExec
 
 
 class SetLibraryPartScriptsParameters(APIModel):
-    libraryParts: list[LibraryPartScriptDataWithScripts | LibraryPartScriptDataWithDeletions] = Field(
+    libraryParts: list[LibraryPartScriptsUpdate] = Field(
         ...,
         description="The library parts to modify, with the scripts to set and to delete in each.",
     )

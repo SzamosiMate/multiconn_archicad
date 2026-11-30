@@ -8,6 +8,7 @@ import textwrap
 import inspect
 from typing import Any, Dict, Set, get_origin, Union
 from types import UnionType
+from multiconn_archicad.models.union import union_variants
 
 from multiconn_archicad.models.tapir import commands as tapir_commands, types as tapir_types
 from multiconn_archicad.models.official import commands as official_commands, types as official_types
@@ -24,6 +25,8 @@ MODEL_MAP = {
 
 
 def is_union(obj: Any) -> bool:
+    if union_variants(obj):
+        return True
     if isinstance(obj, UnionType):
         return True
     origin = get_origin(obj)

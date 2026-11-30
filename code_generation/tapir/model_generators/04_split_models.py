@@ -1,3 +1,4 @@
+import ast
 import json
 import re
 from code_generation.shared.model_aliases import TAPIR_TYPE_ALIASES, render_type_aliases
@@ -126,11 +127,11 @@ def main():
 
     base_model_blocks = []
     command_model_blocks = []
+    factories = set(re.findall(r"^bind_variants\((\w+),", content, flags=re.MULTILINE))
+    command_factories = factories & command_names
     for block in definitions_in_order:
         binding = re.match(r"bind_variants\((\w+),", block)
         if binding:
-            if binding.group(1) in command_names:
-                raise ValueError("Union factories currently belong in shared types")
             base_model_blocks.append(block)
             continue
         name = get_definition_name(block)
@@ -139,7 +140,7 @@ def main():
             base_model_blocks.append(block)
             continue
 
-        if name in command_names:
+        if name in command_names and name not in command_factories:
             command_model_blocks.append(block)
         else:
             base_model_blocks.append(block)
@@ -174,9 +175,22 @@ def main():
 
     # --- Write `commands.py` (Command Models) ---
     print("\nProcessing command models (commands.py)...")
-    needed_imports = set()
+    # Keep complete families in types.py, re-exporting command roots at their
+    # published commands.py location without a types -> commands import cycle.
+    needed_imports = set(command_factories)
     for block in command_model_blocks:
         needed_imports.update(find_cross_file_dependencies(block, base_model_names))
+    # Earlier command fields inlined branch unions, making these helpers
+    # available from commands.py as well as their canonical types.py location.
+    for node in ast.parse(content).body:
+        if (
+            isinstance(node, ast.Expr)
+            and isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Name)
+            and node.value.func.id == "bind_variants"
+            and node.value.args[0].id in needed_imports
+        ):
+            needed_imports.update(item.id for item in ast.walk(node.value.args[1]) if isinstance(item, ast.Name))
     print(f"Found {len(needed_imports)} base model dependencies required by command models.")
 
     command_header_str = "\n".join(get_header_lines())
@@ -185,7 +199,9 @@ def main():
         import_block = "from .types import (\n    " + ",\n    ".join(sorted(list(needed_imports))) + ",\n)"
         file_parts.append(import_block)
     file_parts.extend(command_model_blocks)
-    command_rebuild_calls = [f"{name}.model_rebuild()" for name in rebuild_names if name in command_names]
+    command_rebuild_calls = [
+        f"{name}.model_rebuild()" for name in rebuild_names if name in command_names and name not in command_factories
+    ]
     if command_rebuild_calls:
         file_parts.append("\n".join(command_rebuild_calls))
 
