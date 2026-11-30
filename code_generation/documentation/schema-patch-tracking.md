@@ -2,6 +2,54 @@
 
 Client target: **Tapir 2.0.1**. Released documentation checked: **2026-11-24**. The active operations live in [the patch source](../shared/schema_patching.py). The dated sections below preserve the candidate batches at their stated baselines. See the [2.0.1 adoption record](reports/codegen/tapir-2.0.1.md) for released definitions, compatibility aliases and follow-up.
 
+Required-only union-member naming is **Permanent client policy**, reclassified on 2026-11-28 at the user's request. The 16 reclassified `name_required_variants` operations (34 public names) live in `apply_permanent_variant_patches`, after Temporary producers. They are excluded from this upstream retirement queue. A further direct Permanent naming operation preserves the two database selector types after the #3134 reversion, included in Tapir 2.0.2. The next generation targets that release; no compatibility path for the older named source form is retained. The current expanded inventory is **129 Permanent, 704 Temporary and seven Breaking source-review operations**; an equivalent shared-field replacement now runs once before its variants are named. Historical release counts/classifications below describe their dated baselines and are superseded by this decision. Genuinely distinct union-branch extractions remain Temporary.
+
+## Tapir 2.0.1 draft proposals and database selector restoration — 2026-11-28
+
+Eight open upstream drafts introduce **253 definitions** and deliberately remove two database variant names, validated together against main `d0c60dc856d7a914d62d65db7873d1cb9970ecc3`. All 28 pairs merge in both orders. The complete comparison preserves all command contracts and reports exactly the two intended name removals for #3134. The [single run record](reports/upstream-patches/upstream-refinements-2.0.1-2026-11-28.md) owns exact heads, annotations, source checks and review outcomes. Upstream publication leaves client models, aliases and the release pin unchanged; the local classification and compatibility patches preserve the generated output.
+
+| Decision | Definitions / upstream status | Original paths and retirement scope |
+| --- | --- | --- |
+| Library parts and GDL | 32; [draft #3118](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3118), `schema/refinements-2.0.1-library` | Library-part readbacks and query branches; `LibraryPartData/parameters/items`, `LibraryPackage/dependencies/items`, `LibraryPartDetails/library` and `gsmObject/scripts`, `LibraryPartParameterValueList/items`, GDL date and parameter readbacks, library section updates, and `CreateLampsParameters/lampsData/items/parameters/items` plus equivalent object-placement parameters. The Object/Lamp builder remains shared. Required-only selector/script/removal naming stays Permanent locally; the generic GDL-user-global/library-parameter-update helper families remain deferred after review. |
+| Properties, IFC and element data | 38; [draft #3119](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3119), `schema/refinements-2.0.1-properties` | IFC classification `referencedSource` read/update/removal records and source enum; category/default records, classification visibility targets, linked property-object selectors, component property definitions, editability records, `GetElementFieldDefinitionsResult/fields/items`, element/default field reads and updates, property checks, group/element user data and module entries. Tool-default field wording gets a distinct `ToolDefaultFieldValues` model. Reuse existing `ElementIdArrayItem` / `AttributeIdArrayItem` for classification visibility; at adoption preserve aliases `ClassificationVisibilityElement` / `ClassificationVisibilityAttribute` to those existing names. `ElementPropertyValue` retains its original shared conditional schema. |
+| MEP preferences and routing | 24; [draft #3120](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3120), `schema/refinements-2.0.1-mep` | Branch/elbow/transition/value preference-table rows, preference sizes/reference/angle records, element and routing placement defaults, flexible-segment polyline parts and rebuild inputs/results/GUID mappings. Include equivalent electrical setting and routing consumers from the selected Temporary operations. |
+| Building structures and profiles | 34; [draft #3122](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3122), `schema/refinements-2.0.1-structures` | Roof pivot edges/levels and updates, contour/pivot-line records, roof/shell/edge/assembly enums, curtain-wall pattern/frame/accessory/junction records, skylight anchors, profile modifiers/stretch zones and zone boundary method. Keep `RoofLevel`'s original shared `anyOf` schema and distinct read/update enums. Shared skylight and shell-base C++ helpers remain in use; both creation/modification consumers use the named leaf schemas. At release adoption retain aliases `MorphingRule` → `ShellMorphingRule` and `EdgeTrimType` → `EdgeTrimTypeUpdate` if these names ship. Both `RoofCutBodyType` and `ShellCutBodyType` need aliases to `ShellBaseCutBodyType`; roof/shell readback now shares that enum while write options stay separate. |
+| Attributes and favorites | 26; [draft #3123](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3123), `schema/refinements-2.0.1-attributes` | Attribute import/reference, replacement, reindex, rename, index and missing/unused-attribute records; pen target and picker/usage enums; Favorite property/category values and setting groups. Preserve result/error alternatives and existing attribute-type restrictions. |
+| Project navigation and utilities | 53; [draft #3124](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3124), `schema/refinements-2.0.1-project` | Hotlink node/design-option tables and selectors, design-option renames/moves/activation, viewpoint and element-set IDs, element state IDs/modes, revision/project-info fields, layout subset changes/numbering, notifications, lookup records and command/schedule summaries. Include every equivalent ID and numbering consumer. |
+| Geometry and analytical operations | 46; [draft #3126](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3126), `schema/refinements-2.0.1-geometry` | Body polygons/holes, component quantities/materials, cut/convex/connection polygons, drawing primitives, surfaces/textures, hotspots, analytical load/input/result/coordinate-system branches left outside #3104, splitting/collision/spline/URL/section/interior-elevation records. `Hole2D` and `ElementFromAnalyticalMemberData` retain their original shared properties and required-only conditional branches. Preserve error and union alternatives. |
+| Database selector sharing | Reversion included in Tapir 2.0.2; [#3134](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3134); client release adoption pending | `DatabaseIdAndWindowType` has shared properties and required-only `anyOf` selectors. The next generation targets 2.0.2. A direct Permanent `name_required_variants` call recreates `DatabaseByWindowType` / `DatabaseById` and preserves their public descriptions. The normal stale-target guards apply; no older-source compatibility function is needed. |
+
+For every row, retire corresponding Temporary calls only after fetched released
+documentation supplies equivalent named definitions **and all producer/consumer
+references**. Preserve requiredness, bounds, additional properties, enum order and
+union semantics. A merged source PR alone is insufficient; release adoption owns
+any client alias changes and patch retirement.
+
+Claude checkpoint: **8 drafts, 253 new definitions and two deliberate database-name removals**. #3122's latest review fixes are published at `a81ff13cee93054c852e8755e3f92a9733cf2dfb`: restore the safe CreateProfiles literal split, roof-specific trim wording and shared ShellBaseCutBodyType readback. Clean user-authorized additional review; full local contract comparison supplies the requested proof. No readiness change or merge action is authorized. Exact review and CI evidence is in the run record.
+
+Further unresolved areas are deliberately left in the queue:
+
+- **Opening/marker sharing:** `ChangeMarkerDetails` and modification fields, opening default/read/update floor-plan contracts, and generic GDL symbol parameter helpers remain unresolved. The user closed #3121 without merging; any new proposal must preserve shared helpers and complete/partial contracts.
+- **View/annotation sharing:** dimension and grid helpers and conditional text/view records remain unresolved. The user closed #3125 without merging; any new proposal must also remove or retain the unused GridElementDetailsSchema helper consistently so Mac warnings-as-errors builds pass.
+- **Stair input and railing refinements:** 42 locally prepared definitions on
+  `schema/refinements-2.0.1-stairs-railings`, head
+  `407d251dce231050a0ad30d35a1ef7471b570891`. Original-base validation passed, but
+  #3113 merged a new `ModifyRailings/.../pattern/panel/symbolId` field before
+  publication. The user requested skipping problematic batches. This branch is
+  not published and must be reviewed against the newer contract before reuse.
+- **3D Document settings:** `Get3DDocumentSettingsResult/settings` and the
+  corresponding Set3DDocumentSettings input/readback consumers, including nested
+  filter and projection settings. AC25 differs from AC26–30. Four definition
+  proposals and six Temporary operations remain deferred; preserve version-specific
+  contracts rather than substituting the newest-version schema for every version.
+- **Generic GDL parameter helpers:** `GetGDLUserGlobalsResult/globals/items` and
+  `SetLibraryPartParametersParameters/libraryParts/items` (including parameters)
+  share C++ fragments with opening symbols. Their four library naming candidates
+  are deferred rather than duplicated; reconcile them with the opening review.
+
+The seven acceptance corrections and the FavoriteContents classification-shape
+question remain separate source-review work.
+
 ## Tapir 2.0.1 three-topic proposals — 2026-11-27
 
 Initially three independent upstream draft PRs at `5c0555cbee237e85ad385098b14794bc32f9cf52`.
@@ -179,9 +227,9 @@ strict audit, reproducibility and the live classification-utility read passed.
 
 Original retained inventory before the 2026-11-02 rebase: **80 expanded Temporary helper operations**: 58 naming/conditional-variant operations and 22 shared-reference replacements. This includes 70 operations introduced for 1.7.2 and ten older operations (eight hotlink/status/marker names plus two conditional-variant names). Tapir 1.7.3 retires the graphic-rule readback and marker-parameter item extractions, adopting `GraphicOverrideRule` and `StoredGDLParameter` with old Python names retained as compatibility aliases. The latter also relaxes requiredness of `value`; all previous payloads remain accepted. See the [1.7.3 report](reports/codegen/tapir-1.7.3.md#removed-patches).
 
-All new schema-specific names outside the established creation/modification lists are Temporary. The original source review found equivalent contracts for the older queue at its then-current baseline; the rebased fork retains the applicable client destination names and defers the changed contracts listed above. Released equivalent definitions/references allow retirement; when upstream chooses different names, review equivalence and retain old Python names as compatibility aliases where needed. The actual `Hole2D` and `TextData` conditional calls were already in `apply_temporary_patches` at 1.7.3 preflight; the previous tracking placement note was stale. No category was moved in this update. Keep loud missing-target/existing-reference guards. Valid inline schemas are not inherently defective; these entries record the desired naming convergence. The [condensed generation record](reports/codegen/tapir-1.7.2.md#temporary) preserves the decisions; full historical source paths and consumer differences remain at `776808e:code_generation/documentation/reports/codegen/tapir-1.7.2.md` in Git. The tables below own the active retirement scope.
+At the 1.7.3 baseline, new schema-specific names outside the established creation/modification lists were Temporary; required-only union-member naming has since been reclassified as Permanent above. The original source review found equivalent contracts for the older queue at its then-current baseline; the rebased fork retains the applicable client destination names and defers the changed contracts listed above. Released equivalent definitions/references allow retirement; when upstream chooses different names, review equivalence and retain old Python names as compatibility aliases where needed. The actual `Hole2D` and `TextData` conditional calls were already in `apply_temporary_patches` at 1.7.3 preflight; the previous tracking placement note was stale. No category was moved in this update. Keep loud missing-target/existing-reference guards. Valid inline schemas are not inherently defective; these entries record the desired naming convergence. The [condensed generation record](reports/codegen/tapir-1.7.2.md#temporary) preserves the decisions; full historical source paths and consumer differences remain at `776808e:code_generation/documentation/reports/codegen/tapir-1.7.2.md` in Git. The tables below own the active retirement scope.
 
-### Naming and conditional variants (58 operations)
+### Naming and extraction retirement scope (55 operations from the original inventory)
 
 | Decision | Operations | Retirement scope |
 | --- | ---: | --- |
@@ -190,13 +238,11 @@ All new schema-specific names outside the established creation/modification list
 | Grid parameter shapes and length-mode enum | 3 | Creation parameter item, readback parameter item and creation length mode have equivalent named definitions; preserve read/write differences. |
 | Image saving enums | 2 | Released image format and color-depth fields reference equivalent named enums. |
 | Curtain-wall pattern scalars | 2 | Released size/index items use equivalent named constrained definitions. |
-| Active graphical-override conditional selection | 1 | Released ID/name alternatives have equivalent named variants; preserve the conditional union. |
 | Criterion enums and structured operands | 20 | The 15 positive criterion enum definitions and five structured operands have equivalent named definitions; preserve values and operator field types. |
 | Shared electrical setting/text-frame producers | 3 | Read wiring/load-classification items and read text-frame shape have equivalent named definitions. Their reference consumers are counted in the next table. |
 | Retained hotlink/status/marker naming | 8 | Equivalent released named payloads, status enum and marker variants replace the retained operations; exact paths remain in the [1.7.1 report](reports/codegen/tapir-1.7.1.md#permanent). The marker parameter item extraction retired in 1.7.3. |
-| Retained Hole2D/TextData conditional variant naming | 2 | Equivalent released named outline/legacy-coordinate and text/runs variants replace `name_required_variants` at `Hole2D` and `TextData`. Preserve branch fields and requiredness. |
 
-### Shared-reference replacements (22 operations)
+### Shared-reference replacements (21 operations)
 
 Paths below are original upstream paths using the patch helpers' shorthand. Extraction producers and reference consumers now run together in Temporary, with producers first.
 
@@ -205,7 +251,7 @@ Paths below are original upstream paths using the patch helpers' shorthand. Extr
 | Share electrical project setting items | 2 | `GetElectricalProjectSettingsResult/wiringTypes/items` and `ModifyElectricalProjectSettingsParameters/wiringTypesToAdd/items` share equivalent `ElectricalWiringType`; read `/loadClassifications/items` and modify `/loadClassificationsToAdd/items` share equivalent `ElectricalLoadClassification`. Preserve required name/value fields and bounds. |
 | Share grid read/default parameter details | 1 | `GetGridElementsResult/gridElements/items/parameters/items` and `GetGridElementDefaultsResult/parameters/items` share equivalent `GridParameterDetails`. Preserve required name/displayName/type, optional value/dimensions, and additional-property behavior. Keep the creation parameter contract separate. |
 | Reuse legacy graphical-override color | 1 | `CreateGraphicalOverrideRuleParameters/surfaceRGB` references equivalent `ColorRGB`, preserving its contextual description and required RGB numbers. Do not invent numeric bounds. |
-| Reuse active graphical-override combination identity | 3 | Original `GetActiveGraphicalOverrideCombinationResult/combinationId` and `SetActiveGraphicalOverrideCombinationParameters/combinationId` reference equivalent `GraphicOverrideCombinationId`. Three local operations cover readback and the two conditional input variants; retain selection requiredness and union behavior. |
+| Reuse active graphical-override combination identity | 2 | Original `GetActiveGraphicalOverrideCombinationResult/combinationId` and `SetActiveGraphicalOverrideCombinationParameters/combinationId` reference equivalent `GraphicOverrideCombinationId`. Two local operations cover readback and the shared input property before Permanent variant naming; both named variants inherit the same reference. Retain selection requiredness and union behavior. |
 | Share criterion comparison enums | 14 | In `GraphicOverrideCriterion`, `wallComplexityNot`, `wallGeometryTypeNot`, `columnCoatingTypeNot`, `slabEdgeAngleNot`, `roofCutBodyTypeNot`, `roofEdgeAngleNot`, `roofGeometryTypeNot`, `penReplacementNot`, `structuralFunctionNot`, `positionNot` share their corresponding positive-operator enums (local names have `GraphicOverride` prefixes). `wallReferenceLinePosition`/`wallReferenceLinePositionNot` reference equivalent `WallReferenceLineLocation`; `slabReferencePlaneLocation`/`slabReferencePlaneLocationNot` reference equivalent `SlabReferencePlaneLocation`. Preserve all accepted values and optionality; do not conflate filtering/editing enums with different spellings. |
 | Share text-frame shape enum | 1 | `TextStyleDetails/textFrameShape` and `TextStyleSettableDetails/textFrameShape` reference equivalent `TextFrameShape`, preserving the existing Python enum name and all four values. |
 
@@ -260,10 +306,6 @@ are candidates for a separate upstream-patches run; none was submitted by this r
   include distinct dimension-standard formats instead of displacing `Level` or
   sharing preference formats with different fields, and `ElementUnmergePair`
   instead of displacing the existing trimming `ElementPair`.
-- Name conditional alternatives at `FindModelViewOptionParameters`,
-  `SetActiveRenovationFilterParameters`, `LibraryPartScriptData` and
-  `TextMeasurementData`. Retire only with equivalent named alternatives retaining
-  the release's `oneOf`/`anyOf` and required-field behavior.
 - Share equivalent read/write/reference contracts for viewpoint IDs, MEP row keys
   and values, opening updates, drawing primitives, user-data keys, and existing
   color/bounding-box/partial-display contracts. Keep differing requiredness,
@@ -329,8 +371,6 @@ below trace through local creation-item and earlier temporary extractions.
 | `replace_inline_schema_with_ref` | `SetOpeningFloorPlanParametersParameters/properties/openingsWithFloorPlanParameters/items/properties/floorPlanParameters/properties/openEdgeStyle` | `OpeningFloorPlanParametersUpdate`, `OpeningEdgeStyle` |
 | `replace_inline_schema_with_ref` | `PlaceOpeningsParameters/properties/openingsData/items/properties/extrusionParameters` | `OpeningExtrusionParametersUpdate` |
 | `replace_inline_schema_with_ref` | `PlaceOpeningsParameters/properties/openingsData/items/properties/floorPlanParameters` | `OpeningFloorPlanParametersUpdate` |
-| `name_required_variants` | `SetLibraryPartScriptsParameters/properties/libraryParts/items` | `LibraryPartScriptData` |
-| `name_required_variants` | `MeasureTextsParameters/properties/texts/items` | `TextMeasurementData` |
 | `replace_inline_schema_with_ref` | `SetOpeningDefaultParameters/properties/extrusionParameters` | `OpeningExtrusionParametersUpdate` |
 | `replace_inline_schema_with_ref` | `SetOpeningDefaultParameters/properties/floorPlanParameters` | `OpeningFloorPlanParametersUpdate` |
 

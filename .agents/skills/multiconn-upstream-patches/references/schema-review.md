@@ -4,6 +4,8 @@
 
 Sharing is semantic, not just shape matching. `Zoom` and drawing bounds can have identical coordinates but represent different concepts. A beam-hole modification payload without `holeId` differs from the identified read model; preserve its positive width/height constraints and conditional height meaning.
 
+A shared object with required-only union selectors is one source contract with conditional requiredness. MultiConn's `name_required_variants` creates stable local client types as Permanent policy. Preserve the shared source form instead of duplicating its complete property set for each required-field combination; a passing structural comparison alone does not justify that duplication. Naming genuinely distinct or reused branch contracts remains a separate design decision.
+
 Use singular scalar enum names and domain-specific names for narrow concepts: `MEPDomain`, `RoofLevel`, `RoofPivotLine`. Search existing definitions. Report client compatibility alias needs for release adoption; do not edit generated models during upstream work.
 
 Inspect SDK contracts precisely. A direct `Domain` return differs from `Result<Domain>`, which can carry an error. An `Unknown` switch default is not proof of a fourth SDK enum value or a reachable normal result. An explicit error-to-string fallback is part of Tapir's output handling. An Equipment element can lack a domain while its individual ports have domains; do not tighten an empty-string element response based on a port getter.
