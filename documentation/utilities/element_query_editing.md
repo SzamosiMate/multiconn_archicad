@@ -247,8 +247,7 @@ A prepared context can also be supplied completed synthetic data. Missing
 prepared keys are execution-input errors, not unavailable property values.
 Keep reads in bound utilities/context sources and evaluation in predicates.
 
-Before extending the public predicate model or candidate scope, review the
-[development decisions](../development/element_queries_plan.md). Current
-offline examples cover [field descriptors](../../examples/element_query_fields.py),
+The [query reference](element_query_reference.md) defines current supported behavior.
+Offline examples cover [field descriptors](../../examples/element_query_fields.py),
 [row compilation](../../examples/element_query_rows.py), and
 [batched evaluation](../../examples/element_query_predicates.py).

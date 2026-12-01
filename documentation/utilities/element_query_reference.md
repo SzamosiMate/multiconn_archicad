@@ -3,7 +3,6 @@
 This page describes the current engine contract. Start with the
 [practical guide](element_queries.md) for complete script examples, or
 [query editing](element_query_editing.md) for discovery and editor integration.
-Future work lives in the [development plan](../development/element_queries_plan.md).
 
 ## Public API and compatibility
 
@@ -48,9 +47,10 @@ Python and arrays in JSON. Groups may nest. There is no general negation node;
 negative comparisons are operators on individual test families.
 
 ```python
+from multiconn_archicad.models.tapir.types import ElementType
 from multiconn_archicad.utilities.queries import ElementTypePredicate, ElementTypeTest, Query
 
-query = Query(where=ElementTypePredicate(test=ElementTypeTest(types=("Wall", "Door"))))
+query = Query(where=ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL, ElementType.DOOR))))
 assert query.schema_version == "1.0"
 ```
 
@@ -136,7 +136,7 @@ Definitions with missing choices or duplicate labels remain unsupported because
 the read path cannot identify those choices reliably. A multi-enum definition
 with an empty label is also unsupported: an empty read represents no selection.
 
-`MultiEnumTest(operator="is", value=("Red", "Blue"))` compares the entire selected
+`MultiEnumTest(operator=CollectionOperator.IS, value=("Red", "Blue"))` compares the entire selected
 set, ignoring order. Repeated operand choices are rejected. An empty tuple matches
 an empty selection. `contains` requires every requested label to be present;
 `does not contain` requires none of the requested labels to be present. Partial
@@ -307,8 +307,7 @@ overrides. `None` selects the respective default. A supplied sequence replaces
 that default; it is not merged with it. Empty sequences are forwarded to Tapir,
 so they should not be used as a synonym for a documented default. The supported
 first-release query workflow is floor-plan search. Cross-database predicates,
-provenance, and mixed-branch scope semantics remain deferred; see the
-[database plan](../development/element_queries_plan.md#database-predicates-and-candidate-scope).
+provenance, and mixed-branch scope semantics remain deferred.
 
 The engine derives a safe element-type upper bound from the expression. AND
 intersects bounds; OR unions them, with an unrestricted alternative making the

@@ -7,9 +7,8 @@ field-driven editors and unfinished drafts.
 
 ## Requirements and current limits
 
-- Install the query-capable version of `multiconn_archicad` in your environment
-  and Tapir **2.0.0 or newer** in the target Archicad instance. Query discovery and
-  execution check this requirement.
+- Install MultiConn Archicad in your Python project and Tapir **2.0.0 or newer**
+  in the target Archicad instance. Query discovery and execution check this requirement.
 - The default search covers the **main/floor-plan database**, regardless of the
   active window. It covers all stories and adds no visibility/editability filter.
   This is the supported first-release search scope.
@@ -31,30 +30,26 @@ This complete example finds walls and doors in the default scope. It needs an
 open Archicad project with the required Tapir version; it needs no property GUIDs.
 
 ```python
-from multiconn_archicad import MultiConn
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.tapir.types import ElementType
 from multiconn_archicad.utilities.queries import (
     ElementTypePredicate,
     ElementTypeTest,
     Query,
 )
 
-connection = MultiConn()
-header = connection.primary
-if header is None:
-    raise RuntimeError("Open an Archicad project with Tapir first.")
-api = header.unified
+api = UnifiedApi()
 
-query = Query(
-    where=ElementTypePredicate(test=ElementTypeTest(types=("Wall", "Door")))
-)
+query = Query(where=ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL, ElementType.DOOR))))
 matches = api.utilities.element.find_elements(query)
 print(f"Matches: {len(matches)}")
 for element in matches:
     print(element.elementId.guid)
 ```
 
-The following live examples continue with `api` from this setup. A query's type
-tuple means membership in any listed type. `find_elements()` returns unique
+Follow the [quick-start setup](../getting-started/quickstart.md) and run this as a
+Python script. The following live examples continue with `api` from this setup.
+A query's type tuple means membership in any listed type. `find_elements()` returns unique
 matching IDs and omits ordinary per-element evaluation errors. Use
 [diagnostic search](#inspect-failures) when an empty result needs explanation.
 
@@ -63,16 +58,17 @@ matching IDs and omits ordinary per-element evaluation errors. Use
 Use `AllOf` for AND and `AnyOf` for OR. Groups can be nested:
 
 ```python
+from multiconn_archicad.models.tapir.types import ElementType
 from multiconn_archicad.utilities.queries import AllOf, AnyOf
 
 query = Query(
     where=AllOf(
         items=(
-            ElementTypePredicate(test=ElementTypeTest(types=("Wall", "Door", "Slab"))),
+            ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL, ElementType.DOOR, ElementType.SLAB))),
             AnyOf(
                 items=(
-                    ElementTypePredicate(test=ElementTypeTest(types=("Wall",))),
-                    ElementTypePredicate(test=ElementTypeTest(types=("Door",))),
+                    ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL,))),
+                    ElementTypePredicate(test=ElementTypeTest(types=(ElementType.DOOR,))),
                 )
             ),
         )
@@ -89,12 +85,12 @@ Enumeration and GUID fields use `EnumTest`, `MultiEnumTest`, and `GuidTest` insi
 the same `PropertyPredicate`. For example, after discovering the appropriate field:
 
 ```python
-from multiconn_archicad.utilities.queries import MultiEnumTest
+from multiconn_archicad.utilities.queries import CollectionOperator, MultiEnumTest
 
 # Compare the complete multi-choice selection, ignoring order:
-selection = MultiEnumTest(operator="is", value=("Red", "Blue"))
+selection = MultiEnumTest(operator=CollectionOperator.IS, value=("Red", "Blue"))
 # Require every selected choice, using whole-label membership:
-membership = MultiEnumTest(operator="contains", value=("Red", "Blue"))  # Requires both choices.
+membership = MultiEnumTest(operator=CollectionOperator.CONTAINS, value=("Red", "Blue"))  # Requires both choices.
 ```
 
 Use the exact labels offered by the field's metadata. This initial implementation
@@ -104,11 +100,13 @@ List fields use `StringListTest`, `IntegerListTest`, or `RealListTest`, selected
 from property metadata. They use the same collection operators:
 
 ```python
-from multiconn_archicad.utilities.queries import IntegerListTest, RealListTest, StringListTest
+from multiconn_archicad.utilities.queries import CollectionOperator, IntegerListTest, RealListTest, StringListTest
 
-ordered_values = IntegerListTest(operator="is", value=(1, 2, 1))
-has_material = StringListTest(operator="contains", value=("GENERIC - STRUCTURAL", "CONCRETE"))  # Requires both.
-has_pitch = RealListTest(operator="contains", value=(30,))  # Degrees for angle properties.
+ordered_values = IntegerListTest(operator=CollectionOperator.IS, value=(1, 2, 1))
+has_material = StringListTest(
+    operator=CollectionOperator.CONTAINS, value=("GENERIC - STRUCTURAL", "CONCRETE")
+)  # Requires both.
+has_pitch = RealListTest(operator=CollectionOperator.CONTAINS, value=(30,))  # Degrees for angle properties.
 ```
 
 List equality preserves order and duplicates. String items use casefold matching;
@@ -121,14 +119,21 @@ Discover the Layer fields to obtain project-specific dropdown choices:
 
 ```python
 from multiconn_archicad.utilities.queries import (
-    LayerPredicate, LayerInfo, LayerNamePredicate,
-    LayerCombinationNamePredicate, TextTest,
+    GuidOperator,
+    LayerCombinationNamePredicate,
+    LayerInfo,
+    LayerNamePredicate,
+    LayerPredicate,
+    TextOperator,
+    TextTest,
 )
 from multiconn_archicad.utilities.queries.editing import QueryRow
 
-fields = api.utilities.element.discover_query_fields([
-    QueryRow(predicate={"kind": "layer"}),
-])
+fields = api.utilities.element.discover_query_fields(
+    [
+        QueryRow(predicate={"kind": "layer"}),
+    ]
+)
 layer_field = fields.resolve({"kind": "layer"})
 assert isinstance(layer_field, LayerInfo)
 for attribute in layer_field.attributes:
@@ -136,23 +141,29 @@ for attribute in layer_field.attributes:
 
 # Select the intended attribute from the choices above:
 chosen_layer = next(item for item in layer_field.attributes if item.name == "A-Walls")
-query = Query(where=LayerPredicate(
-    test=layer_field.create_test(operator="is", value=chosen_layer.guid),
-))
+query = Query(
+    where=LayerPredicate(
+        test=layer_field.create_test(operator=GuidOperator.IS, value=chosen_layer.guid),
+    )
+)
 matches = api.utilities.element.find_elements(query)
 
 # Match current layer names with ordinary text operators:
-query = Query(where=LayerNamePredicate(
-    test=TextTest(operator="starts with", value="A-"),
-))
+query = Query(
+    where=LayerNamePredicate(
+        test=TextTest(operator=TextOperator.STARTS_WITH, value="A-"),
+    )
+)
 
 # Visible in at least one saved combination whose name contains Documentation:
-query = Query(where=LayerCombinationNamePredicate(
-    test=TextTest(operator="contains", value="Documentation"),
-))
+query = Query(
+    where=LayerCombinationNamePredicate(
+        test=TextTest(operator=TextOperator.CONTAINS, value="Documentation"),
+    )
+)
 ```
 
-`LayerCombinationPredicate(test=LayerCombinationTest(operator="is", value=guid))`
+`LayerCombinationPredicate(test=LayerCombinationTest(operator=GuidOperator.IS, value=guid))`
 selects one combination by GUID, using the same discovery pattern with
 `kind="layer_combination"`. Both dropdown tests offer `is` and `is not`.
 The name variants use all `TextTest` operators. Combination tests inspect saved
@@ -182,12 +193,10 @@ same name. This example requires exactly one supported text match; if there are
 several, select the intended field by a discovered GUID instead:
 
 ```python
-from multiconn_archicad.utilities.queries import PropertyPredicate, TextTest
+from multiconn_archicad.models.tapir.types import ElementType
+from multiconn_archicad.utilities.queries import PropertyPredicate, TextOperator, TextTest
 
-choices = [
-    field for field in properties.search("description", supported_only=True)
-    if field.test_model is TextTest
-]
+choices = [field for field in properties.search("description", supported_only=True) if field.test_model is TextTest]
 if len(choices) != 1:
     raise ValueError("Choose the intended text property by its discovered GUID.")
 description = choices[0]
@@ -195,10 +204,10 @@ description = choices[0]
 query = Query(
     where=AllOf(
         items=(
-            ElementTypePredicate(test=ElementTypeTest(types=("Wall",))),
+            ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL,))),
             PropertyPredicate(
                 field_id=description.property_id,
-                test=description.create_test(operator="starts with", value="External"),
+                test=description.create_test(operator=TextOperator.STARTS_WITH, value="External"),
             ),
         )
     )
@@ -216,9 +225,7 @@ The presets are immutable type tuples usable directly in `ElementTypeTest`:
 ```python
 from multiconn_archicad.utilities.queries import TYPES_3D_WITH_COMPONENTS
 
-query = Query(
-    where=ElementTypePredicate(test=ElementTypeTest(types=TYPES_3D_WITH_COMPONENTS))
-)
+query = Query(where=ElementTypePredicate(test=ElementTypeTest(types=TYPES_3D_WITH_COMPONENTS)))
 matches = api.utilities.element.find_elements(query)
 ```
 
@@ -241,8 +248,10 @@ remain eligible under the default filters.
 ## Filter IDs you already have
 
 ```python
+from multiconn_archicad.models.tapir.types import ElementType
+
 selected = api.tapir.element.get_selected_elements()
-query = Query(where=ElementTypePredicate(test=ElementTypeTest(types=("Wall",))))
+query = Query(where=ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL,))))
 result = api.utilities.element.filter_elements_by_query_result(selected, query)
 matching_selected = result.successes
 ```
@@ -273,9 +282,7 @@ See [results and failures](element_query_reference.md#results-and-failures).
 
 ```python
 saved_query = query.model_dump_json(indent=2)
-restored = Query.model_validate_json(
-    saved_query, context={"require_schema_version": True}
-)
+restored = Query.model_validate_json(saved_query, context={"require_schema_version": True})
 assert restored == query
 ```
 
@@ -301,6 +308,3 @@ Archicad instance. Run them from the repository environment, for example
 | [Editable rows](../../examples/element_query_rows.py) | Draft repair, persistence, and compilation |
 | [Property evaluation](../../examples/element_query_evaluation.py) | Comparisons and property conditions |
 | [Predicate evaluation](../../examples/element_query_predicates.py) | Nested groups and batched context data |
-
-For implementation decisions and later additions, see the
-[development plan](../development/element_queries_plan.md).

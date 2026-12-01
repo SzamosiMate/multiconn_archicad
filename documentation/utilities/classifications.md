@@ -4,20 +4,29 @@
 trees and reads element assignments. Metadata uses the official commands; value
 reads use Tapir, which supports hierarchical subelements.
 
-Classification support uses the same query modules and abstractions as properties:
-
-- `models.py`: `ClassificationTest` shares immutable configuration and operator
-  discovery through `TestModel`, also used by property test families.
-- `fields.py`: `ClassificationInfo` and its immutable item records. `FieldInfo`
-  implements test construction, operator discovery and default schema generation;
-  concrete descriptors supply metadata validation and operand choices.
-- `discovery.py`: `ClassificationCatalogue` and `PropertyCatalogue` extend
-  `FieldCatalogue`, sharing ordered storage, duplicate checking, lookup, search,
-  support filtering and descriptions. Each source normalizes its own identifiers.
-
 For a first script, see the [element query guide](element_queries.md). The
 [query reference](element_query_reference.md) defines shared execution contracts;
 [editor integration](element_query_editing.md) covers field/input descriptions.
+
+## List systems and items
+
+This read-only script uses a standalone client. Follow the
+[quick-start setup](../getting-started/quickstart.md):
+
+```python
+from multiconn_archicad import UnifiedApi
+
+api = UnifiedApi()
+catalogue = api.utilities.classification.discover_query_fields()
+for system in catalogue:
+    print(system.system_id, system.name)
+    for item in system.items:
+        print(" ", item.item_id, item.code, item.name)
+```
+
+The snippets below continue with `api` and `catalogue`. Choose `system_id` and
+`item_id` from the values printed by this script before using examples that
+refer to them.
 
 ## Metadata and field discovery
 
@@ -27,8 +36,8 @@ catalogue = api.utilities.classification.discover_query_fields()
 catalogue = api.utilities.classification.discover_query_fields([system_id])
 field = catalogue[system_id]
 
-print(field.group)           # Classifications
-print(field.name)            # Name of the selected classification system
+print(field.group)  # Classifications
+print(field.name)  # Name of the selected classification system
 print(field.qualified_name)  # Classifications / system name
 print(field.operators())
 
@@ -62,7 +71,9 @@ assert catalogue.search("", supported_only=True) == catalogue.supported
 Field descriptors also support test construction and reference validation:
 
 ```python
-test = field.create_test(operator="is in branch of", value=item_id)
+from multiconn_archicad.utilities.queries import ClassificationOperator
+
+test = field.create_test(operator=ClassificationOperator.IS_IN_BRANCH_OF, value=item_id)
 field.validate(test)
 schema = field.test_schema()
 ```
@@ -98,13 +109,18 @@ support presence tests, but have no valid item operands.
 
 ```python
 from multiconn_archicad.utilities.queries import (
-    ClassificationPredicate, ClassificationTest, Query,
+    ClassificationOperator,
+    ClassificationPredicate,
+    ClassificationTest,
+    Query,
 )
 
-query = Query(where=ClassificationPredicate(
-    field_id=system_id,
-    test=ClassificationTest(operator="is in branch of", value=item_id),
-))
+query = Query(
+    where=ClassificationPredicate(
+        field_id=system_id,
+        test=ClassificationTest(operator=ClassificationOperator.IS_IN_BRANCH_OF, value=item_id),
+    )
+)
 matches = api.utilities.element.find_elements(query)
 diagnostics = api.utilities.element.find_elements_result(query)
 ```
@@ -189,7 +205,8 @@ the diagnostic method and raises `BatchOperationError` for row/cell errors:
 
 ```python
 values = api.utilities.classification.get_classifications_per_element(
-    elements, [system_a, system_b],
+    elements,
+    [system_a, system_b],
 )
 # Example: [[wall_item_id, None], [None, another_item_id]]
 ```
@@ -210,3 +227,19 @@ schema incorrectly references a `classificationId` wrapper. A local schema patch
 corrects that reference, and the Pydantic/TypedDict models are regenerated from
 it. The utility uses the normal typed client; it does not parse raw HTTP responses
 or accept a second response shape.
+
+## Implementation notes for contributors
+
+Classification support uses the same query modules and abstractions as properties:
+
+- `models.py`: `ClassificationTest` shares immutable configuration and operator
+  discovery through `TestModel`, also used by property test families.
+- `fields.py`: `ClassificationInfo` and its immutable item records. `FieldInfo`
+  implements test construction, operator discovery and default schema generation;
+  concrete descriptors supply metadata validation and operand choices.
+- `discovery.py`: `ClassificationCatalogue` and `PropertyCatalogue` extend
+  `FieldCatalogue`, sharing ordered storage, duplicate checking, lookup, search,
+  support filtering and descriptions. Each source normalizes its own identifiers.
+
+See the [utility namespace source](../../src/multiconn_archicad/utilities/namespaces/)
+for the maintained implementation patterns.
