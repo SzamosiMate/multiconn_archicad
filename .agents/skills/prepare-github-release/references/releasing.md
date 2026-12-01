@@ -5,6 +5,7 @@ The local helper requires Python 3.12+, `uv`, Git and an authenticated GitHub CL
 
 ```powershell
 git fetch origin --tags
+# Invoke the documentation skill; update and validate affected guides.
 python scripts/release.py bump VERSION
 # Review/commit the version files with the source changes; review/merge and push.
 python scripts/release.py check
@@ -30,6 +31,18 @@ check Actions for completion.
 The full test suite runs in normal CI rather than again during publishing. If CI
 is missing, still running or unsuccessful, publishing stops before building or
 uploading. Once CI passes, rerun the release workflow for the same tag.
+
+## Documentation review
+
+Invoke [the documentation skill](../../multiconn-documentation/SKILL.md) after
+requested generation/source reviews and before assembling the release commit.
+It reviews the code delta since its last completed checkpoint and updates the
+maintained guides. Include those edits in the reviewed release changes.
+
+After the final source/version/documentation commit, inspect any new delta
+through that skill before advancing its checkpoint and running `check`/`draft`.
+The ignored documentation checkpoint is separate from release state. A failed
+or partial review never advances it, and missing history requires a full review.
 
 ## One-time publisher setup
 

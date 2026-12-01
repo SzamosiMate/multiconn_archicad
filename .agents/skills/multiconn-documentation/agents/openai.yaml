@@ -1,0 +1,4 @@
+interface:
+  display_name: "MultiConn documentation"
+  short_description: "Maintain guides and review changes before releases"
+  default_prompt: "Use $multiconn-documentation to review changes since the last documentation checkpoint and update the guides."
