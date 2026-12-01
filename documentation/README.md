@@ -55,6 +55,7 @@ and utilities can have different requirements; check the relevant guide.
 - [Utility design conventions](contributing/utilities-design.md)
 - [Documentation maintenance skill](../.agents/skills/multiconn-documentation/SKILL.md)
 - [Code generation](contributing/code-generation.md)
+- [Preview and build the documentation site](contributing/documentation-site.md)
 
 These guides and references describe supported behavior. Historical plans and
 research are kept separately from the maintained documentation.

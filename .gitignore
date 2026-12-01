@@ -13,3 +13,6 @@ wheels/
 
 # Local documentation-review checkpoint
 /.documentation-cache/
+
+# Generated MkDocs site
+/site/
