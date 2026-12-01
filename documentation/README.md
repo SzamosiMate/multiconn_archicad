@@ -52,6 +52,7 @@ and utilities can have different requirements; check the relevant guide.
 ## Contributing
 
 - [Development setup and checks](contributing/development.md)
+- [Utility design conventions](contributing/utilities-design.md)
 - [Documentation maintenance skill](../.agents/skills/multiconn-documentation/SKILL.md)
 - [Code generation](contributing/code-generation.md)
 
