@@ -33,3 +33,26 @@ the public documentation site.
 This keeps the source Markdown useful in a checkout and pins a release site's
 source links to that release's code. Missing links remain visible to the build's
 validation rather than being silently replaced.
+
+## Publish with a GitHub release
+
+The [documentation workflow](../../.github/workflows/docs.yml) runs when a GitHub
+release is published. It checks out that release's tag, installs the locked
+documentation dependencies, builds with `--strict`, and deploys to GitHub Pages.
+Pull requests and branch pushes do not publish the site.
+
+Before the first release using this workflow:
+
+1. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+2. If the `github-pages` environment restricts deployment branches or tags,
+   allow your release tags in **Settings → Environments → github-pages**.
+3. Include the site configuration, lockfile, and workflow in the release tag.
+
+The site will be available at
+[szamosimate.github.io/multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/).
+Each published release, including a prerelease, replaces the current site;
+there is no separate site for each version.
+
+If publishing fails, open the **Publish documentation** run in GitHub Actions,
+fix the cause, and rerun the failed jobs. A rerun still builds the original
+release tag. Changes to the documentation need a new release to reach the site.
