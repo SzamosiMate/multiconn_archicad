@@ -10,3 +10,6 @@ wheels/
 .venv
 /.env
 /.coverage
+
+# Local documentation-review checkpoint
+/.documentation-cache/

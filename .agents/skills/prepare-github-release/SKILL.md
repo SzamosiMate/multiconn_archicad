@@ -15,10 +15,17 @@ repository root; `scripts/release.py` handles deterministic preparation.
 - Finish any requested generation and source reviews before release preparation,
   following the repository's existing workflows. Do not invoke an explicit-only
   generation skill unless it was requested.
+- Invoke [the documentation skill](../multiconn-documentation/SKILL.md) before
+  assembling the release commit. Review changes since its cached commit, update
+  affected guides, and validate examples/links. Include necessary documentation
+  changes with the release. A missing checkpoint requires a full documentation
+  review; a partial review must not advance it.
 - Run `python scripts/release.py bump VERSION` and inspect the version/lock diff.
   Include it in the reviewed source changes. Preserve unrelated work and follow
   the session's commit/push authorization. A draft requires committed, pushed HEAD.
-  If a branch is needed, use `release/VERSION`.
+  If a branch is needed, use `release/VERSION`. After the final commit, use the
+  documentation skill to inspect any new delta and advance its checkpoint only
+  after validation; do this before the release check/draft.
 - Inspect the actual previous-tag-to-release-commit diff, PRs and relevant reports;
   fetch origin's tags when needed. Write the descriptive notes to an OS temporary
   Markdown file. Omit attribution from this helper input: the helper appends
@@ -35,3 +42,6 @@ repository root; `scripts/release.py` handles deterministic preparation.
 
 Use the draft as the durable review surface. Do not create a release-state cache
 or extra per-step reports; retain existing generation reports when applicable.
+
+The documentation skill owns a separate ignored commit checkpoint. It is not
+a release-state cache and must not imply that a release was prepared or published.
