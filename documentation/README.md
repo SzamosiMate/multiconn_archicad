@@ -1,35 +1,59 @@
-# Documentation
+# MultiConn Archicad documentation
 
-Start with the [repository README](../README.md) for installation, connection
-management, and the `unified`, `core`, and `standard` API namespaces. These pages
-describe the code in this checkout; check that your installed package contains
-the features you intend to use.
+Start with a client for one project. Add connection management when your tool
+needs project discovery, selection, or work across several instances.
+Install the Tapir Add-On as part of your setup.
 
-## Using the library
+## Getting started
 
-| I want to… | Read |
-| --- | --- |
-| Find elements or filter an existing population | [Element queries](utilities/element_queries.md) |
-| Look up query operators, validation, scope, or error behavior | [Query reference](utilities/element_query_reference.md) |
-| Discover classification systems or read assignments | [Classification utilities](utilities/classifications.md) |
-| Combine property reads/writes, matching, and result reporting | [Utility usage patterns](utilities/usage_patterns.md) |
+- [Count walls in an open project](getting-started/quickstart.md)
+- [Run and share scripts with the Tapir palette](getting-started/tapir-palette.md)
+- [Choose how to start](getting-started/choosing-an-entry-point.md)
 
-The query guide starts with a complete search and links to executable offline
-examples. Element-query discovery and execution require Tapir **2.0.0 or newer**;
-other utilities can have different requirements.
+## Using the API
 
-## Integrating and maintaining the library
+- [Clients and command groups](using-the-api/clients-and-namespaces.md)
+- [Core client and TypedDicts](using-the-api/core-and-typeddicts.md)
+- [Commands and Python data models](using-the-api/commands-and-models.md)
+- [Model configuration](using-the-api/model-configuration.md)
+- [Error handling](using-the-api/errors.md)
+- [Element queries](utilities/element_queries.md)
+- [Classification utilities](utilities/classifications.md)
+- [Batch results and partial failures](utilities/batch_results.md)
+- [Batch pipeline cookbook](utilities/usage_patterns.md)
 
-| I want to… | Read |
-| --- | --- |
-| Build a query editor or integrate field descriptors and editable rows | [Query editing and field integration](utilities/element_query_editing.md) |
-| Understand utility design conventions, result containers, and contribution boundaries | [Utility architecture](utilities/architecture.md) |
-| Continue engine work or review deferred decisions and live findings | [Query development plan](development/element_queries_plan.md) |
+## Building applications
 
-User guides and references describe current behavior. The development plan
-records future work and investigation; an entry there is not a supported feature.
+- [Architecture and multi-file example](building-applications/architecture.md)
+- [GUI application patterns](building-applications/gui-applications.md)
+- [Headless automation](building-applications/headless-automation.md)
+- [MultiPalette example application](../examples/multi-palette/README.md)
 
-## Other material
+## Connection management
 
-The [Windows dialog-handler workbook](dialog_handlers/win_int_handler_factory.xlsx)
-supports the dialog-handling feature described in the repository README.
+- [Discovery and project selection](connection-management/discovery-and-selection.md)
+- [Metadata and readiness](connection-management/metadata-and-readiness.md)
+- [Lifecycle and events](connection-management/lifecycle-and-events.md)
+- [Opening and switching projects](connection-management/opening-and-switching-projects.md)
+- [Saved project identity](connection-management/saved-projects.md)
+- [Windows dialog handling](connection-management/windows-dialog-handling.md)
+- [Memory monitoring](connection-management/memory-monitoring.md)
+
+## Reference
+
+- [Reference overview](reference/README.md)
+- [Element query contracts](utilities/element_query_reference.md)
+- [Query editor integration](utilities/element_query_editing.md)
+- [Compatibility](reference/compatibility.md)
+
+Query discovery and execution require Tapir 2.0.0 or newer. Individual commands
+and utilities can have different requirements; check the relevant guide.
+
+## Contributing
+
+- [Development setup and checks](contributing/development.md)
+- [Documentation maintenance skill](../.agents/skills/multiconn-documentation/SKILL.md)
+- [Code generation](contributing/code-generation.md)
+
+These guides and references describe supported behavior. Historical plans and
+research are kept separately from the maintained documentation.
