@@ -1,0 +1,33 @@
+name: Retry CI runner allocation
+
+on:
+  workflow_run:
+    workflows: [Continuous Integration]
+    types: [completed]
+  schedule:
+    # Reconcile recent failures if an API-triggered rerun event is missed.
+    - cron: '2,17,32,47 * * * *'
+
+permissions:
+  contents: read
+  actions: write
+  checks: read
+  pull-requests: read
+
+concurrency:
+  group: ci-runner-retries
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    steps:
+      # Never load PR code or artifacts into this privileged workflow.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Retry confirmed macOS runner allocation failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.ci_retry
