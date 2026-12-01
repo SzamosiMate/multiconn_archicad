@@ -13,6 +13,7 @@ from code_generation.shared.schema_patching import (
     apply_breaking_permanent_patches,
     apply_breaking_source_review_patches,
     apply_temporary_patches,
+    apply_ref_validation_gated_patches,
 )
 
 
@@ -185,6 +186,7 @@ def main():
     apply_breaking_permanent_patches(master_defs)
     apply_breaking_source_review_patches(master_defs)
     apply_temporary_patches(master_defs)
+    apply_ref_validation_gated_patches(master_defs)
     apply_permanent_variant_patches(master_defs)
     master_defs = dict(sorted(master_defs.items()))
 

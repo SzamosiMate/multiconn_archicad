@@ -70,9 +70,28 @@ With `--check-reproducibility`, the complete Tapir stage sequence runs a second 
 | Breaking permanent | Confirmed intentional client contract differences |
 | Breaking source review | Shape-changing differences whose justification remains unresolved |
 | Temporary | Other schema-specific named extractions, shared schemas/enums and corrections, with release-retirement conditions |
-| Permanent conditional naming | Required-only variant names; runs after Temporary producers |
+| Reference-validation gated | Client refinements of originally inline input `oneOf`/`anyOf` alternatives; withheld upstream until Tapir PR #2520 merges |
+| Permanent conditional naming | Required-only variant names; runs after Temporary and reference-validation-gated producers |
 
-The reviewed policy defaults to Temporary, with established creation/modification naming and required-only conditional branch naming as Permanent client policies. Genuinely distinct union-branch extractions remain Temporary, as do generator-name fixes and shared-schema/enum producers and consumers. Generic cleaner, audit and helper repairs remain generator implementation changes. Valid inline schemas are not inherently defective. When upstream adopts an equivalent definition with a different name, review the contract, retire the Temporary patch and retain necessary public-name compatibility aliases. Correct only the necessary part of a name.
+`apply_ref_validation_gated_patches` remains active in local generation: MultiConn's
+`#/$defs/…` references resolve within its consolidated schema. Its upstream gate
+targets the pattern reverted by [Tapir #3211](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3211):
+replacing alternatives of a union written inline in a command input schema with
+bare references. Trace through local enclosing-record extractions to the original
+input location, and keep dependent operations with their gated producer. Ordinary
+definition extractions and unions inside existing shared definitions remain
+eligible; this is not a gate on every input-reachable reference.
+
+The two active operations name `MarkerParameterUpdateByName` and
+`MarkerParameterUpdateByIndex`, originally at
+`SetMarkerParametersOfElementsParameters/elementsWithMarkerParameters/items/markerParameters/items/oneOf`.
+Only reconsider their upstream publication after
+[#2520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2520) has merged,
+with the corrected native reference handling and relevant union regression cases
+verified. A source merge does not retire the client patches: release adoption must
+still confirm equivalent definitions and all consumer references.
+
+The reviewed policy defaults to Temporary, with established creation/modification naming and required-only conditional branch naming as Permanent client policies. Genuinely distinct union-branch extractions remain ordinary Temporary unless the inline-input-union gate applies, as do generator-name fixes and shared-schema/enum producers and consumers. Generic cleaner, audit and helper repairs remain generator implementation changes. Valid inline schemas are not inherently defective. When upstream adopts an equivalent definition with a different name, review the contract, retire the Temporary patch and retain necessary public-name compatibility aliases. Correct only the necessary part of a name.
 
 Keep creation, modification and response types separate when fields, requiredness or constraints differ. Reuse definitions only when concept and contract match. Put model-specific repairs in schema patches and general generator repairs in cleaners. Document dependencies when a reference points to a definition extracted in a later stage.
 

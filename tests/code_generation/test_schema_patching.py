@@ -1,4 +1,6 @@
 from copy import deepcopy
+import json
+from pathlib import Path
 
 import pytest
 
@@ -201,3 +203,42 @@ def test_union_extraction_rejects_existing_definition():
         schema_patching.extract_union_variant(definitions, "Command", [], 0, "NamedVariant")
 
     assert definitions == original
+
+
+def test_eligible_temporary_stage_keeps_inline_input_union_alternatives():
+    schema_dir = Path(__file__).resolve().parents[2] / "code_generation/tapir/schema"
+    definitions = json.loads((schema_dir / "tapir_unpatched_schema.json").read_text(encoding="utf-8"))["$defs"]
+    schema_patching.apply_permanent_patches(definitions)
+    schema_patching.apply_breaking_source_review_patches(definitions)
+    schema_patching.apply_temporary_patches(definitions)
+
+    alternatives = definitions["MarkerParameterUpdate"]["oneOf"]
+    assert all("$ref" not in branch for branch in alternatives)
+    assert alternatives[0]["required"] == ["name", "value"]
+    assert alternatives[1]["required"] == ["index", "value"]
+    assert "MarkerParameterUpdateByName" not in definitions
+    assert "MarkerParameterUpdateByIndex" not in definitions
+    # Ordinary input extractions remain eligible; this is not an input-reachability gate.
+    assert definitions["SetOpeningDetailsParameters"]["properties"]["openingsWithDetails"]["items"] == {
+        "$ref": "#/$defs/OpeningModificationData"
+    }
+    assert definitions["GetMarkerParametersOfElementsResult"]["properties"]["markerParametersOfElements"]["items"][
+        "oneOf"
+    ][0] == {"$ref": "#/$defs/MarkerParametersOfElement"}
+
+
+def test_ref_validation_gate_reclassification_preserves_published_client_schema():
+    schema_dir = Path(__file__).resolve().parents[2] / "code_generation/tapir/schema"
+    definitions = json.loads((schema_dir / "tapir_unpatched_schema.json").read_text(encoding="utf-8"))["$defs"]
+    for apply in (
+        schema_patching.apply_permanent_patches,
+        schema_patching.apply_breaking_permanent_patches,
+        schema_patching.apply_breaking_source_review_patches,
+        schema_patching.apply_temporary_patches,
+        schema_patching.apply_ref_validation_gated_patches,
+        schema_patching.apply_permanent_variant_patches,
+    ):
+        apply(definitions)
+
+    expected = json.loads((schema_dir / "tapir_master_schema.json").read_text(encoding="utf-8"))["$defs"]
+    assert json.dumps(dict(sorted(definitions.items())), ensure_ascii=False) == json.dumps(expected, ensure_ascii=False)

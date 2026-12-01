@@ -420,12 +420,9 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     """Named extractions and shared contracts pending released upstream adoption."""
     print("Applying temporary schema patches (pending upstream named definitions and sharing)...")
 
-
     extract_union_variant(master_defs, "GetMarkerParametersOfElementsResult", ["markerParametersOfElements", "items"], 0, "MarkerParametersOfElement")  # fmt: skip
     extract_inline_schema(master_defs, "SetMarkerParametersOfElementsParameters", ["elementsWithMarkerParameters", "items"], "ElementWithMarkerParameters")  # fmt: skip
     extract_inline_schema(master_defs, "ElementWithMarkerParameters", ["markerParameters", "items"], "MarkerParameterUpdate")  # fmt: skip
-    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 0, "MarkerParameterUpdateByName")
-    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 1, "MarkerParameterUpdateByIndex")
 
     # Name response and rename items pending matching upstream extractions.
     for parent, field, name in (
@@ -445,10 +442,8 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_enum(master_defs, "SaveCurrentWindowAsImageParameters", ["format"], "ImageFormat")
     extract_inline_enum(master_defs, "SaveCurrentWindowAsImageParameters", ["colorDepth"], "ImageColorDepth")
 
-
     # Extract shared definitions before replacing their read/write consumers below.
     extract_inline_enum(master_defs, "TextStyleDetails", ["textFrameShape"], "TextFrameShape")
-
 
     # Preserve shared read/default grid parameter shape without requiring response-only fields on writes.
     replace_inline_schema_with_ref(master_defs, "GetGridElementDefaultsResult", ["parameters", "items"], "GridParameterDetails")  # fmt: skip
@@ -462,7 +457,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
         replace_inline_schema_with_ref(master_defs, parent, ["combinationId"], "GraphicOverrideCombinationId")
 
     replace_inline_schema_with_ref(master_defs, "TextStyleSettableDetails", ["textFrameShape"], "TextFrameShape", preserve_description=True)  # fmt: skip
-
 
     # Preserve existing shared names while naming newly conditional/result branches explicitly.
     for parent, field, name in (
@@ -498,7 +492,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, "GetOpeningDefaultResult", ["extrusionParameters"], "OpeningExtrusionParameters")  # fmt: skip
     extract_inline_enum(master_defs, "OpeningExtrusionParameters", ["anchor"], "OpeningAnchor")
     replace_inline_schema_with_ref(master_defs, "OpeningExtrusionParametersUpdate", ["anchor"], "OpeningAnchor")
-
 
     # Replace new path-derived names without conflating distinct read/write contracts.
     extract_union_variant(master_defs, 'GetGraphicalOverrideStyleOfElementsResult', ['styles', 'items'], 0, 'GraphicalOverrideStyle')  # fmt: skip
@@ -546,7 +539,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
 
     # Scalar/enum names retain their domain instead of exposing generic helper names.
     extract_inline_enum(master_defs, "OpeningSymbolParameter", ["type"], "OpeningSymbolParameterType")
-
 
     replace_inline_schema_with_ref(master_defs, "GetModelViewOptionDetailsParameters", ["modelViewOptions", "items", "modelViewOptionId"], "ModelViewOptionId", preserve_description=True)  # fmt: skip
 
@@ -747,3 +739,21 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, "AssociativeDimensionWithDetails", ["textFillOrder"], "DimensionTextFillOrder", preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, "AssociativeDimensionOnSectionData", ["textFillOrder"], "DimensionTextFillOrder", preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, "WallThicknessDimensionData", ["textFillOrder"], "DimensionTextFillOrder", preserve_description=True)  # fmt: skip
+
+
+def apply_ref_validation_gated_patches(master_defs: dict[str, Any]):
+    """Client refinements withheld upstream until Tapir PR #2520 is merged.
+
+    These alternatives originate in an inline input oneOf/anyOf, before local
+    enclosing-record extractions. Bare references there are the pattern reverted
+    by the Archicad crash workaround in #3211. Ordinary definition extractions and
+    unions inside existing shared definitions are not gated by this category.
+
+    Keep applying this stage locally: the client uses resolved #/$defs references.
+    Run after Temporary producers and before Permanent variant naming. Revisit
+    upstream eligibility after #2520 merges; patch retirement still requires
+    equivalent released definitions and consumer references.
+    """
+    print("Applying client schema patches gated upstream on Tapir PR #2520...")
+    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 0, "MarkerParameterUpdateByName")
+    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 1, "MarkerParameterUpdateByIndex")
