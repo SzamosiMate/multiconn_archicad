@@ -1,0 +1,98 @@
+site_name: MultiConn Archicad
+site_description: Python automation for architects working with Archicad and Tapir.
+site_url: https://szamosimate.github.io/multiconn_archicad/
+repo_url: https://github.com/SzamosiMate/multiconn_archicad
+repo_name: SzamosiMate/multiconn_archicad
+docs_dir: documentation
+site_dir: site
+
+theme:
+  name: material
+  font: false
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+plugins:
+  - search
+
+hooks:
+  - scripts/mkdocs_hooks.py
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - Getting started:
+      - Overview: README.md
+      - Count walls: getting-started/quickstart.md
+      - Tapir palette: getting-started/tapir-palette.md
+      - Choose an entry point: getting-started/choosing-an-entry-point.md
+  - Using the API:
+      - Clients and command groups: using-the-api/clients-and-namespaces.md
+      - Commands and Pydantic models: using-the-api/commands-and-models.md
+      - Core client and TypedDicts: using-the-api/core-and-typeddicts.md
+      - Model configuration: using-the-api/model-configuration.md
+      - Errors: using-the-api/errors.md
+      - Element queries: utilities/element_queries.md
+      - Classification utilities: utilities/classifications.md
+      - Batch results: utilities/batch_results.md
+      - Batch cookbook: utilities/usage_patterns.md
+  - Building applications:
+      - Architecture: building-applications/architecture.md
+      - GUI applications: building-applications/gui-applications.md
+      - Headless pipelines: building-applications/headless-automation.md
+  - Connection management:
+      - Discovery and selection: connection-management/discovery-and-selection.md
+      - Metadata and readiness: connection-management/metadata-and-readiness.md
+      - Lifecycle and events: connection-management/lifecycle-and-events.md
+      - Open and switch projects: connection-management/opening-and-switching-projects.md
+      - Save project identity: connection-management/saved-projects.md
+      - Windows dialogs: connection-management/windows-dialog-handling.md
+      - Memory monitoring: connection-management/memory-monitoring.md
+  - Reference:
+      - Overview: reference/README.md
+      - Query contracts: utilities/element_query_reference.md
+      - Query editors: utilities/element_query_editing.md
+      - Compatibility: reference/compatibility.md
+  - Contributing:
+      - Development: contributing/development.md
+      - Utility design: contributing/utilities-design.md
+      - Code generation: contributing/code-generation.md
+      - Build the documentation: contributing/documentation-site.md

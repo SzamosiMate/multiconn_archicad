@@ -18,10 +18,21 @@ You do not need a framework to use either idea.
 | Reusable operation | Receives `UnifiedApi` or other needed clients | Reading or changing the Archicad model for one task. |
 
 ```mermaid
+---
+config:
+  themeCSS: |
+    .label, .nodeLabel, .cluster-label {color: var(--md-default-fg-color, #333) !important; font-family: var(--md-text-font-family, sans-serif);}
+    .cluster-label span, .cluster-label p {color: var(--md-default-fg-color, #333) !important;}
+    .flowchart-link {stroke: var(--md-default-fg-color, #333) !important;}
+    marker path {fill: var(--md-default-fg-color, #333) !important; stroke: var(--md-default-fg-color, #333) !important;}
+    .edgeLabel, .edgeLabel p {background-color: var(--md-default-bg-color, #fff) !important; color: var(--md-default-fg-color, #333) !important;}
+    .script .nodeLabel, .script .nodeLabel p {color: #fff !important;}
+    .manual .nodeLabel, .manual .nodeLabel p {color: #000 !important;}
+---
 flowchart TD
     classDef manual fill:#8ecae6,stroke:#023047,stroke-width:2px,color:#000;
     classDef script fill:#023047,stroke:#8ecae6,stroke-width:2px,color:#fff;
-    classDef empty fill:transparent,stroke:#023047,stroke-width:2px,color:#023047;
+    classDef empty fill:transparent,stroke:#8ecae6,stroke-width:2px;
 
     Start>Start application]:::empty
     Entry{{Entry point: create MultiConn}}:::script
@@ -38,7 +49,7 @@ flowchart TD
     Entry -->|MultiConn| Shell
     User --> Shell
     Operation -->|API commands| Archicad
-    style App fill:transparent,stroke:#023047,stroke-width:3px,stroke-dasharray:8 5
+    style App fill:transparent,stroke:#8ecae6,stroke-width:3px,stroke-dasharray:8 5
 ```
 
 Read the arrows as "passes this object to the next layer." The shell holds the

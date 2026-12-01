@@ -60,6 +60,10 @@ dev = [
     "typeguard>=4.4.2",
     "pytest-cov>=7.1.0",
 ]
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.8.2",
+]
 
 [[tool.mypy.overrides]]
 module = ["archicad.versioning",
