@@ -1,4 +1,4 @@
-# MultiConn Archicad documentation
+# All guides
 
 Start with a client for one project. Add connection management when your tool
 needs project discovery, selection, or work across several instances.
@@ -22,13 +22,6 @@ Install the Tapir Add-On as part of your setup.
 - [Batch results and partial failures](utilities/batch_results.md)
 - [Batch pipeline cookbook](utilities/usage_patterns.md)
 
-## Building applications
-
-- [Architecture and multi-file example](building-applications/architecture.md)
-- [GUI application patterns](building-applications/gui-applications.md)
-- [Headless automation](building-applications/headless-automation.md)
-- [MultiPalette example application](../examples/multi-palette/README.md)
-
 ## Connection management
 
 - [Discovery and project selection](connection-management/discovery-and-selection.md)
@@ -38,6 +31,13 @@ Install the Tapir Add-On as part of your setup.
 - [Saved project identity](connection-management/saved-projects.md)
 - [Windows dialog handling](connection-management/windows-dialog-handling.md)
 - [Memory monitoring](connection-management/memory-monitoring.md)
+
+## Building applications
+
+- [Architecture and multi-file example](building-applications/architecture.md)
+- [GUI application patterns](building-applications/gui-applications.md)
+- [Headless automation](building-applications/headless-automation.md)
+- [MultiPalette example application](../examples/multi-palette/README.md)
 
 ## Reference
 

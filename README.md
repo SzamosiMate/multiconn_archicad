@@ -61,7 +61,7 @@ See the [multi-file architecture example](documentation/building-applications/ar
 | Handle property values and partial failures | [Batch results](documentation/utilities/batch_results.md) |
 | Manage project discovery and selection | [Connection management](documentation/connection-management/discovery-and-selection.md) |
 | Check precise contracts and compatibility | [Reference](documentation/reference/README.md) |
-| Browse all guides | [Documentation index](documentation/README.md) |
+| Browse all guides | [Documentation index](documentation/guides.md) |
 
 ## Contributing
 
