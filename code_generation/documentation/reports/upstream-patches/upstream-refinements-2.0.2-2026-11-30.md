@@ -6,7 +6,7 @@ Run started 2026-11-30; continued 2026-12-01 in the same record. The user combin
 
 Client: Tapir **2.0.2**, patch baseline `e5d598ff9be4791b9fb37ceffe54d072ca994343`. Released inputs and adoption decisions are recorded in [the 2.0.2 generation report](../codegen/tapir-2.0.2.md). The active queue is [schema-patch-tracking.md](../../schema-patch-tracking.md).
 
-Initial source baseline: `dee105065d4dd589dc436e8fff8fc817d6b8de7a`. Refreshed upstream main: `37115b68c24c9845fce3263e750a22b4be267573`. The five independent unpublished branches were rebased when main advanced with the separate roof-angle correction in #3216. The current source generator supplies 836 commands and 1,512 existing common definitions. Released consolidated client schemas are not upstream-main snapshots.
+Initial source baseline: `dee105065d4dd589dc436e8fff8fc817d6b8de7a`. Refreshed upstream main: `1c99c9cc2518718cc4cdbb860d69980bee53b77c`. The five independent branches were rebased before publication for the separate roof-angle correction in #3216. After #3211 merged, current-main synthetic comparisons were refreshed without rewriting published history. The current source generator supplies 836 commands and 1,512 existing common definitions. Released consolidated client schemas are not upstream-main snapshots.
 
 The existing Tapir checkout remains on its unrelated user branch. Work is isolated in five topic worktrees. No generated documentation, client models, aliases or release pin are changed. MultiConn changes are the explicit patch-stage reclassification, its tests and documentation; no MultiConn commit is requested.
 
@@ -28,13 +28,13 @@ Upstream eligibility requires #2520 to merge and the relevant native union regre
 
 | Batch | Definitions | Branch head | Draft PR | Validation / review |
 | --- | ---: | --- | --- | --- |
-| Openings, markers and GDL | 31 | `86a5e9c9a707053a34b369453d80e335a58050db` | [Draft #3217](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3217) | Fresh individual and joint checks passed; [Review queued](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/runs/46620463073) |
-| Dimensions and annotation | 21 | `171af00616ffbc5fa8a4a6c56895aff00ba58a29` | [Draft #3218](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3218) | Fresh individual and joint checks passed; [Review queued](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/runs/46620471275) |
-| Views, grids and images | 30 | `be608e435706c518fe29e7dea03359a3e9f3e23f` | [Draft #3219](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3219) | Fresh individual and joint checks passed; [Review queued](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/runs/46620478200) |
-| Stair settings and railings | 39 | `21ef874f19d40629a3f63bfdaf93c55237c47bd7` | [Draft #3220](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3220) | Fresh individual and joint checks passed; [Review queued](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/runs/46620485017) |
-| Preferences, records and 3D settings | 25 | `dc8026d80d929d3277c7ba19ff36461de4d029b1` | [Draft #3221](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3221) | Fresh individual and joint checks passed; [Review queued](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/runs/46620491752) |
+| Openings, markers and GDL | 31 | `86a5e9c9a707053a34b369453d80e335a58050db` | [Draft #3217](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3217) | Fresh individual and joint checks passed; [Clean; optional future floor-plan sharing retains distinct requiredness and partial-update contracts.](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3217#issuecomment-7307364552) |
+| Dimensions and annotation | 21 | `171af00616ffbc5fa8a4a6c56895aff00ba58a29` | [Draft #3218](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3218) | Fresh individual and joint checks passed; [Clean follow-up after actual-renderer evidence; optional enum consolidation deferred.](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3218#issuecomment-7307530932) |
+| Views, grids and images | 30 | `5f13f9ba554bacc897475d5c21b707139b118b97` | [Draft #3219](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3219) | Fresh individual and joint checks passed; [Clean follow-up; place-settings readback restored and existing AC29 railing warning verified with renderer.](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3219#issuecomment-7308196766) |
+| Stair settings and railings | 39 | `21ef874f19d40629a3f63bfdaf93c55237c47bd7` | [Draft #3220](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3220) | Fresh individual and joint checks passed; [Follow-up withheld approval because review shell commands were denied. No source defect identified; complete local contract and renderer checks pass. Human review remains.](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3220#issuecomment-7307943590) |
+| Preferences, records and 3D settings | 31 | `0738452777f00afbac423360927c1aa50b82952d` | [Draft #3221](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3221) | Fresh individual and joint checks passed; [Clean follow-up after sharing equivalent modern/AC25 subrecords and existing enums; caller descriptions verified with renderer.](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3221#issuecomment-7308197695) |
 
-Branches use `schema/refinements-2.0.2-<topic>` in ENZYME-APD/tapir-archicad-automation and are based independently on fetched main. Each has one focused source commit. The proposals introduce **146 common definitions**, covering 243 ordinary Temporary operations; three further ordinary Temporary polygon-vertex operations are deferred for #3172, and the two gated marker branch operations are excluded. Exact names and command consumers are in each PR description; the active queue owns retirement paths.
+Branches use `schema/refinements-2.0.2-<topic>` in ENZYME-APD/tapir-archicad-automation and are based independently on fetched main. Views and preferences include focused follow-up commits after review. The proposals introduce **152 common definitions**, covering 243 ordinary Temporary operations; three further ordinary Temporary polygon-vertex operations are deferred for #3172, and the two gated marker branch operations are excluded. Exact names and command consumers are in each PR description; the active queue owns retirement paths.
 
 Sharing decisions: equivalent stair create/modify settings share three neutral settings definitions; opening-symbol/user-global GDL values and library/opening parameter updates share their existing C++ fragments and named leaf contracts; witness content and equivalent witness forms are shared. Grid settings and 3D-filter settings retain shared read/update helpers. Complete preference pages and partial updates stay distinct. 3D Document settings use separate AC25 and AC26–30 definitions, with a shared filter mode and projection contract. The current railing panel `symbolId` is preserved.
 
@@ -72,6 +72,15 @@ These are prospective alias needs, not client edits made by this run. Preserve e
 | `StairRiserUpdate` | `StairRiserSettings` |
 | `StairStructureData` | `StairStructureSettings` |
 | `StairStructureUpdate` | `StairStructureSettings` |
+| `CutSetting` | `Document3DCutSettings` |
+| `Window3DInfo` | `Document3DWindowSettings` |
+| `DrawRect` | `Document3DDrawRectangle` |
+| `AttributeOptions` | `Document3DAttributeSettings` |
+| `CurrPlanConn` | `Document3DPlanConnection` |
+| `IntPlanConn` | `Document3DPlanConnection` |
+| `DocSrc` | `Document3DSource` |
+| `SkeletonOptions` | `Document3DSkeletonOptions` |
+| `BoundaryDisplay` | `Document3DBoundaryDisplay` |
 
 ## Validation and integration
 
@@ -80,14 +89,14 @@ Fresh validation passed on the exact heads above.
 - Run the skill’s committed synthetic-merge comparison for each proposal against the fetched base. Cache the source-generated baseline once; use the revision’s own documentation interpreter with equivalent indexed/cached function lookup. No committed generated docs are used as the current-source baseline.
 - Preserve all 836 command and 1,512 existing-definition contracts, including union semantics, bounds, requiredness and additional properties. Check references and duplicate JSON keys. Compare generated candidate snapshots with the exact union of intended definitions and references.
 - Check the affected getters on AC25–30. The original source comparison passed 414 getter evaluations; the deferred polygon getter was restored exactly to baseline, and the later main update only changed separate roof-angle input getters.
-- Trial-merge all ten topic pairs in both orders and the full order `openings → dimensions → views → stairs-railings → preferences-records`. Preserve all 146 added definitions and their references. Record the pinned base and heads above; do not infer joint success from separate branch checks.
+- Trial-merge all ten topic pairs in both orders and the full order `openings → dimensions → views → stairs-railings → preferences-records`. Preserve all 152 added definitions and their references. Record the pinned base and heads above; do not infer joint success from separate branch checks.
 - Audit command input schemas for newly introduced bare-reference `oneOf`/`anyOf` alternatives. The two gated operations must remain absent.
 - Render every non-null command schema with current `renderer.js`; preserve both caller and definition descriptions without mutating definitions.
 - No local SDK build or live Archicad test was performed. Structural equivalence concerns resolved schema contracts, not proof of Archicad’s current handling of malformed native references. Native build CI and Claude review are recorded on the drafts.
 
-Final integration tree: `80e9038b73f86a1c929cd704e9b0d9befb4cc78b`. All individual and combined comparisons report zero structural differences. All ten pairs pass in both orders. The six rendered snapshots each contain 1,557 non-null command schemas.
+Final integration tree: `1530280f573a7c87ed8c7d3a2d37bda5d03dcd2d`. All individual and combined comparisons report zero structural differences. All ten pairs pass in both orders. The six rendered snapshots each contain 1,557 non-null command schemas.
 
-### Existing open proposals
+### Related proposals (including merged #3211)
 
 - [#3211](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3211) at `5741f873532e9856773d2ffcf6cd129f77e839d1`: all five pairs and combined tree merge cleanly; new definitions preserved.
 - [#2755](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2755) at `af33cc946441b63abd6e9d5f357b24ee6f60ef6d`: already conflicts with fetched main before these batches.
@@ -320,6 +329,9 @@ These changed locations retain both full strings. General meaning stays on the d
 - `/commands/SaveCurrentWindowAsImage/input/properties/colorDepth` → `ImageColorDepth`
   - Definition: The color depth of an image, as in the Save as picture dialog.
   - Reference: Optional, trueColor by default.
+- `/commands/SetPlaceSettings/response/properties/placeInfo` → `PlaceInfo`
+  - Definition: The geographic place, date and time settings. sunAngXY and sunAngZ are the sun position Archicad calculates for them, in radians.
+  - Reference: Read back after the change.
 - `/commands/GetSunSettings/response/properties/sunLight` → `SunLightSettings`
   - Definition: The sun and ambient light settings of the project.
   - Reference: Missing when Archicad cannot report them.
@@ -482,3 +494,49 @@ These changed locations retain both full strings. General meaning stays on the d
 - `/commands/Set3DDocumentSettings/response/properties/settings` → `Document3DSettings`
   - Definition: The settings of a 3D Document on Archicad 26 and later, using API_DocumentFrom3DType field names.
   - Reference: The settings of the 3D Document, with the field names of API_DocumentFrom3DType.
+
+## Description-expander correction and review disposition
+
+The user identified that `tools/expand_schemas.py` predates the renderer description merge. [Draft #3222](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3222) updates the tool independently of the schema proposals. It combines distinct nonempty definition and caller descriptions in renderer order with a blank paragraph separator; `--ignore-descriptions` omits reference annotations too. Constraint siblings preserve their existing behavior. Recursive marker descriptions are retained and boolean targets stay boolean.
+
+Tooling branch: `codex/expand-schema-descriptions`, final head `eac1d6514fc5b69cbb8ee23e2a7258d26ba6f093`. All **20 focused unit tests pass**, including direct parity with the actual JavaScript renderer, chains, recursion, empty/duplicate descriptions, caller isolation, annotation omission, constraint siblings, boolean targets and definition immutability. Using this updated expander on each source-generated candidate and the combined candidate confirms identical resolved contracts for all 836 commands.
+
+Initial tooling Claude review was [clean](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3222#issuecomment-7307875360). The single [follow-up run](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/runs/46626258319) covers the subsequent boolean-schema regression fix and also returned a [clean final verdict](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3222#issuecomment-7308234998). All six review discussions were read; no inline review threads were present.
+
+Review corrections: views restored the SetPlaceSettings readback note. Preferences now share five equivalent AC25/modern 3D settings objects and their source enum, reusing the existing plan-connection and boundary-display enums; the narrower creation attribute contract remains separate. These add six new definitions, bringing the batch total to **152**. Claims that reference descriptions erase generic text were checked against actual renderer output and are not source defects.
+
+Railing observation provenance inherited from the source: **Archicad 29 build 5101**. The schema retains the AC29 restrictions (single component edits not kept; segment 0 pattern reaches all segments; other segment patterns fail readback). Investigation-build wording is retained here rather than repeated as schema prose. No live verification was performed in this run.
+
+The stairs/railings follow-up did not identify a source defect but retained a blocking verdict because its shell checks were refused by its tool permissions. Local current-main synthetic comparisons, enum/bounds/requiredness checks, renderer checks and updated-expander comparisons all pass. That verdict remains visible for human review; no third review was requested. This review-run tool restriction is separate from local sandbox approvals.
+
+### Focused renderer evidence
+
+- Dimensions and annotation, `Radial textPosition`: The position of radial dimension text relative to the dimension line (textPos).  Optional.
+- Dimensions and annotation, `Radial textDirection`: The direction of radial dimension text (textWay).  Optional.
+- Dimensions and annotation, `Angle textDirection`: The direction of dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay).  Optional.
+- Dimensions and annotation, `Level textContent`: Content of dimension text: Measured shows the level value; Custom shows customText.  Optional. Giving customText alone also switches to Custom.
+- Dimensions and annotation, `Witness-point content`: Whether dimension text shows the measured value or custom text (API note contentType).  Uses the same content values as ModifyAssociativeDimensions.witnessPointTexts.
+- Dimensions and annotation, `Default witness form`: The witness line form, including Unknown for an unrecognized value.  The dimension's default witness form; each witness point can have its own witnessForm.
+- Stair settings and railings, `Railing pattern`: The railing pattern of a segment (API_RailingSegmentType::defPattern): the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure.  Applied after balusterSets.
+- Stair settings and railings, `Railing node post`: The post model of a node (API_RailingNodeType::defPost). Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model.  Applied after posts.
+- Stair settings and railings, `Railing toprail`: Changes to the top rail of a segment (API_RailingToprailType).  Applied after the fields of the segment.
+- Preferences, records and 3D settings, `Zone-stamp category`: The Zone Category used by the Zone tool defaults.  Absent when the defaults refer to no existing Zone Category.
+- Views, grids and images, `Shared railing options`: The railing options of the model view options (API_RailingModelViewOptions; Model View Options > Railing Options), every field by its API name: the railing components shown in the floor plan and the schematic 3D display. GetViewOptions and GetModelViewOptionDetails return all of them; SetViewOptions takes any of them and reads them back. Archicad 29 does not keep the railing2DDisplayComp* fields changed through ACAPI_Navigator_ChangeViewOptions, so SetViewOptions reports such a change as not kept.
+- Views, grids and images, `Place-settings readback`: The geographic place, date and time settings. sunAngXY and sunAngZ are the sun position Archicad calculates for them, in radians.  Read back after the change.
+- Openings, markers and GDL, `Opening linkedStatus`: Whether the opening's width and height are linked.  Left out when Archicad gives none.
+- Openings, markers and GDL, `Favorite marker`: The marker stored with a Favorite for element types that have one.  Absent when the Favorite has no marker; that is not an error.
+
+### Native CI snapshot
+
+Checks are pinned to each final PR head; pending jobs are not counted as passes. No local SDK build was run.
+
+| Draft | Successful | Pending | Failed |
+| --- | ---: | ---: | ---: |
+| [#3217](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3217) | 18 | 1 | 0 |
+| [#3218](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3218) | 16 | 3 | 0 |
+| [#3219](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3219) | 5 | 14 | 0 |
+| [#3220](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3220) | 13 | 6 | 0 |
+| [#3221](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3221) | 5 | 14 | 0 |
+| [#3222](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3222) | 9 | 10 | 0 |
+
+All proposals remain drafts for human review. No merge or ready-for-review action was requested.
