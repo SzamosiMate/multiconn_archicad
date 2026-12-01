@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 380" fill="none">
+  <title>MultiConn</title>
+  <path d="M346 160 A161.5 161.5 0 1 0 161.5 346.5"
+        stroke="#fff" stroke-width="57" stroke-linecap="round"/>
+  <g fill="#fff">
+    <circle cx="341.5" cy="238" r="28.5"/>
+    <circle cx="300.5" cy="304.5" r="28.5"/>
+    <circle cx="235.5" cy="343.5" r="28.5"/>
+  </g>
+</svg>

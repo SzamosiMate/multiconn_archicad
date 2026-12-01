@@ -1,4 +1,4 @@
-site_name: MultiConn Archicad
+site_name: Multiconn
 site_description: Python automation for architects working with Archicad and Tapir.
 site_url: https://szamosimate.github.io/multiconn_archicad/
 repo_url: https://github.com/SzamosiMate/multiconn_archicad
@@ -8,32 +8,43 @@ site_dir: site
 
 theme:
   name: material
+  logo: assets/logo-white.svg
   font: false
   features:
     - navigation.tabs
     - navigation.sections
     - navigation.top
+    - navigation.footer
     - search.highlight
     - search.suggest
     - content.code.copy
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: blue
-      accent: light blue
+      primary: teal
+      accent: cyan
       toggle:
-        icon: material/brightness-7
+        icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: blue
-      accent: light blue
+      primary: teal
+      accent: cyan
       toggle:
-        icon: material/brightness-4
+        icon: material/weather-sunny
         name: Switch to light mode
 
 plugins:
   - search
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/SzamosiMate/multiconn_archicad
+      name: MultiConn Archicad on GitHub
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/multiconn_archicad/
+      name: MultiConn Archicad on PyPI
 
 hooks:
   - scripts/mkdocs_hooks.py
@@ -60,10 +71,11 @@ validation:
 
 nav:
   - Getting started:
-      - Overview: README.md
+      - Home: index.md
       - Count walls: getting-started/quickstart.md
       - Tapir palette: getting-started/tapir-palette.md
       - Choose an entry point: getting-started/choosing-an-entry-point.md
+      - All guides: guides.md
   - Using the API:
       - Clients and command groups: using-the-api/clients-and-namespaces.md
       - Commands and Pydantic models: using-the-api/commands-and-models.md
@@ -74,10 +86,6 @@ nav:
       - Classification utilities: utilities/classifications.md
       - Batch results: utilities/batch_results.md
       - Batch cookbook: utilities/usage_patterns.md
-  - Building applications:
-      - Architecture: building-applications/architecture.md
-      - GUI applications: building-applications/gui-applications.md
-      - Headless pipelines: building-applications/headless-automation.md
   - Connection management:
       - Discovery and selection: connection-management/discovery-and-selection.md
       - Metadata and readiness: connection-management/metadata-and-readiness.md
@@ -86,6 +94,10 @@ nav:
       - Save project identity: connection-management/saved-projects.md
       - Windows dialogs: connection-management/windows-dialog-handling.md
       - Memory monitoring: connection-management/memory-monitoring.md
+  - Building applications:
+      - Architecture: building-applications/architecture.md
+      - GUI applications: building-applications/gui-applications.md
+      - Headless pipelines: building-applications/headless-automation.md
   - Reference:
       - Overview: reference/README.md
       - Query contracts: utilities/element_query_reference.md
