@@ -26,15 +26,15 @@
 pip install multiconn_archicad
 ```
 
-**Prerequisites: Tapir Add-On is Required**
+**Tapir Add-On**
 
-This package **critically depends** on the [Tapir Archicad Add-On](https://github.com/ENZYME-APD/tapir-archicad-automation?tab=readme-ov-file). You **must** install the Tapir Add-On in your Archicad application for full functionality.
+Install the [Tapir Archicad Add-On](https://github.com/ENZYME-APD/tapir-archicad-automation?tab=readme-ov-file) for full functionality. Bare `CoreCommands` and `UnifiedApi` clients can discover a listening port and run Official API commands without Tapir.
 
 **Specifically, the Tapir Add-On is required for:**
 *   All commands executed via the `core.post_tapir_command()` method.
 *   Internal commands used by `multiconn_archicad` to identify running Archicad instances and projects (`GetProjectInfo`, `GetArchicadLocation`).
 
-**Without the Tapir Add-On installed, key functionalities like discovering Archicad instances, identifying projects, and running any Tapir-specific commands will fail.** Please install the latest version of Tapir before using this package.
+Without Tapir, project identification and Tapir-specific commands will fail, and `MultiConn` cannot obtain all connection metadata.
 
 **Optional dependencies**
 ```bash
@@ -90,6 +90,36 @@ Registration replays the current selection and completed metadata for managed he
 ---
 
 ## Usage
+
+### Quickstart: One Archicad
+
+```python
+from multiconn_archicad import UnifiedApi
+
+api = UnifiedApi()
+elements = api.official.element_listing.get_all_elements()
+```
+
+With no port supplied, the client probes ports **19723–19743** on the configured host
+and binds to the lowest listening port. Discovery checks TCP availability only;
+it does not validate Archicad metadata or require Tapir. If no port is listening,
+construction raises `APIConnectionError`. The client stays bound to the selected endpoint.
+
+For explicit targeting or raw JSON commands:
+
+```python
+from multiconn_archicad import CoreCommands, UnifiedApi
+
+api = UnifiedApi(port=19725)
+core = CoreCommands(port=19725)
+api = UnifiedApi(core)  # Share an existing core client.
+```
+
+Both clients accept `host=`. Explicit constructor arguments take precedence over
+`--host` and `--port` CLI arguments; port discovery runs only when neither supplies
+a port. Pass either an existing core or `port`/`host` to `UnifiedApi`.
+Tapir commands still require the Tapir Add-On. Use `MultiConn` for connection metadata,
+readiness checks, project selection, and managing multiple Archicad instances.
 
 ### Running Commands: The API Namespaces
 

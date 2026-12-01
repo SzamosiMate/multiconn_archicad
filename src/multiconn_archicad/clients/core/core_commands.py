@@ -18,6 +18,7 @@ from multiconn_archicad.errors import (
 )
 from multiconn_archicad.orchestration.basic_types import Port
 from multiconn_archicad.orchestration.system.cli_parser import get_cli_args_once
+from multiconn_archicad.orchestration.system.network_utils import find_first_listening_port
 
 if TYPE_CHECKING:
     from multiconn_archicad.clients.core.literal_commands import AddonCommandType, TapirCommandType
@@ -27,10 +28,12 @@ log = logging.getLogger(__name__)
 
 
 class CoreCommands:
-    def __init__(self, port: Port | None = None, host: str = DEFAULT_HOST):
-        cli_args = get_cli_args_once()
-        self.port: Port | None = port if port else (Port(cli_args.port)) if cli_args.port else None
-        self.url: str = f"{cli_args.host if cli_args.host else host}:{self.port}"
+    """Raw commands for one endpoint, discovered by listening port when omitted."""
+
+    def __init__(self, port: int | None = None, host: str | None = None):
+        port, host = self.resolve_connection_params(port, host)
+        self.port: Port = port
+        self.url: str = f"{host}:{port}"
 
     def __repr__(self) -> str:
         attrs = ", ".join(f"{k}={v!r}" for k, v in vars(self).items())
@@ -38,6 +41,19 @@ class CoreCommands:
 
     def __str__(self) -> str:
         return self.__repr__()
+
+    @staticmethod
+    def resolve_connection_params(port: int | None, host: str | None) -> tuple[Port, str]:
+        cli_args = get_cli_args_once()
+        resolved_host = host if host is not None else cli_args.host or DEFAULT_HOST
+        resolved_port = port if port is not None else cli_args.port
+        if resolved_port is None:
+            resolved_port = find_first_listening_port(resolved_host)
+            if resolved_port is None:
+                raise APIConnectionError(
+                    f"No listening Archicad API port found on {resolved_host} in range 19723–19743."
+                )
+        return Port(resolved_port), resolved_host
 
     def post_command(
         self, command: AddonCommandType, parameters: dict | None = None, timeout: float | None = None

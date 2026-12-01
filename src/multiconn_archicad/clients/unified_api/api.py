@@ -4,6 +4,7 @@
 from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
+from multiconn_archicad.clients.core.core_commands import CoreCommands
 from multiconn_archicad.utilities.api import Utilities
 
 from .official.addon import AddonCommands as OfficialAddonCommands
@@ -46,7 +47,6 @@ from .tapir.solid_element_operation import SolidElementOperationCommands as Tapi
 from .tapir.teamwork import TeamworkCommands as TapirTeamworkCommands
 
 if TYPE_CHECKING:
-    from multiconn_archicad.clients.core.core_commands import CoreCommands
     from multiconn_archicad.orchestration.header_state import HeaderMetadata
 
 
@@ -108,10 +108,16 @@ class UnifiedApi:
 
     def __init__(
         self,
-        core: CoreCommands,
+        core: CoreCommands | None = None,
         *,
+        port: int | None = None,
+        host: str | None = None,
         read_header_metadata: Callable[[], HeaderMetadata] | None = None,
     ):
+        """Use an existing core or connect to an explicit/discovered listening port."""
+        if core is not None and (port is not None or host is not None):
+            raise ValueError("Pass either core or port/host, not both.")
+        core = core if core is not None else CoreCommands(port=port, host=host)
         self._read_header_metadata = read_header_metadata
         self.tapir = TapirApi(core)
         self.official = OfficialApi(core)
