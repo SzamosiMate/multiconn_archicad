@@ -304,6 +304,7 @@ def apply_permanent_patches(master_defs: dict[str, Any]):
         "ModifyHatchesParameters": ("hatchesWithDetails", "HatchWithDetails"),
         "ModifyLayersParameters": ("layers", "LayerModificationData"),
         "ModifyPicturesParameters": ("picturesWithDetails", "PictureWithDetails"),
+        "ModifyRadialDimensionsParameters": ("radialDimensionsWithDetails", "RadialDimensionWithDetails"),
         "ModifyPolylinesParameters": ("polylinesWithDetails", "PolylineWithDetails"),
         "RecreateAngleDimensionsParameters": ("angleDimensions", "AngleDimensionRecreationData"),
         "RecreateCurtainWallsParameters": ("curtainWalls", "CurtainWallRecreationData"),
@@ -350,7 +351,7 @@ def apply_permanent_variant_patches(master_defs: dict[str, Any]):
     Tapir keeps one shared property set with required-only selectors to avoid
     source duplication. Naming those alternatives is an intentional client policy,
     not an upstream extraction backlog. Run after Temporary producers such as
-    TextMeasurementData and LibraryPartScriptsUpdate; retain strict stale guards.
+    TextMeasurementData and shared-field replacements; retain strict stale guards.
     """
     print("Applying permanent conditional-variant naming patches...")
 
@@ -409,47 +410,30 @@ def apply_breaking_source_review_patches(master_defs: dict[str, Any]):
     require_object_type(master_defs, "ElementClassificationItemArray", [])
     require_object_type(master_defs, "LibPartDetails", [])
     require_object_type(master_defs, "PropertyValuesArrayItem", [])
-    require_object_type(master_defs, "GetHotlinkDesignOptionTablesParameters", ["hotlinks", "items"], variant=0)
-    require_object_type(master_defs, "GetHotlinkDesignOptionTablesParameters", ["hotlinks", "items"], variant=1)
-    require_object_type(master_defs, "GetLibraryPartTypeDetailsResult", ["libraryParts", "items"], variant=0)
-    require_object_type(master_defs, "IsLibraryPartSubtypeOfResult", ["results", "items"], variant=0)
+    require_object_type(master_defs, "HotlinkDesignOptionsByNode", [])
+    require_object_type(master_defs, "HotlinkDesignOptionsByElement", [])
+    require_object_type(master_defs, "LibraryPartTypeDetails", [])
+    require_object_type(master_defs, "LibraryPartSubtypeCheck", [])
 
 
 def apply_temporary_patches(master_defs: dict[str, Any]):
     """Named extractions and shared contracts pending released upstream adoption."""
     print("Applying temporary schema patches (pending upstream named definitions and sharing)...")
 
-    # Preserve public names for hotlink, Teamwork and marker inline schemas.
-    extract_inline_schema(master_defs, "ChangeHotlinkNodesParameters", ["hotlinkNodes", "items"], "HotlinkNodeChange")
-    extract_inline_schema(master_defs, "UpdateHotlinksParameters", ["hotlinkNodes", "items"], "HotlinkNodeReference")
-    extract_inline_enum(master_defs, "GetLockableObjectSetStatusResult", ["status"], "LockableObjectSetStatus")
-
     extract_union_variant(master_defs, "GetMarkerParametersOfElementsResult", ["markerParametersOfElements", "items"], 0, "MarkerParametersOfElement")  # fmt: skip
     extract_inline_schema(master_defs, "SetMarkerParametersOfElementsParameters", ["elementsWithMarkerParameters", "items"], "ElementWithMarkerParameters")  # fmt: skip
     extract_inline_schema(master_defs, "ElementWithMarkerParameters", ["markerParameters", "items"], "MarkerParameterUpdate")  # fmt: skip
-    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 0, "MarkerParameterUpdateByName")
-    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 1, "MarkerParameterUpdateByIndex")
 
     # Name response and rename items pending matching upstream extractions.
     for parent, field, name in (
         ("GetGraphicOverrideCombinationsResult", "graphicOverrideCombinations", "GraphicOverrideCombinationDetails"),
         ("GetGridElementsResult", "gridElements", "GridElementDetails"),
-        ("RenameDesignOptionCombinationsParameters", "designOptionCombinations", "DesignOptionCombinationRename"),
-        ("RenameDesignOptionSetsParameters", "designOptionSets", "DesignOptionSetRename"),
-        ("RenameDesignOptionsParameters", "designOptions", "DesignOptionRename"),
         ("GetGraphicalOverrideRulesResult", "rules", "GraphicalOverrideRuleDetails"),
     ):
         extract_inline_schema(master_defs, parent, [field, "items"], name)
 
-    # Name geometry, quantity and MEP result branches without generic or numbered models.
-    extract_inline_schema(master_defs, "Body3D", ["polygons", "items"], "Body3DPolygon")
-    extract_inline_schema(master_defs, "Body3DPolygon", ["holes", "items"], "Body3DPolygonHole")
-    extract_inline_schema(master_defs, "ElementQuantityDetails", ["composites", "items"], "ElementComponentQuantities")
+    # Name projection parameters without a generic inline model.
     extract_inline_schema(master_defs, 'Get3DProjectionSettingsResult', ['axonometric'], 'AxonometricProjectionParameters')  # fmt: skip
-    for kind in ("Branch", "Elbow", "Transition"):
-        extract_inline_schema(master_defs, f'MEP{kind}PreferenceTable', ['rows', 'items'], f'MEP{kind}PreferenceTableRow')  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "MEPPhysicalSystemIdOrError", [], 0, "MEPPhysicalSystemIdArrayItem")
-    extract_union_variant(master_defs, "MEPSystemGroupIdOrError", [], 0, "MEPSystemGroupIdArrayItem")
 
     # Grid read/default parameters share a contract; writes deliberately have fewer fields.
     extract_inline_schema(master_defs, "GridElementData", ["parameters", "items"], "GridParameter")
@@ -457,43 +441,9 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_enum(master_defs, "GridElementData", ["lengthMode"], "GridElementLengthMode")
     extract_inline_enum(master_defs, "SaveCurrentWindowAsImageParameters", ["format"], "ImageFormat")
     extract_inline_enum(master_defs, "SaveCurrentWindowAsImageParameters", ["colorDepth"], "ImageColorDepth")
-    extract_inline_schema(master_defs, "CurtainWallPattern", ["sizes", "items"], "CurtainWallPatternSize")
-    extract_inline_schema(master_defs, "CurtainWallPattern", ["flexibleIndices", "items"], "CurtainWallFlexibleIndex")
-
-    # Criterion enums describe filtering values, which can differ from element edit enums.
-    for field, name in (
-        ("structureType", "GraphicOverrideStructureType"),
-        ("wallComplexity", "GraphicOverrideWallComplexity"),
-        ("wallGeometryType", "GraphicOverrideWallGeometryType"),
-        ("columnCoatingType", "GraphicOverrideColumnCoatingType"),
-        ("columnCrossSectionType", "GraphicOverrideColumnCrossSectionType"),
-        ("slabEdgeAngle", "GraphicOverrideSlabEdgeAngle"),
-        ("roofCutBodyType", "GraphicOverrideRoofCutBodyType"),
-        ("roofEaveOverhangType", "GraphicOverrideRoofEaveOverhangType"),
-        ("roofEdgeAngle", "GraphicOverrideRoofEdgeAngle"),
-        ("roofGeometryType", "GraphicOverrideRoofGeometryType"),
-        ("shellCutBodyType", "GraphicOverrideShellCutBodyType"),
-        ("shellGeometryType", "GraphicOverrideShellGeometryType"),
-        ("penReplacement", "GraphicOverridePenReplacement"),
-        ("structuralFunction", "GraphicOverrideStructuralFunction"),
-        ("position", "GraphicOverridePosition"),
-    ):
-        extract_inline_enum(master_defs, "GraphicOverrideCriterion", [field], name)
-    for field, name in (
-        ("profileParameter", "GraphicOverrideProfileParameter"),
-        ("customPropertyBool", "GraphicOverrideCustomPropertyBool"),
-        ("customPropertyString", "GraphicOverrideCustomPropertyString"),
-        ("customPropertyNumber", "GraphicOverrideCustomPropertyNumber"),
-        ("customPropertyInteger", "GraphicOverrideCustomPropertyInteger"),
-    ):
-        extract_inline_schema(master_defs, "GraphicOverrideCriterion", [field], name)
 
     # Extract shared definitions before replacing their read/write consumers below.
     extract_inline_enum(master_defs, "TextStyleDetails", ["textFrameShape"], "TextFrameShape")
-
-    # Equivalent electrical settings occur in both read and add operations.
-    replace_inline_schema_with_ref(master_defs, "ModifyElectricalProjectSettingsParameters", ["wiringTypesToAdd", "items"], "ElectricalWiringType")  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "ModifyElectricalProjectSettingsParameters", ["loadClassificationsToAdd", "items"], "ElectricalLoadClassification")  # fmt: skip
 
     # Preserve shared read/default grid parameter shape without requiring response-only fields on writes.
     replace_inline_schema_with_ref(master_defs, "GetGridElementDefaultsResult", ["parameters", "items"], "GridParameterDetails")  # fmt: skip
@@ -506,31 +456,7 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     ):
         replace_inline_schema_with_ref(master_defs, parent, ["combinationId"], "GraphicOverrideCombinationId")
 
-    # Positive/negative criterion operators must expose the same enum class.
-    for field, name in (
-        ("wallComplexityNot", "GraphicOverrideWallComplexity"),
-        ("wallGeometryTypeNot", "GraphicOverrideWallGeometryType"),
-        ("columnCoatingTypeNot", "GraphicOverrideColumnCoatingType"),
-        ("slabEdgeAngleNot", "GraphicOverrideSlabEdgeAngle"),
-        ("roofCutBodyTypeNot", "GraphicOverrideRoofCutBodyType"),
-        ("roofEdgeAngleNot", "GraphicOverrideRoofEdgeAngle"),
-        ("roofGeometryTypeNot", "GraphicOverrideRoofGeometryType"),
-        ("penReplacementNot", "GraphicOverridePenReplacement"),
-        ("structuralFunctionNot", "GraphicOverrideStructuralFunction"),
-        ("positionNot", "GraphicOverridePosition"),
-        ("wallReferenceLinePosition", "WallReferenceLineLocation"),
-        ("wallReferenceLinePositionNot", "WallReferenceLineLocation"),
-        ("slabReferencePlaneLocation", "SlabReferencePlaneLocation"),
-        ("slabReferencePlaneLocationNot", "SlabReferencePlaneLocation"),
-    ):
-        replace_inline_schema_with_ref(master_defs, "GraphicOverrideCriterion", [field], name, preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, "TextStyleSettableDetails", ["textFrameShape"], "TextFrameShape", preserve_description=True)  # fmt: skip
-
-    # Released 1.7.3 inline enums need domain names to avoid displacing existing public enums.
-    for parent, path, name in (
-        ("GetProjectPreferencesParameters", ["preferenceTypes", "items"], "ProjectPreferenceType"),
-    ):
-        extract_inline_enum(master_defs, parent, path, name)
 
     # Preserve existing shared names while naming newly conditional/result branches explicitly.
     for parent, field, name in (
@@ -549,7 +475,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
         ("GetOpeningDetailsResult", ["openings", "items"], "OpeningDetails"),
         ("GetOpeningFloorPlanParametersResult", ["openings", "items"], "OpeningFloorPlanDetails"),
         ("GetOpeningTransformationsResult", ["openingTransformations", "items"], "OpeningTransformation"),
-        ("GetUserDataOfGroupsResult", ["userDataOfGroups", "items"], "GroupUserDataResult"),
     ):
         extract_union_variant(master_defs, parent, path, 0, name)
 
@@ -561,7 +486,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
         ("GetOpeningDefaultResult", ["floorPlanParameters"], "OpeningDefaultFloorPlanParameters"),
         ("OpeningFloorPlanDetails", ["floorPlanParameters"], "OpeningFloorPlanParameters"),
         ("OpeningFloorPlanModificationData", ["floorPlanParameters"], "OpeningFloorPlanParametersUpdate"),
-        ("GroupUserDataResult", ["userData"], "GroupUserData"),
     ):
         extract_inline_schema(master_defs, parent, path, name)
     replace_inline_schema_with_ref(master_defs, "FavoriteSettings", ["marker"], "MarkerParametersOfElement")
@@ -569,167 +493,12 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_enum(master_defs, "OpeningExtrusionParameters", ["anchor"], "OpeningAnchor")
     replace_inline_schema_with_ref(master_defs, "OpeningExtrusionParametersUpdate", ["anchor"], "OpeningAnchor")
 
-    # Project preference read models require reported fields; update models allow partial changes.
-    for parent, suffix in (("GetProjectPreferencesResult", ""), ("SetProjectPreferencesParameters", "Update")):
-        for field, prefix in (("workingUnits", "WorkingUnit"), ("calculationUnits", "CalculationUnit")):
-            name = f"{prefix}Preferences{suffix}"
-            extract_inline_schema(master_defs, parent, [field], name)
-            for quantity in ("length", "area", "volume", "angle"):
-                if quantity == "angle":
-                    if prefix == "WorkingUnit" and suffix:
-                        extract_inline_schema(master_defs, name, [quantity], f"AngleUnitFormat{suffix}")
-                    else:
-                        replace_inline_schema_with_ref(master_defs, name, [quantity], f"AngleUnitFormat{suffix}")
-                elif not suffix and prefix == "CalculationUnit" and quantity in {"area", "volume"}:
-                    replace_inline_schema_with_ref(master_defs, name, [quantity], f"{prefix}{quantity.title()}Format")
-                else:
-                    extract_inline_schema(master_defs, name, [quantity], f"{prefix}{quantity.title()}Format{suffix}")
-        name = f"DimensionPreferences{suffix}"
-        extract_inline_schema(master_defs, parent, ["dimensions"], name)
-        extract_inline_schema(master_defs, name, ["linear"], f"LengthDimensionFormat{suffix}")
-        for field in ("radial", "level", "elevation", "doorWindow", "parapet"):
-            replace_inline_schema_with_ref(master_defs, name, [field], f"LengthDimensionFormat{suffix}", preserve_description=True)  # fmt: skip
-        extract_inline_schema(master_defs, name, ["angle"], f"AngleDimensionFormat{suffix}")
-        extract_inline_schema(master_defs, name, ["area"], f"AreaDimensionFormat{suffix}")
-
     # Replace new path-derived names without conflating distinct read/write contracts.
-    extract_inline_schema(master_defs, 'ActivateDesignOptionsInCombinationsParameters', ['designOptionsToActivate', 'items'], 'DesignOptionActivation')  # fmt: skip
-    extract_inline_enum(master_defs, "MEPPreferenceRowKey", ["shape"], "MEPPreferenceRowShape")
-    extract_inline_enum(master_defs, "AnalyticalCrossSection", ["crossSectionType"], "AnalyticalCrossSectionType")
-    extract_inline_schema(master_defs, 'AnalyticalCrossSection', ['profileParameters', 'items'], 'AnalyticalProfileParameter')  # fmt: skip
-    extract_inline_enum(master_defs, "AnalyticalCrossSection", ["alignment"], "AnalyticalCrossSectionAlignment")
-    extract_inline_enum(master_defs, "AnalyticalCurve", ["type"], "AnalyticalCurveType")
-    extract_inline_enum(master_defs, "AnalyticalCurveMember", ["FEMType"], "AnalyticalCurveMemberFEMType")
-    extract_inline_schema(master_defs, 'AnalyticalCurveMember', ['varyingSegmentList', 'items'], 'AnalyticalVaryingSegment')  # fmt: skip
-    extract_inline_schema(master_defs, "AnalyticalEdgeLoad", ["loadSettings"], "AnalyticalEdgeLoadSettings")
-    extract_inline_enum(master_defs, 'AnalyticalEdgeLoadSettings', ['loadDistributionType'], 'AnalyticalLoadDistributionType')  # fmt: skip
-    extract_inline_schema(master_defs, 'AnalyticalExportMappingTable', ['items', 'items'], 'AnalyticalExportMappingItem')  # fmt: skip
-    extract_inline_schema(master_defs, 'AnalyticalExportMappingItem', ['elemPartIds', 'items'], 'AnalyticalExportElementPartId')  # fmt: skip
-    extract_inline_schema(master_defs, "AnalyticalLink", ["linkSettings"], "AnalyticalLinkSettings")
-    extract_inline_enum(master_defs, "AnalyticalLinkSettings", ["geometry"], "AnalyticalLinkGeometryType")
-    extract_inline_enum(master_defs, "AnalyticalLinkSettings", ["type"], "AnalyticalLinkType")
-    extract_inline_schema(master_defs, "AnalyticalLinkSettings", ["rigidSettings"], "AnalyticalRigidLinkSettings")
-    extract_inline_enum(master_defs, 'AnalyticalRigidLinkSettings', ['startConnectionType'], 'AnalyticalLinkConnectionType')  # fmt: skip
-    extract_inline_schema(master_defs, "AnalyticalLinkSettings", ["springSettings"], "AnalyticalSpringLinkSettings")
-    extract_inline_schema(master_defs, "AnalyticalSpringLinkSettings", ["translation"], "AnalyticalSpringTranslation")
-    extract_inline_schema(master_defs, "AnalyticalSpringLinkSettings", ["rotation"], "AnalyticalSpringRotation")
-    extract_inline_enum(master_defs, "AnalyticalMemberPartRef", ["partRefType"], "AnalyticalMemberPartRefType")
-    extract_inline_schema(master_defs, "AnalyticalMemberPartRef", ["customVertexData"], "AnalyticalCustomVertexData")
-    extract_inline_schema(master_defs, "AnalyticalMemberPartRef", ["ratioEdgeData"], "AnalyticalRatioEdgeData")
-    extract_union_variant(master_defs, 'AnalyticalModelVariation', ['layerConnectionClassIds', 'items'], 1, 'AnalyticalLayerConnectionClass')  # fmt: skip
-    extract_inline_schema(master_defs, "AnalyticalPointLoad", ["loadSettings"], "AnalyticalPointLoadSettings")
-    extract_inline_schema(master_defs, 'AnalyticalRelease', ['releaseDescriptions', 'items'], 'AnalyticalReleaseDescription')  # fmt: skip
-    extract_inline_schema(master_defs, "AnalyticalSupport", ["supportSettings"], "AnalyticalSupportSettings")
-    extract_inline_enum(master_defs, "AnalyticalSupportSettings", ["supportType"], "AnalyticalSupportType")
-    extract_inline_schema(master_defs, "AnalyticalSupportSettings", ["supportValues"], "AnalyticalSupportValues")
-    extract_inline_schema(master_defs, "AnalyticalSurfaceLoad", ["loadSettings"], "AnalyticalSurfaceLoadSettings")
-    extract_inline_schema(master_defs, "AnalyticalSurfaceMember", ["surface"], "AnalyticalSurface")
-    extract_inline_enum(master_defs, "AnalyticalSurface", ["surfaceType"], "AnalyticalSurfaceType")
-    extract_inline_schema(master_defs, "AnalyticalSurface", ["planeSurface"], "AnalyticalPlaneSurface")
-    extract_inline_schema(master_defs, "AnalyticalSurface", ["cylinderSurface"], "AnalyticalCylinderSurface")
-    extract_inline_schema(master_defs, "AnalyticalSurfaceMember", ["holeContours", "items"], "AnalyticalHoleContour")
-    extract_inline_enum(master_defs, "AnalyticalSurfaceMember", ["FEMType"], "AnalyticalSurfaceMemberFEMType")
-    extract_inline_enum(master_defs, "AnalyticalVisibilitySettings", ["visibilityMode"], "AnalyticalVisibilityMode")
-    extract_inline_enum(master_defs, 'AnalyticalVisibilitySettings', ['loadVisibilityMode'], 'AnalyticalLoadVisibilityMode')  # fmt: skip
-    extract_inline_schema(master_defs, 'CanMoveElementsToDesignOptionsResult', ['canMoveElements', 'items'], 'DesignOptionMoveCapability')  # fmt: skip
-    extract_inline_enum(master_defs, "CaptureElementStateParameters", ["type"], "ElementStateType")
-    extract_inline_schema(master_defs, "CaptureElementStateResult", ["stateId"], "ElementStateId")
-    extract_inline_schema(master_defs, "AddOnViewpointModificationData", ["viewpointId"], "AddOnViewpointId")
-    replace_inline_schema_with_ref(master_defs, "ChangeFavoriteParameters", ["source"], "FavoriteSettingsSource", preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, 'ChangeLibraryPartOfElementsParameters', ['elementsWithLibraryPart', 'items'], 'ElementLibraryPartChange')  # fmt: skip
-    extract_union_variant(master_defs, "ElementLibraryPartChange", ["libraryPart"], 0, "LibraryPartByName")
-    replace_union_variant_with_ref(master_defs, "ElementLibraryPartChange", ["libraryPart"], 1, "LibraryPartByIndex")
-    extract_union_variant(master_defs, "ElementLibraryPartChange", ["libraryPart"], 2, "LibraryPartByGuid")
-    extract_union_variant(master_defs, 'ConvertAnalyticalLinksToNonShortestResult', ['links', 'items'], 0, 'ConvertedAnalyticalLink')  # fmt: skip
-    extract_inline_enum(master_defs, "UnitValueConversionData", ["preference"], "UnitValuePreference")
-    extract_union_variant(master_defs, 'CreateAddOnViewpointsResult', ['viewpoints', 'items'], 0, 'AddOnViewpointIdArrayItem')  # fmt: skip
-    extract_union_variant(master_defs, 'CreateAnalyticalLoadsParameters', ['loads', 'items'], 0, 'AnalyticalPointLoadData')  # fmt: skip
-    extract_union_variant(master_defs, 'CreateAnalyticalLoadsParameters', ['loads', 'items'], 1, 'AnalyticalEdgeLoadData')  # fmt: skip
-    extract_union_variant(master_defs, 'CreateAnalyticalLoadsParameters', ['loads', 'items'], 2, 'AnalyticalSurfaceLoadData')  # fmt: skip
-    extract_union_variant(master_defs, "CreateElementSetsResult", ["elementSets", "items"], 0, "ElementSetIdArrayItem")
-    extract_inline_schema(master_defs, "ElementSetIdArrayItem", ["elementSetId"], "ElementSetId")
-    extract_inline_schema(master_defs, "CreateLibraryPartResult", ["libraryPart"], "CreatedLibraryPart")
-    extract_inline_schema(master_defs, "LibraryPartData", ["parameters", "items"], "LibraryPartParameterData")
-    extract_inline_enum(master_defs, "LibraryPartParameterData", ["type"], "LibraryPartParameterType")
-    extract_union_variant(master_defs, "CreateSolidOperationsResult", ["results", "items"], 0, "SolidOperationResult")
-    extract_inline_schema(master_defs, 'ElementIFCClassificationReference', ['referencedSource'], 'IFCClassificationSource')  # fmt: skip
-    extract_inline_enum(master_defs, 'ElementIFCClassificationReference', ['source'], 'IFCClassificationReferenceSource')  # fmt: skip
-    extract_inline_enum(master_defs, "Model3DCount", ["componentType"], "Model3DComponentType")
-    extract_inline_enum(master_defs, "AddOnViewpointDetails", ["itemType"], "AddOnViewpointTypeOrUndefined")
-    extract_inline_schema(master_defs, "AnalyticalPointLoadDetails", ["geometry"], "AnalyticalPointLoadGeometry")
-    extract_union_variant(master_defs, 'GetAnalyticalMemberPartGeometriesResult', ['geometries', 'items'], 0, 'AnalyticalMemberPartNode')  # fmt: skip
-    extract_union_variant(master_defs, 'GetAnalyticalMemberPartGeometriesResult', ['geometries', 'items'], 1, 'AnalyticalMemberPartCurve')  # fmt: skip
-    extract_union_variant(master_defs, 'GetAnalyticalMemberTypesOfElementsResult', ['memberTypesOfElements', 'items'], 0, 'AnalyticalMemberTypeResult')  # fmt: skip
-    extract_union_variant(master_defs, 'GetAnalyticalReleasesResult', ['releases', 'items'], 0, 'AnalyticalReleaseResult')  # fmt: skip
-    extract_inline_enum(master_defs, "AvailableLibraryPart", ["type"], "AvailableLibraryPartType")
-    extract_union_variant(master_defs, 'GetBodyMaterialsOfElementsResult', ['bodyMaterials', 'items'], 0, 'ElementBodyMaterials')  # fmt: skip
-    extract_inline_schema(master_defs, "ElementBodyMaterials", ["bodies", "items"], "BodyMaterialDetails")
-    extract_union_variant(master_defs, 'GetCategoryValuesOfDefaultsResult', ['categoryValuesOfDefaults', 'items'], 0, 'DefaultCategoryValues')  # fmt: skip
-    extract_inline_schema(master_defs, "DefaultCategoryValues", ["categoryValues", "items"], "DefaultCategoryValue")
-    extract_union_variant(master_defs, 'GetClassificationItemVisibilityParameters', ['targets', 'items'], 0, 'ClassificationVisibilityElement')  # fmt: skip
-    extract_union_variant(master_defs, 'GetClassificationItemVisibilityParameters', ['targets', 'items'], 1, 'ClassificationVisibilityToolDefault')  # fmt: skip
-    extract_union_variant(master_defs, 'GetClassificationItemVisibilityParameters', ['targets', 'items'], 2, 'ClassificationVisibilityAttribute')  # fmt: skip
-    extract_inline_schema(master_defs, "GetCutPolygonsOfElementsParameters", ["cutPlane"], "ElementCutPlane")
-    extract_union_variant(master_defs, 'GetCutPolygonsOfElementsResult', ['cutPolygons', 'items'], 0, 'ElementCutPolygons')  # fmt: skip
-    extract_inline_schema(master_defs, "ElementCutPolygons", ["bodies", "items"], "BodyCutPolygons")
-    extract_inline_schema(master_defs, "BodyCutPolygons", ["polygons", "items"], "CutPolygon")
-    extract_inline_schema(master_defs, 'GetDimensionStandardsResult', ['dimensionStandards', 'items'], 'DimensionStandard')  # fmt: skip
-    extract_inline_schema(master_defs, "DimensionStandard", ["settings"], "DimensionStandardSettings")
-    extract_inline_schema(master_defs, "DimensionStandardSettings", ["linear"], "StandardLengthDimensionFormat")
-    extract_inline_schema(master_defs, "DimensionStandardSettings", ["angle"], "StandardAngleDimensionFormat")
-    extract_inline_enum(master_defs, "DrawingPrimitive", ["type"], "DrawingPrimitiveType")
-    extract_inline_enum(master_defs, "DrawingPrimitive", ["renovationStatus"], "DrawingPrimitiveRenovationStatus")
-    extract_inline_schema(master_defs, "DrawingPrimitive", ["polygons", "items"], "DrawingPrimitivePolygon")
-    extract_inline_schema(master_defs, "DrawingPrimitive", ["hatchBorder"], "DrawingPrimitiveHatchBorder")
-    extract_inline_schema(master_defs, "GetElementConnectionsResult", ["connections", "items"], "ElementConnection")
-    extract_inline_schema(master_defs, "ElementConnection", ["polygons", "items"], "ElementConnectionPolygon")
-    extract_union_variant(master_defs, "GetElementSetDataResult", ["elementSets", "items"], 0, "ElementSetDetails")
-    extract_inline_schema(master_defs, "ElementSetDetails", ["userData"], "ElementSetUserData")
-    extract_union_variant(master_defs, "GetElementUserDataResult", ["elementUserData", "items"], 0, "ElementUserData")
-    extract_inline_schema(master_defs, "ElementUserData", ["userData", "items"], "ElementUserDataPair")
-    extract_inline_schema(master_defs, "FavoriteDetails", ["properties", "items"], "FavoriteProperty")
-    extract_inline_enum(master_defs, "FavoriteProperty", ["status"], "FavoritePropertyStatus")
-    extract_inline_schema(master_defs, "FavoriteDetails", ["categoryValues", "items"], "FavoriteCategoryValue")
     extract_union_variant(master_defs, 'GetGraphicalOverrideStyleOfElementsResult', ['styles', 'items'], 0, 'GraphicalOverrideStyle')  # fmt: skip
-    extract_union_variant(master_defs, 'GetHotlinkDesignOptionTableDetailsResult', ['hotlinkDesignOptionTables', 'items'], 0, 'HotlinkDesignOptionTableDetails')  # fmt: skip
-    extract_inline_enum(master_defs, "HotlinkDesignOptionTableDetails", ["filterMode"], "HotlinkDesignOptionFilterMode")
-    extract_inline_schema(master_defs, 'HotlinkDesignOptionTableDetails', ['sets', 'items'], 'HotlinkDesignOptionSetDetails')  # fmt: skip
-    extract_inline_enum(master_defs, "HotlinkSourceStatusResult", ["status"], "HotlinkSourceStatus")
-    extract_union_variant(master_defs, 'GetHotspotsOfElementsResult', ['hotspotsOfElements', 'items'], 0, 'ElementHotspots')  # fmt: skip
-    extract_union_variant(master_defs, 'GetLCSOfAnalyticalMembersResult', ['localCoordinateSystems', 'items'], 0, 'AnalyticalMemberCoordinateSystem')  # fmt: skip
-    extract_inline_schema(master_defs, 'ElementLibraryPartTransformation', ['transformation'], 'LibraryPartTransformation')  # fmt: skip
-    extract_union_variant(master_defs, 'GetLinkedPropertyObjectsOfElementsParameters', ['elements', 'items'], 1, 'PropertyObjectToolDefault')  # fmt: skip
-    extract_inline_schema(master_defs, 'MEPPreferenceTableContainer', ['tables', 'items'], 'MEPPreferenceTableContainerDetails')  # fmt: skip
-    extract_inline_schema(master_defs, "MEPPreferenceTableContainerDetails", ["sizes"], "MEPPreferenceTableSizes")
-    extract_inline_enum(master_defs, "MEPRoutingParameters", ["type"], "MEPRoutingParameterElementType")
     extract_union_variant(master_defs, 'GetOpeningSymbolParametersResult', ['openings', 'items'], 0, 'OpeningSymbolParameters')  # fmt: skip
     extract_inline_schema(master_defs, 'OpeningSymbolParameters', ['cutSymbolParameters', 'items'], 'OpeningSymbolParameter')  # fmt: skip
-    extract_inline_schema(master_defs, "GetProjectPreferencesResult", ["zones"], "ZonePreferences")
-    extract_inline_schema(master_defs, "ZonePreferences", ["lowCeilingAreaReduction"], "LowCeilingAreaReduction")
-    extract_inline_schema(master_defs, "LowCeilingAreaReduction", ["heightLimits", "items"], "ZoneHeightLimit")
     extract_inline_enum(master_defs, "RenovationStatusName", ["status"], "RenovationStatus")
-    extract_inline_schema(master_defs, 'GetRevisionIssuesResult', ['customScheme', 'items'], 'RevisionIssueCustomSchemeItem')  # fmt: skip
     extract_inline_schema(master_defs, "GetSunSettingsResult", ["sunLight"], "SunLightSettings")
-    extract_union_variant(master_defs, 'GetSurfaceTypesOfElementsResult', ['surfaceTypes', 'items'], 0, 'ElementSurfaceTypes')  # fmt: skip
-    extract_inline_schema(master_defs, "ElementSurfaceTypes", ["polygons", "items"], "ElementSurfaceType")
-    extract_union_variant(master_defs, "ElementTextureCoordinates", ["bodies", "items"], 0, "BodyTextureCoordinates")
-    extract_union_variant(master_defs, "BodyTextureCoordinates", ["polygons", "items"], 0, "TextureCoordinate")
-    extract_union_variant(master_defs, 'GetURLReferencesOfElementsResult', ['urlReferences', 'items'], 0, 'ElementURLReference')  # fmt: skip
-    extract_inline_schema(master_defs, "LibraryPackage", ["dependencies", "items"], "LibraryPackageDependency")
-    extract_inline_schema(master_defs, "MEPAngleSet", ["angleDetails", "items"], "MEPAngleDetails")
-    extract_inline_schema(master_defs, "MEPElementData", ["defaults"], "MEPElementDefaults")
-    extract_inline_schema(master_defs, "MEPPreferenceTableChange", ["newRows", "items"], "MEPNewValuePreferenceRow")
-    extract_inline_schema(master_defs, "MEPReferenceSet", ["referenceIdDetails", "items"], "MEPReferenceIdDetails")
-    extract_inline_schema(master_defs, "MEPRoutingElementData", ["defaults"], "MEPRoutingElementDefaults")
-    extract_inline_schema(master_defs, "MEPRoutingElementDefaults", ["routingNode"], "MEPRoutingNodeDefaults")
-    extract_inline_schema(master_defs, "MEPRoutingNodeDefaults", ["elbow"], "MEPElbowDefaults")
-    replace_inline_schema_with_ref(
-        master_defs, "MEPRoutingNodeDefaults", ["transition"], "MEPTransitionDefaults", preserve_description=True
-    )
-    extract_inline_schema(master_defs, "MEPValuePreferenceTable", ["rows", "items"], "MEPValuePreferenceRow")
-    extract_union_variant(master_defs, 'ModifyMEPPreferenceTablesResult', ['addedTables', 'items'], 0, 'MEPAddedPreferenceTableId')  # fmt: skip
-    extract_inline_enum(master_defs, "ModifyPensParameters", ["target"], "PenTarget")
-    extract_inline_schema(master_defs, 'RevisionIssueModificationData', ['customSchemeData', 'items'], 'RevisionIssueCustomSchemeValue')  # fmt: skip
     extract_inline_enum(master_defs, 'OpeningDefaultFloorPlanParameters', ['floorPlanDisplayMode'], 'OpeningFloorPlanDisplayMode')  # fmt: skip
     extract_inline_enum(master_defs, "OpeningDefaultFloorPlanParameters", ["dividedOpeningMode"], "OpeningDividedMode")
     extract_inline_enum(master_defs, "OpeningDefaultFloorPlanParameters", ["openEdgeStyle"], "OpeningEdgeStyle")
@@ -738,61 +507,18 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_enum(master_defs, "OpeningExtrusionParameters", ["linkedStatus"], "OpeningLinkedStatus")
     extract_inline_enum(master_defs, "OpeningExtrusionParameters", ["shapeType"], "OpeningShapeType")
     extract_inline_enum(master_defs, "PhotoRenderParameters", ["format"], "PhotoRenderFormat")
-    extract_inline_schema(master_defs, 'ElementIFCClassificationReferenceRemoval', ['referencedSource'], 'IFCClassificationSourceReference')  # fmt: skip
-    extract_inline_schema(master_defs, 'ReorderDesignOptionSetsParameters', ['designOptionSets', 'items'], 'DesignOptionSetMove')  # fmt: skip
-    extract_inline_schema(master_defs, 'ReorderDesignOptionsInSetParameters', ['designOptions', 'items'], 'DesignOptionMove')  # fmt: skip
     extract_inline_schema(master_defs, "Set3DFilterAndCutSettingsParameters", ["settings"], "Filter3DSettingsUpdate")
     extract_inline_enum(master_defs, "Filter3DSettingsUpdate", ["filterMode"], "Filter3DMode")
     extract_inline_schema(master_defs, "Filter3DSettingsUpdate", ["elemTypeFilter", "items"], "ElementTypeVisibility")
-    extract_inline_schema(master_defs, 'SetElementUserDataParameters', ['elementUserData', 'items'], 'ElementUserDataUpdate')  # fmt: skip
     extract_inline_schema(master_defs, 'SetGraphicOverrideRuleOrderParameters', ['graphicOverrideRuleGroups', 'items'], 'GraphicOverrideRuleOrder')  # fmt: skip
     extract_inline_schema(master_defs, "SetGridSettingsParameters", ["settings"], "GridSettingsUpdate")
     extract_inline_schema(master_defs, "GridSettingsUpdate", ["backColor"], "GridColorUpdate")
-    extract_inline_schema(master_defs, 'ElementIFCClassificationReferenceUpdate', ['referencedSource'], 'IFCClassificationSourceData')  # fmt: skip
-    extract_union_variant(master_defs, 'SetLinkedPropertyObjectsOfElementsParameters', ['elementsWithLinkedPropertyObjects', 'items'], 0, 'LinkedPropertyObjectsByElement')  # fmt: skip
-    extract_union_variant(master_defs, 'SetLinkedPropertyObjectsOfElementsParameters', ['elementsWithLinkedPropertyObjects', 'items'], 1, 'LinkedPropertyObjectsByToolDefault')  # fmt: skip
     extract_inline_schema(master_defs, 'SetOpeningSymbolParametersParameters', ['elements', 'items'], 'OpeningSymbolParametersUpdate')  # fmt: skip
     extract_inline_schema(master_defs, 'OpeningSymbolParametersUpdate', ['cutSymbolParameters', 'items'], 'OpeningSymbolParameterUpdate')  # fmt: skip
     extract_inline_schema(master_defs, "SetPlaceSettingsResult", ["placeInfo"], "PlaceInfo")
-    extract_inline_schema(master_defs, "SetProjectPreferencesParameters", ["zones"], "ZonePreferencesUpdate")
-    extract_inline_schema(master_defs, 'ZonePreferencesUpdate', ['lowCeilingAreaReduction'], 'LowCeilingAreaReductionUpdate')  # fmt: skip
-    extract_inline_schema(master_defs, 'LowCeilingAreaReductionUpdate', ['heightLimits', 'items'], 'ZoneHeightLimitUpdate')  # fmt: skip
-    extract_inline_schema(master_defs, 'SetURLReferencesOfElementsParameters', ['elementsWithURLReferences', 'items'], 'ElementURLReferenceUpdate')  # fmt: skip
-    extract_inline_enum(master_defs, "ShellDetails", ["shellClass"], "ShellClass")
-    extract_inline_schema(master_defs, "UnmergeElementsParameters", ["elementPairs", "items"], "ElementUnmergePair")
-    extract_inline_schema(master_defs, "ElementConvexPolygons", ["convexPolygons", "items"], "ConvexPolygon")
 
     # Reuse equivalent contracts after all their named producers are available.
-    replace_inline_schema_with_ref(master_defs, 'AnalyticalRigidLinkSettings', ['endConnectionType'], 'AnalyticalLinkConnectionType', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'BreakHotlinkNodesParameters', ['hotlinkNodes', 'items'], 'HotlinkNodeReference', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'CaptureElementStateResult', ['type'], 'ElementStateType', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'AddOnViewpointData', ['parentViewpointId'], 'AddOnViewpointId', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'AddOnViewpointIdArrayItem', ['viewpointId'], 'AddOnViewpointId', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'DeleteElementSetsParameters', ['elementSets', 'items'], 'ElementSetIdArrayItem', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'DeleteHotlinkNodesParameters', ['hotlinkNodes', 'items'], 'HotlinkNodeReference', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetAddOnViewpointChildrenParameters', ['viewpointId'], 'AddOnViewpointId', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetAddOnViewpointChildrenResult', ['viewpointIds', 'items'], 'AddOnViewpointIdArrayItem', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetAddOnViewpointRootsResult', ['viewpointIds', 'items'], 'AddOnViewpointIdArrayItem', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetAddOnViewpointsParameters', ['viewpointIds', 'items'], 'AddOnViewpointIdArrayItem', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'AddOnViewpointDetails', ['viewpointId'], 'AddOnViewpointId', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'AddOnViewpointDetails', ['parentViewpointId'], 'AddOnViewpointId', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'DimensionStandardSettings', ['radial'], 'StandardLengthDimensionFormat', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'DimensionStandardSettings', ['level'], 'StandardLengthDimensionFormat', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'DimensionStandardSettings', ['elevation'], 'StandardLengthDimensionFormat', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'DimensionStandardSettings', ['doorWindow'], 'StandardLengthDimensionFormat', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'DimensionStandardSettings', ['parapet'], 'StandardLengthDimensionFormat', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'DimensionStandardSettings', ['area'], 'AreaDimensionFormat', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "DrawingPrimitive", ["rgbColor"], "ColorRGB", preserve_description=True)
-    replace_inline_schema_with_ref(master_defs, 'DrawingPrimitive', ['destBox'], 'BoundingBox2D', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetElementChangesSinceParameters', ['stateId'], 'ElementStateId', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetElementChangesSinceParameters', ['toStateId'], 'ElementStateId', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetElementSetDataParameters', ['elementSets', 'items'], 'ElementSetIdArrayItem', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetHotlinkDesignOptionTableDetailsParameters', ['hotlinkNodes', 'items'], 'HotlinkNodeReference', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetMEPPreferenceTableRowsResult', ['sizes'], 'MEPPreferenceTableSizes', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'MEPRoutingNodeParameters', ['preferredTransitionPlacement'], 'MEPPreferredTransitionPlacement', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'MEPRoutingSegmentParameters', ['connectionStyle'], 'MEPConnectionStyle', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'OpeningSymbolParameters', ['unCutSymbolParameters', 'items'], 'OpeningSymbolParameter', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'GetVisibleSkinStatusParameters', ['structureDisplay'], 'PartialStructureDisplay', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'OpeningExtrusionParametersUpdate', ['constraint'], 'OpeningConstraint', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'OpeningExtrusionParametersUpdate', ['limitType'], 'OpeningLimitType', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'OpeningExtrusionParametersUpdate', ['linkedStatus'], 'OpeningLinkedStatus', preserve_description=True)  # fmt: skip
@@ -803,37 +529,16 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, 'OpeningFloorPlanParametersUpdate', ['floorPlanDisplayMode'], 'OpeningFloorPlanDisplayMode', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'OpeningFloorPlanParametersUpdate', ['dividedOpeningMode'], 'OpeningDividedMode', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'OpeningFloorPlanParametersUpdate', ['openEdgeStyle'], 'OpeningEdgeStyle', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "OverriddenValue", ["color"], "ColorRGB", preserve_description=True)
     replace_inline_schema_with_ref(master_defs, 'OpeningPlacementData', ['extrusionParameters'], 'OpeningExtrusionParametersUpdate', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'OpeningPlacementData', ['floorPlanParameters'], 'OpeningFloorPlanParametersUpdate', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'ReleaseElementStateParameters', ['stateId'], 'ElementStateId', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'ElementUserDataUpdate', ['userData', 'items'], 'UserDataPair', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'GridSettingsUpdate', ['gridColor'], 'GridColorUpdate', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'MEPRoutingNodeParametersUpdate', ['elbow'], 'MEPElbowParameters', preserve_description=True)  # fmt: skip
 
-    replace_inline_schema_with_ref(master_defs, 'MEPRoutingNodeParametersUpdate', ['transition'], 'MEPTransitionDefaults', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'SetOpeningDefaultParameters', ['extrusionParameters'], 'OpeningExtrusionParametersUpdate', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'SetOpeningDefaultParameters', ['floorPlanParameters'], 'OpeningFloorPlanParametersUpdate', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'OpeningSymbolParametersUpdate', ['unCutSymbolParameters', 'items'], 'OpeningSymbolParameterUpdate', preserve_description=True)  # fmt: skip
 
     # Scalar/enum names retain their domain instead of exposing generic helper names.
     extract_inline_enum(master_defs, "OpeningSymbolParameter", ["type"], "OpeningSymbolParameterType")
-    extract_inline_schema(master_defs, "UserDataPair", ["key"], "UserDataKey")
-    replace_inline_schema_with_ref(master_defs, "UserDataKeysToDelete", ["items"], "UserDataKey")
-    replace_inline_schema_with_ref(master_defs, "ElementUserDataUpdate", ["keysToDelete", "items"], "UserDataKey")
-    replace_inline_schema_with_ref(master_defs, "GetElementUserDataParameters", ["keys", "items"], "UserDataKey")
-    extract_inline_schema(master_defs, "ModifyMEPPreferenceTablesParameters", ["referenceIdsToDelete", "items"], "MEPReferenceId")  # fmt: skip
-
-    # Preserve released and existing public names when inline models would take them
-    extract_inline_enum(master_defs, "GraphicOverrideCriterion", ["renovationStatus"], "GraphicOverrideRenovationStatus")  # fmt: skip
-    extract_union_variant(master_defs, "GetPropertyDefinitionsOfElementComponentsResult", ["propertyDefinitionsOfElementComponents", "items"], 0, "ComponentPropertyDefinitions")  # fmt: skip
-    extract_inline_schema(master_defs, "ComponentPropertyDefinitions", ["propertyDefinitions", "items"], "ComponentPropertyDefinition")  # fmt: skip
-    extract_inline_schema(master_defs, "MoveProjectInfoFieldsParameters", ["projectInfoFields", "items"], "ProjectInfoFieldMove")  # fmt: skip
-    extract_inline_schema(master_defs, "RenameProjectInfoFieldsParameters", ["projectInfoFields", "items"], "ProjectInfoFieldRename")  # fmt: skip
-    extract_inline_schema(master_defs, "GetGDLParametersOfLibraryPartsParameters", ["libraryParts", "items"], "LibraryPartGDLParameterQuery")  # fmt: skip
-    extract_union_variant(master_defs, "CreateLayoutResult", ["databases", "items"], 2, "CreatedLayoutWithPlacementError")  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "ShellData", ["shellClass"], "ShellClass", preserve_description=True)
-    replace_union_variant_with_ref(master_defs, "GetLinkedPropertyObjectsOfElementsParameters", ["elements", "items"], 0, "ElementIdArrayItem")  # fmt: skip
 
     replace_inline_schema_with_ref(master_defs, "GetModelViewOptionDetailsParameters", ["modelViewOptions", "items", "modelViewOptionId"], "ModelViewOptionId", preserve_description=True)  # fmt: skip
 
@@ -851,26 +556,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, "DimensionDetails", ["defaultWitnessForm"], "DimensionWitnessFormOrUnknown", preserve_description=True)  # fmt: skip
     extract_inline_enum(master_defs, "DimensionMarker", ["type"], "DimensionMarkerType")
     extract_inline_schema(master_defs, "FavoriteDefaults", ["marker"], "FavoriteDefaultMarker")
-    extract_inline_schema(master_defs, "RoofDetails", ["pivotEdges", "items"], "RoofPivotEdge")
-    extract_inline_schema(master_defs, "RoofPivotEdge", ["levels", "items"], "RoofPivotEdgeLevel")
-    extract_inline_enum(master_defs, "RoofPivotEdgeLevel", ["angleType"], "RoofPivotEdgeAngleType")
-    extract_inline_enum(master_defs, "RoofDetails", ["cutBodyType"], "RoofCutBodyType")
-    extract_inline_schema(master_defs, "RoofPivotEdgeChange", ["levels", "items"], "RoofPivotEdgeLevelUpdate")
-    replace_inline_schema_with_ref(master_defs, "RoofPivotEdgeLevelUpdate", ["angleType"], "RoofPivotEdgeAngleType", preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, "RoofWithDetails", ["pivotLine"], "RoofPivotLineUpdate")
-    extract_inline_enum(master_defs, "RoofEdgeTrim", ["trimType"], "RoofEdgeTrimType")
-    extract_inline_enum(master_defs, "RoofWithDetails", ["edgeTrims", "items", "trimType"], "EdgeTrimType")
-    replace_inline_schema_with_ref(master_defs, "ShellEdgeTrim", ["trimType"], "EdgeTrimType", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "ShellDetails", ["cutBodyType"], "ShellCutBodyType")
-    extract_inline_enum(master_defs, "SkylightData", ["anchorPoint"], "SkylightAnchorPoint")
-    replace_inline_schema_with_ref(master_defs, "SkylightDetails", ["anchorPoint"], "SkylightAnchorPoint", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "SkylightData", ["fixMode"], "SkylightFixMode")
-    replace_inline_schema_with_ref(master_defs, "SkylightDetails", ["fixMode"], "SkylightFixMode", preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, "CurtainWallFrameWithDetails", ["frameContour"], "CurtainWallFrameContourUpdate")
-    extract_inline_schema(master_defs, "StairDetails", ["baseLineEdges", "items"], "StairBaselineEdgeDetails")
-    extract_inline_enum(master_defs, "StairBaselineEdgeDetails", ["segmentType"], "StairBaselineSegmentTypeOrUnknown")
-    extract_inline_schema(master_defs, "StairDetails", ["baseLineVertices", "items"], "StairBaselineVertexDetails")
-    extract_inline_enum(master_defs, "StairBaselineVertexDetails", ["turnType"], "StairBaselineTurnTypeOrUnknown")
     extract_inline_schema(master_defs, "StairWithDetails", ["treads", "items"], "StairTreadUpdate")
     extract_inline_schema(master_defs, "StairWithDetails", ["risers", "items"], "StairRiserUpdate")
     extract_inline_schema(master_defs, "StairWithDetails", ["structures", "items"], "StairStructureUpdate")
@@ -879,170 +564,29 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_schema(master_defs, "StairData", ["structures", "items"], "StairStructureData")
     extract_inline_enum(master_defs, "StairStructureData", ["structureType"], "StairStructureType")
     replace_inline_schema_with_ref(master_defs, "StairStructureUpdate", ["structureType"], "StairStructureType", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "StairDetails", ["structureSymbols", "items", "structureType"], "StairStructureSymbolType")  # fmt: skip
-    extract_inline_schema(master_defs, "StairDetails", ["structureVisibilityOnStories", "items", "stories", "items", "structures", "items"], "StairStoryStructureVisibility")  # fmt: skip
-    extract_inline_enum(master_defs, "StairStoryStructureVisibility", ["structure"], "StairStoryStructureType")
-    extract_inline_enum(master_defs, "StairLayout", ["storyVisibility"], "StairStoryVisibility")
-    extract_inline_schema(master_defs, "GetProjectPreferencesResult", ["floorPlanCutPlane"], "FloorPlanCutPlanePreferences")  # fmt: skip
-    extract_inline_schema(master_defs, "FloorPlanCutPlanePreferences", ["bottomLevel"], "FloorPlanCutPlaneLevel")
-    replace_inline_schema_with_ref(master_defs, "FloorPlanCutPlanePreferences", ["topLevel"], "FloorPlanCutPlaneLevel", preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, "SetProjectPreferencesParameters", ["floorPlanCutPlane"], "FloorPlanCutPlanePreferencesUpdate")  # fmt: skip
-    extract_inline_schema(master_defs, "FloorPlanCutPlanePreferencesUpdate", ["bottomLevel"], "FloorPlanCutPlaneLevelUpdate")  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "FloorPlanCutPlanePreferencesUpdate", ["topLevel"], "FloorPlanCutPlaneLevelUpdate", preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, "GetProjectPreferencesResult", ["referenceLevels"], "ProjectReferenceLevels")
-    extract_inline_schema(master_defs, "ProjectReferenceLevels", ["level1"], "ProjectReferenceLevel")
-    replace_inline_schema_with_ref(master_defs, "ProjectReferenceLevels", ["level2"], "ProjectReferenceLevel", preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, "SetProjectPreferencesParameters", ["referenceLevels"], "ProjectReferenceLevelsUpdate")  # fmt: skip
-    extract_inline_schema(master_defs, "ProjectReferenceLevelsUpdate", ["level1"], "ProjectReferenceLevelUpdate")
-    replace_inline_schema_with_ref(master_defs, "ProjectReferenceLevelsUpdate", ["level2"], "ProjectReferenceLevelUpdate", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "ShowNotificationBubbleParameters", ["icon"], "NotificationBubbleIconInput")
-    extract_inline_enum(master_defs, "ShowNotificationBubbleParameters", ["largeIcon"], "NotificationBubbleLargeIconInput")  # fmt: skip
-    extract_inline_schema(master_defs, "ShowNotificationBubbleParameters", ["offset"], "NotificationBubbleOffsetInput")
-    extract_inline_enum(master_defs, "ShowNotificationBubbleResult", ["icon"], "NotificationBubbleIcon")
-    replace_inline_schema_with_ref(master_defs, "ShowNotificationBubbleResult", ["largeIcon"], "NotificationBubbleIcon", preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, "ShowNotificationBubbleResult", ["offset"], "NotificationBubbleOffset")
-    extract_inline_schema(master_defs, "ShowNotificationBubbleParameters", ["screenPoint"], "NotificationBubbleScreenPoint")  # fmt: skip
-    extract_inline_schema(master_defs, "SetHotlinkDesignOptionTablesParameters", ["hotlinkInstances", "items"], "HotlinkDesignOptionTableUpdate")  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "HotlinkDesignOptionTableUpdate", ["filterMode"], "HotlinkDesignOptionFilterMode", preserve_description=True)  # fmt: skip
-    extract_union_variant(master_defs, "GetHotlinkDesignOptionTablesResult", ["hotlinkDesignOptionTables", "items"], 0, "HotlinkDesignOptionTable")  # fmt: skip
-    extract_inline_enum(master_defs, "HotlinkDesignOptionTable", ["filterMode"], "HotlinkDesignOptionFilterModeOrUnknown")  # fmt: skip
-    extract_inline_schema(master_defs, "HotlinkDesignOptionTable", ["designOptionSets", "items"], "HotlinkDesignOptionSet")  # fmt: skip
-    extract_union_variant(master_defs, "GetPropertyEditabilityResult", ["editabilityOfElements", "items"], 0, "ElementPropertyEditabilityResult")  # fmt: skip
-    extract_union_variant(master_defs, "ElementPropertyEditabilityResult", ["propertyEditabilities", "items"], 0, "ElementPropertyEditabilityStatus")  # fmt: skip
-    extract_union_variant(master_defs, "GetPropertyEditabilityResult", ["editabilityOfElementTypeDefaults", "items"], 0, "ToolDefaultPropertyEditabilityResult")  # fmt: skip
-    extract_union_variant(master_defs, "ToolDefaultPropertyEditabilityResult", ["propertyEditabilities", "items"], 0, "ToolDefaultPropertyEditability")  # fmt: skip
 
     # Reuse equivalent contracts after extracting the first occurrence
-    extract_inline_schema(master_defs, "GetGDLDateResult", ["date"], "GDLDate")
-    replace_inline_schema_with_ref(master_defs, "SetGDLDateParameters", ["date"], "GDLDate", preserve_description=True)
     extract_inline_schema(master_defs, "Get3DDocumentSettingsResult", ["settings"], "Document3DSettings")
     extract_inline_schema(master_defs, "Document3DSettings", ["filterAndCutSettings"], "Document3DFilterAndCutSettings")
     extract_inline_enum(master_defs, "Document3DFilterAndCutSettings", ["filterMode"], "Document3DFilterMode")
     extract_inline_schema(master_defs, "Document3DSettings", ["projectionSetting"], "Document3DProjectionSetting")
     replace_inline_schema_with_ref(master_defs, "Set3DDocumentSettingsParameters", ["settings"], "Document3DSettings", preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, "Set3DDocumentSettingsResult", ["settings"], "Document3DSettings", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "PropertyDetails", ["propertyType"], "PropertyType")
-    extract_inline_enum(master_defs, "PropertyDetails", ["propertyCollectionType"], "PropertyCollectionType")
-    extract_inline_enum(master_defs, "PropertyDetails", ["propertyValueType"], "PropertyValueType")
-    extract_inline_enum(master_defs, "PropertyDetails", ["propertyMeasureType"], "PropertyMeasureType")
-    replace_inline_schema_with_ref(master_defs, "NameMatch", ["propertyType"], "PropertyType", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "NameMatch", ["propertyCollectionType"], "PropertyCollectionType", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "NameMatch", ["propertyValueType"], "PropertyValueType", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "NameMatch", ["propertyMeasureType"], "PropertyMeasureType", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "SearchPropertiesParameters", ["propertyType"], "PropertyType", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "PickAttributeFolderParameters", ["attributeType"], "PickableAttributeType")
-    replace_inline_schema_with_ref(master_defs, "PickAttributeParameters", ["attributeType"], "PickableAttributeType", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "GetMissingAttributesParameters", ["attributeTypes", "items"], "AttributeUsageType")  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "GetUnusedAttributesParameters", ["types", "items"], "AttributeUsageType")  # fmt: skip
-    extract_inline_schema(master_defs, "LampData", ["parameters", "items"], "ElementGDLParameterData")
-    replace_inline_schema_with_ref(master_defs, "ObjectData", ["parameters", "items"], "ElementGDLParameterData")
-    extract_union_variant(master_defs, "DeleteAndReplaceAttributesResult", ["attributes", "items"], 0, "AttributeReplacementResult")  # fmt: skip
-    extract_inline_schema(master_defs, "AttributeReplacementResult", ["attributes", "items"], "AffectedAttribute")
-    extract_union_variant(master_defs, "ReindexAttributesResult", ["attributes", "items"], 0, "AttributeReindexResult")
-    replace_inline_schema_with_ref(master_defs, "AttributeReindexResult", ["attributes", "items"], "AffectedAttribute")
 
     # Replace generic or mechanically derived names
-    extract_inline_schema(master_defs, "CheckPropertyValuesParameters", ["propertyValues", "items"], "PropertyValueCheckInput")  # fmt: skip
-    extract_inline_enum(master_defs, "ColumnVeneer", ["type"], "ColumnVeneerType")
-    extract_inline_schema(master_defs, "DeleteAndReplaceAttributesParameters", ["attributes", "items"], "DeleteAndReplaceAttributeData")  # fmt: skip
-    extract_inline_enum(master_defs, "DeleteAndReplaceAttributesParameters", ["attributeType"], "ReplaceableAttributeType")  # fmt: skip
-    extract_union_variant(master_defs, "GetAttributeIndexesResult", [], 0, "AttributeIndexSummary")
-    extract_union_variant(
-        master_defs, "AttributeIndexSummary", ["attributeIndexes", "items"], 0, "AttributeTypeIndexes"
-    )
-    extract_inline_schema(master_defs, "GetCollisionsParameters", ["settings"], "CollisionCheckSettings")
-    extract_union_variant(master_defs, "GetDesignOptionCombinationOfViewsResult", ["designOptionCombinationOfViews", "items"], 0, "ViewDesignOptionCombination")  # fmt: skip
-    extract_inline_enum(master_defs, "ViewDesignOptionCombination", ["status"], "ViewDesignOptionCombinationStatus")
-    extract_union_variant(master_defs, "GetGDLParametersOfLibraryPartsResult", ["gdlParametersOfLibraryParts", "items"], 0, "LibraryPartGDLParameters")  # fmt: skip
-    extract_inline_schema(master_defs, "LibraryPartGDLParameters", ["parameters", "items"], "LibraryPartStoredGDLParameter")  # fmt: skip
     extract_inline_schema(master_defs, "GetGDLUserGlobalsResult", ["globals", "items"], "GDLUserGlobal")
     extract_inline_enum(master_defs, "GDLUserGlobal", ["type"], "GDLUserGlobalType")
-    extract_union_variant(master_defs, "GetHotlinkDesignOptionTablesParameters", ["hotlinks", "items"], 0, "HotlinkDesignOptionsByNode")  # fmt: skip
-    extract_union_variant(master_defs, "GetHotlinkDesignOptionTablesParameters", ["hotlinks", "items"], 1, "HotlinkDesignOptionsByElement")  # fmt: skip
-    extract_inline_schema(master_defs, "GetLibraryPart2DPrimitivesResult", ["primitives", "items"], "LibraryPart2DPrimitive")  # fmt: skip
-    extract_inline_enum(master_defs, "LibraryPart2DPrimitive", ["type"], "LibraryPart2DPrimitiveType")
-    extract_inline_schema(master_defs, "GetLibraryPartParameterValuesParameters", ["libraryParts", "items"], "LibraryPartParameterValuesByName")  # fmt: skip
-    extract_union_variant(master_defs, "GetLibraryPartScriptsParameters", ["libraryParts", "items"], 0, "LibraryPartScriptQueryByName")  # fmt: skip
-    extract_union_variant(master_defs, "GetLibraryPartScriptsParameters", ["libraryParts", "items"], 1, "LibraryPartScriptQueryByElement")  # fmt: skip
-    extract_union_variant(master_defs, "GetLibraryPartTypeDetailsResult", ["libraryParts", "items"], 0, "LibraryPartTypeDetails")  # fmt: skip
-    extract_inline_enum(master_defs, "GetMarqueeResult", ["type"], "MarqueeType")
-    extract_inline_schema(master_defs, "GetMissingAttributesResult", ["missingAttributes", "items"], "MissingAttribute")
-    replace_inline_schema_with_ref(master_defs, "MissingAttribute", ["attributeType"], "AttributeUsageType")
-    replace_inline_schema_with_ref(master_defs, "MissingAttribute", ["modelViewOptionId"], "ModelViewOptionId", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "GetMissingAttributesParameters", ["sources", "items"], "MissingAttributeSource")
-    replace_inline_schema_with_ref(master_defs, "MissingAttribute", ["source"], "MissingAttributeSource", preserve_description=True)  # fmt: skip
     extract_union_variant(master_defs, "GetModelViewOptionDetailsResult", ["modelViewOptionDetails", "items"], 0, "ModelViewOptionDetails")  # fmt: skip
     extract_inline_schema(master_defs, "ModelViewOptionDetails", ["gdlOptions", "items"], "ModelViewOptionGDLOption")
     extract_inline_schema(master_defs, "ModelViewOptionGDLOption", ["guid"], "ModelViewOptionGDLOptionId")
-    extract_union_variant(master_defs, "GetSplineMaxDistancesResult", ["results", "items"], 0, "SplineMaxDistance")
-    extract_inline_schema(master_defs, "GetUnusedAttributesResult", ["attributeTypes", "items"], "UnusedAttributeTypeSummary")  # fmt: skip
-    extract_union_variant(master_defs, "ImportAttributesFromProjectResult", [], 0, "ImportedAttributesByType")
-    extract_union_variant(master_defs, "ImportedAttributesByType", ["attributesByType", "items"], 0, "AttributeImportTypeResult")  # fmt: skip
-    extract_inline_schema(master_defs, "AttributeImportTypeResult", ["attributes", "items"], "ImportedAttribute")
-    extract_inline_enum(master_defs, "ImportedAttribute", ["references", "items", "attributeType"], "ImportedAttributeReferenceType")  # fmt: skip
-    extract_inline_enum(master_defs, "InputConstraint", ["type"], "InputConstraintType")
     extract_inline_schema(master_defs, "InterpretAutoTextsParameters", ["autoTexts", "items"], "AutoTextExpression")
-    extract_union_variant(master_defs, "IsLibraryPartSubtypeOfResult", ["results", "items"], 0, "LibraryPartSubtypeCheck")  # fmt: skip
-    extract_inline_schema(master_defs, "LibraryOfLibraryPart", ["error"], "LibraryLookupError")
-    extract_inline_schema(master_defs, "LibraryOfLibraryPart", ["library"], "LibraryPartLocation")
-    extract_inline_schema(master_defs, "LibraryPartDetails", ["library"], "LibraryPartLibraryDetails")
-    extract_inline_schema(master_defs, "LibraryPartDetails", ["gsmObject", "scripts"], "LibraryPartObjectScriptAvailability")  # fmt: skip
-    extract_inline_schema(master_defs, "LibraryPartParameterValueList", ["items"], "LibraryPartParameterValue")
-    extract_inline_enum(master_defs, "LibraryPartParameterValue", ["type"], "LibraryPartParameterValueType")
-    extract_inline_schema(master_defs, "MEPFlexibleSegmentPolyline", ["items"], "MEPFlexibleSegmentPolylinePart")
-    extract_inline_enum(master_defs, "MEPFlexibleSegmentPolylinePart", ["type"], "MEPFlexibleSegmentPolylinePartType")
-    extract_inline_enum(master_defs, "ReindexAttributesParameters", ["attributeType"], "ReindexableAttributeType")
-    extract_inline_schema(master_defs, "ReindexAttributesParameters", ["attributes", "items"], "AttributeReindexData")
-    extract_inline_schema(master_defs, "RenameAttributesParameters", ["attributes", "items"], "AttributeRename")
-    extract_inline_enum(master_defs, "PickLibraryPartParameters", ["elementType"], "LibraryPartPickerElementType")
-    extract_inline_enum(master_defs, "PickLibraryPartSaveLocationParameters", ["libraryPartType"], "LibraryPartSaveLocationType")  # fmt: skip
-    extract_inline_schema(master_defs, "ResolveNamesResult", ["results", "items"], "ResolvedName")
-    extract_inline_enum(master_defs, "ResolvedName", ["status"], "NameResolutionStatus")
     extract_inline_schema(master_defs, "SetLibraryPartParametersParameters", ["libraryParts", "items"], "LibraryPartParametersUpdate")  # fmt: skip
     extract_inline_schema(master_defs, "LibraryPartParametersUpdate", ["parameters", "items"], "LibraryPartParameterUpdate")  # fmt: skip
-    extract_inline_schema(master_defs, "SetSectionsAndElevationsDetailsParameters", ["elementsWithDetails", "items"], "SectionOrElevationDetailsUpdate")  # fmt: skip
-    extract_union_variant(master_defs, "ShowScriptUIResult", [], 0, "ScriptUIShown")
-    extract_union_variant(master_defs, "SplitElementsResult", ["results", "items"], 0, "SplitElementParts")
-    extract_union_variant(master_defs, "SplitElementsResult", ["results", "items"], 1, "ElementNotSplit")
-    extract_inline_schema(master_defs, "StoreModulDataParameters", ["modulData", "items"], "ModuleDataEntry")
-    extract_inline_schema(master_defs, "UpdateLibraryPartSectionsParameters", ["sections", "items"], "LibraryPartSectionUpdate")  # fmt: skip
-    extract_inline_enum(master_defs, "LibraryPartSectionUpdate", ["type"], "LibraryPartSectionUpdateType")
-    extract_inline_schema(master_defs, "AnalyticalImportMappingTable", ["items", "items"], "AnalyticalImportMapping")
-    extract_union_variant(master_defs, "CheckPropertyValuesResult", ["results", "items"], 0, "PropertyValueCheck")
     extract_inline_schema(master_defs, "ConvertImagesParameters", ["images", "items"], "ImageConversionInput")
     extract_union_variant(master_defs, "ConvertImagesResult", ["images", "items"], 0, "ConvertedImage")
-    extract_inline_schema(master_defs, "FavoriteContents", ["properties", "items"], "FavoritePropertyValue")
-    extract_inline_schema(master_defs, "GetCommandsResult", ["commands", "items"], "TapirCommandDescription")
-    extract_inline_schema(master_defs, "GetSchedulesResult", ["schedules", "items"], "ScheduleSummary")
-    extract_inline_schema(master_defs, "GetSplineMaxDistancesParameters", ["splines", "items"], "SplineDistanceInput")
-    extract_inline_schema(master_defs, "ImportedAttribute", ["references", "items"], "ImportedAttributeReference")
     extract_union_variant(master_defs, "InterpretAutoTextsResult", ["values", "items"], 0, "InterpretedAutoText")
-    extract_inline_schema(master_defs, "LibraryPartSections", ["sections", "items"], "LibraryPartSection")
-    extract_inline_schema(master_defs, "ResolveNamesParameters", ["names", "items"], "NameToResolve")
 
     # Give inline records their domain and role.
-    extract_inline_schema(master_defs, 'ChangeLayoutSubsetSettingsParameters', ['subsets', 'items'], 'LayoutSubsetSettingsChange')  # fmt: skip
-    extract_union_variant(master_defs, 'ChangeLayoutSubsetSettingsResult', ['subsets', 'items'], 0, 'ChangedLayoutSubset')  # fmt: skip
-    extract_inline_schema(master_defs, 'GetElementFieldDefinitionsResult', ['fields', 'items'], 'ElementFieldDefinition')  # fmt: skip
-    extract_union_variant(master_defs, 'GetElementFieldsResult', ['elementFields', 'items'], 0, 'ElementFieldValues')  # fmt: skip
-    replace_union_variant_with_ref(master_defs, 'GetFieldsOfElementDefaultsResult', ['fieldsOfElementDefaults', 'items'], 0, 'ElementFieldValues')  # fmt: skip
-    extract_inline_schema(master_defs, 'SetFieldsOfElementDefaultsParameters', ['fieldsOfElementDefaults', 'items'], 'ToolDefaultFieldsUpdate')  # fmt: skip
-    extract_inline_schema(master_defs, 'SetElementFieldsParameters', ['elementsWithFields', 'items'], 'ElementFieldsUpdate')  # fmt: skip
-    extract_inline_schema(master_defs, 'SetCategoryValuesOfDefaultsParameters', ['categoryValues', 'items'], 'DefaultCategoryValueData')  # fmt: skip
-    extract_inline_schema(master_defs, 'RebuildMEPRoutingElementsParameters', ['routingElements', 'items'], 'MEPRoutingElementRebuildData')  # fmt: skip
-    extract_union_variant(master_defs, 'RebuildMEPRoutingElementsResult', ['elements', 'items'], 0, 'RebuiltMEPRoutingElement')  # fmt: skip
-    extract_inline_schema(master_defs, 'RebuiltMEPRoutingElement', ['guidMap', 'items'], 'MEPRoutingRebuildGuidMapItem')  # fmt: skip
-    extract_inline_schema(master_defs, "ProfileData", ["renameProfileModifiers", "items"], "ProfileModifierRename")
-    extract_inline_schema(master_defs, 'ProfileData', ['newProfileModifiers', 'items'], 'ProfileModifierCreationData')  # fmt: skip
-    extract_inline_schema(master_defs, "ProfileData", ["stretchZones"], "ProfileStretchZonesData")
-    extract_inline_schema(master_defs, "RoofWithDetails", ["contourPolygon"], "RoofContourPolygonUpdate")
-    extract_inline_schema(master_defs, 'SetInteriorElevationsDetailsParameters', ['interiorElevationsWithDetails', 'items'], 'InteriorElevationWithDetails')  # fmt: skip
-    extract_union_variant(master_defs, 'GetTypedPropertyValuesOfElementsResult', ['propertyValuesForElements', 'items'], 0, 'TypedPropertyValuesForElement')  # fmt: skip
-    extract_inline_schema(master_defs, "StairBoundary", ["edges", "items"], "StairBoundaryEdge")
-    extract_inline_schema(master_defs, 'StairStructureVisibilitySettings', ['stories', 'items'], 'StairStoryVisibilitySettings')  # fmt: skip
-    extract_inline_schema(master_defs, 'StairStoryVisibilitySettings', ['structures', 'items'], 'StairStructureLineVisibility')  # fmt: skip
-    extract_inline_schema(master_defs, 'StairStoryVisibilitySettings', ['fills', 'items'], 'StairStructureFillVisibility')  # fmt: skip
-    extract_inline_schema(master_defs, 'StairStoryVisibilitySettings', ['monolithParts', 'items'], 'StairMonolithPartVisibility')  # fmt: skip
     extract_inline_schema(master_defs, "ViewOptions", ["modelViewOptions"], "ModelViewOptions")
     replace_inline_schema_with_ref(master_defs, 'ViewOptionsUpdate', ['modelViewOptions'], 'ModelViewOptions', preserve_description=True)  # fmt: skip
     extract_union_variant(master_defs, 'GetRailingSegmentPatternsResult', ['railings', 'items'], 0, 'RailingSegmentPatternsResult')  # fmt: skip
@@ -1064,20 +608,12 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_schema(master_defs, "RailingNodeUpdate", ["post"], "RailingNodePostUpdate")
 
     # Keep distinct enums from displacing existing public names.
-    extract_inline_enum(master_defs, "AssemblySegmentLength", ["lengthType"], "AssemblySegmentLengthType")
     extract_inline_enum(master_defs, "ChangeMarkerDetails", ["linkType"], "ChangeMarkerLinkType")
-    extract_inline_enum(master_defs, "CurtainWallAccessoryDetails", ["category"], "CurtainWallAccessoryCategory")
-    extract_inline_enum(master_defs, "CurtainWallJunctionDetails", ["category"], "CurtainWallJunctionCategory")
     extract_inline_enum(master_defs, "DimensionWitnessPointText", ["content"], "DimensionWitnessTextContent")
     extract_inline_enum(master_defs, "CoordinateWitnessPoint", ["content"], "DimensionWitnessPointContent")
     extract_inline_enum(master_defs, "DimensionElevationMarker", ["arrowAngle"], "DimensionElevationArrowAngle")
-    extract_inline_enum(master_defs, "ElementFieldDefinition", ["kind"], "ElementFieldKind")
-    extract_inline_enum(master_defs, "SubsetData", ["numberingStyle"], "NumberingStyle")
     extract_inline_enum(master_defs, "LevelDimensionData", ["textContent"], "LevelDimensionTextContent")
     extract_inline_enum(master_defs, "LineArrowhead", ["type"], "LineArrowheadType")
-    extract_inline_enum(master_defs, "ProfileAreaMethod", ["type"], "ProfileAreaMethodType")
-    extract_inline_enum(master_defs, "ProfileModifierAnchor", ["type"], "ProfileModifierAnchorType")
-    extract_inline_enum(master_defs, "ProfileModifierEdge", ["direction"], "ProfileModifierEdgeDirection")
     extract_inline_enum(master_defs, "RadialDimensionData", ["textPosition"], "RadialDimensionTextPosition")
     extract_inline_enum(master_defs, "RadialDimensionData", ["textDirection"], "RadialDimensionTextDirection")
     extract_inline_enum(master_defs, 'RadialDimensionDetails', ['textPosition'], 'RadialDimensionTextPositionOrUnknown')  # fmt: skip
@@ -1091,32 +627,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_enum(master_defs, 'RailingRailEndDetails', ['fixtureConnection'], 'RailingRailEndFixtureConnection')  # fmt: skip
     extract_inline_enum(master_defs, "RailingRailEndDetails", ["arcAngleMode"], "RailingRailEndArcAngleMode")
     extract_inline_enum(master_defs, 'RailingRailEndDetails', ['secondExtrusionMode'], 'RailingRailEndSecondExtrusionMode')  # fmt: skip
-    extract_inline_enum(master_defs, "MEPRoutingRebuildGuidMapItem", ["kind"], "MEPRoutingRebuildGuidKind")
-    extract_inline_enum(master_defs, "RecreateNotCarriedOver", ["relation"], "RecreatedElementLostRelation")
-    extract_inline_enum(master_defs, "RoofDetails", ["overhangType"], "RoofOverhangType")
-    extract_inline_enum(master_defs, "RoofWithDetails", ["segmentType"], "RoofSegmentType")
-    replace_inline_schema_with_ref(master_defs, 'RoofDetails', ['segmentType'], 'RoofSegmentType', preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "RoofWithDetails", ["cutBodyType"], "RoofCutBodyTypeUpdate")
-    extract_inline_enum(master_defs, "ShellDetails", ["segmentType"], "ShellSegmentType")
-    extract_inline_enum(master_defs, "SlabEdgeTrim", ["trimType"], "SlabEdgeTrimType")
-    extract_inline_enum(master_defs, "StairBaseLineEdge", ["segmentType"], "SegmentType")
-    extract_inline_enum(master_defs, "StairDetails", ["baselinePosition"], "StairBaselinePositionOrUnknown")
-    extract_inline_enum(master_defs, "StairDetails", ["stairDisplayType"], "StairDisplayType")
-    extract_inline_enum(master_defs, "StairHeadroom", ["method"], "StairHeadroomMethod")
-    extract_inline_enum(master_defs, "StairRiserDetails", ["riserPosition"], "StairRiserPosition")
-    extract_inline_enum(master_defs, "StairStructureDetails", ["role"], "StairStructureRoleOrUnknown")
-    extract_inline_enum(master_defs, "StairStructureDetails", ["side"], "StairStructureSideOrUnknown")
-    extract_inline_enum(master_defs, "StairStructureDetails", ["structureType"], "StairStructureTypeOrUnknown")
-    extract_inline_enum(master_defs, "StairStructureDetails", ["bottomType"], "StairStructureBottomTypeOrUnknown")
-    extract_inline_enum(master_defs, "StairStructureDraining", ["side"], "StairDrainingSide")
-    extract_inline_enum(master_defs, "StairStructureSymbolSettings", ["structureType"], "StairSymbolStructureType")
-    extract_inline_enum(master_defs, 'StairDetails', ['walkingLineSymbolPosition'], 'StairWalkingLineSymbolPosition')  # fmt: skip
-    extract_inline_schema(master_defs, "StairDetails", ["uniformLeftRightSideSupports"], "StairUniformSideSupports")
-    extract_inline_enum(master_defs, "StairSideStructure", ["heightMeasure"], "StairSideStructureHeightMeasure")
-    extract_inline_enum(master_defs, 'StairStoryVisibilitySettings', ['relevantStories'], 'StairVisibilityStoryRange')  # fmt: skip
-    extract_inline_enum(master_defs, "StairStructureLineVisibility", ["structure"], "StairLineStructureType")
-    extract_inline_enum(master_defs, "ZoneDetails", ["boundaryMethod"], "ZoneBoundaryMethod")
-    extract_inline_enum(master_defs, 'ApplyFavoritesToElementsParameters', ['settingGroups', 'items'], 'FavoriteSettingGroup')  # fmt: skip
     extract_inline_enum(master_defs, "StairRiserData", ["role"], "Role")
     extract_inline_enum(master_defs, "StairRiserData", ["position"], "Position")
     extract_inline_enum(master_defs, "StairRiserData", ["crossSection"], "CrossSection")
@@ -1127,26 +637,17 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_enum(master_defs, "StairData", ["numberingType"], "NumberingType")
     extract_inline_enum(master_defs, "StairData", ["inputDirection"], "InputDirection")
     extract_inline_enum(master_defs, "StairData", ["stairDisplayType"], "StairDisplayTypeInput")
-    extract_inline_enum(master_defs, "StairLayout", ["breakLineAngleType"], "BreakLineAngleType")
-    extract_inline_enum(master_defs, "StairLayout", ["breakLinePositionType"], "BreakLinePositionType")
-    extract_inline_enum(master_defs, "ShellData", ["morphingRule"], "MorphingRule")
-    extract_inline_enum(master_defs, "ShellWithDetails", ["cutBodyType"], "ShellCutBodyTypeUpdate")
 
     # Keep write enums narrower than readback enums, preserving readback Unknown states.
-    extract_inline_enum(master_defs, 'AssemblySegmentLengthModification', ['lengthType'], 'AssemblySegmentLengthTypeInput')  # fmt: skip
     extract_inline_enum(master_defs, "ChangeMarkerWithDetails", ["linkType"], "ChangeMarkerLinkTypeInput")
 
     # Share equivalent contracts after their named producers.
-    replace_inline_schema_with_ref(master_defs, 'LayoutSubsetSettingsData', ['numberingStyle'], 'NumberingStyle', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'LevelDimensionData', ['secondTextContent'], 'LevelDimensionTextContent', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'LevelDimensionDetails', ['textContent'], 'LevelDimensionTextContent', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'LevelDimensionDetails', ['secondTextContent'], 'LevelDimensionTextContent', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'RailingDistributionChange', ['type'], 'RailingDistributionType', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'RailingDistributionChange', ['alignment'], 'RailingDistributionAlignment', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'RailingRailEndDetails', ['baseConnection'], 'RailingRailConnectionBase', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'ShellWithDetails', ['segmentType'], 'ShellSegmentType', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'ShellWithDetails', ['morphingRule'], 'MorphingRule', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'ShellDetails', ['morphingRule'], 'MorphingRule', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'StairDetails', ['walkingLinePosition'], 'WalkingLinePosition', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'StairDetails', ['numberingType'], 'NumberingType', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'StairDetails', ['inputDirection'], 'InputDirection', preserve_description=True)  # fmt: skip
@@ -1156,9 +657,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, 'StairWithDetails', ['numberingType'], 'NumberingType', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'StairWithDetails', ['inputDirection'], 'InputDirection', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'StairWithDetails', ['stairDisplayType'], 'StairDisplayTypeInput', preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "StairLayoutSettings", ["storyVisibility"], "StairStoryVisibilityInput")
-    extract_inline_enum(master_defs, "StairLayoutSettings", ["breakLineAngleType"], "StairBreakLineAngleTypeInput")
-    extract_inline_enum(master_defs, 'StairLayoutSettings', ['breakLinePositionType'], 'StairBreakLinePositionTypeInput')  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'StairRiserPartSettings', ['role'], 'Role', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, "StairRiserUpdate", ["role"], "Role", preserve_description=True)
     replace_inline_schema_with_ref(master_defs, "StairTreadData", ["role"], "Role", preserve_description=True)
@@ -1174,9 +672,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     replace_inline_schema_with_ref(master_defs, 'StairTreadUpdate', ['nosingType'], 'NosingType', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, "StairStructureUpdate", ["side"], "Side", preserve_description=True)
     replace_inline_schema_with_ref(master_defs, 'StairStructureUpdate', ['bottomType'], 'BottomType', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'StairStructureDrainingSettings', ['side'], 'StairDrainingSide', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'StairStructureFillVisibility', ['structureType'], 'StairSymbolStructureType', preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'StairSideStructureSettings', ['heightMeasure'], 'StairSideStructureHeightMeasure', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'ModifyLevelDimensionsParameters', ['levelDimensionsWithDetails', 'items', 'textContent'], 'LevelDimensionTextContent', preserve_description=True)  # fmt: skip
     replace_inline_schema_with_ref(master_defs, 'ModifyLevelDimensionsParameters', ['levelDimensionsWithDetails', 'items', 'secondTextContent'], 'LevelDimensionTextContent', preserve_description=True)  # fmt: skip
 
@@ -1187,17 +682,78 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
 
     # Name new scalar roles without displacing existing enum contracts.
     extract_inline_enum(master_defs, "DimensionTextPlacement", ["method"], "DimensionTextPlacementMethod")
-    extract_inline_enum(master_defs, "InsertStoryParameters", ["position"], "StoryInsertionPosition")
-    extract_inline_enum(master_defs, "ElementFieldDefinition", ["type"], "ElementFieldJsonType")
-    extract_inline_enum(master_defs, "StairStructureDraining", ["surfaceType"], "StairDrainingSurfaceType")
-    replace_inline_schema_with_ref(master_defs, 'StairStructureDrainingSettings', ['surfaceType'], 'StairDrainingSurfaceType', preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, 'InteriorElevationDetails', ['showOnStories'], 'InteriorElevationStoryVisibility')  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, 'InteriorElevationSettableDetails', ['showOnStories'], 'InteriorElevationStoryVisibility', preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, "RadialDimensionDetails", ["marker"], "RadialDimensionMarker")
-    replace_inline_schema_with_ref(master_defs, 'RadialDimensionMarker', ['type'], 'DimensionMarkerType', preserve_description=True)  # fmt: skip
 
     # Model View Options reads and updates expose the same extensible settings contract.
     replace_inline_schema_with_ref(master_defs, "ModelViewOptionDetails", ["modelViewOptions"], "ModelViewOptions", preserve_description=True)  # fmt: skip
 
-    # Layout subset reads and writes use the existing public numbering enum.
-    replace_inline_schema_with_ref(master_defs, "LayoutSubsetSettings", ["numberingStyle"], "NumberingStyle", preserve_description=True)  # fmt: skip
+    # Name new command payloads and result records without generic or plural-path names.
+    extract_inline_schema(master_defs, "DuplicateAttributesParameters", ["attributes", "items"], "AttributeDuplicationData")  # fmt: skip
+    extract_union_variant(master_defs, "DuplicateAttributesResult", ["attributeIds", "items"], 0, "DuplicatedAttribute")  # fmt: skip
+    extract_union_variant(master_defs, "GetPolygonVertexIdsOfElementsResult", ["polygonVertexIdsOfElements", "items"], 0, "ElementPolygonVertexIds")  # fmt: skip
+    extract_inline_schema(master_defs, "ElementPolygonVertexIds", ["contours", "items"], "PolygonVertexIdContour")
+    extract_inline_schema(master_defs, "PolygonVertexIdContour", ["points", "items"], "PolygonVertexId")
+    extract_inline_schema(master_defs, "GetZoneStampOfDefaultsResult", ["category"], "ZoneStampCategory")
+
+    # Keep complete preference readbacks distinct from partial page updates.
+    extract_inline_schema(master_defs, "GetProjectPreferencesResult", ["calculationRules"], "CalculationRulePreferences")  # fmt: skip
+    extract_inline_schema(master_defs, "SetProjectPreferencesParameters", ["calculationRules"], "CalculationRulePreferencesUpdate")  # fmt: skip
+    extract_inline_schema(master_defs, "GetProjectPreferencesResult", ["imagingAndCalculation"], "ImagingAndCalculationPreferences")  # fmt: skip
+    extract_inline_schema(master_defs, "SetProjectPreferencesParameters", ["imagingAndCalculation"], "ImagingAndCalculationPreferencesUpdate")  # fmt: skip
+    extract_inline_schema(master_defs, "GetProjectPreferencesResult", ["layouts"], "LayoutPreferences")
+    extract_inline_schema(master_defs, "SetProjectPreferencesParameters", ["layouts"], "LayoutPreferencesUpdate")
+    extract_inline_schema(master_defs, "GetProjectPreferencesResult", ["legacy"], "LegacyPreferences")
+    extract_inline_schema(master_defs, "SetProjectPreferencesParameters", ["legacy"], "LegacyPreferencesUpdate")
+    extract_inline_schema(master_defs, "GetProjectPreferencesResult", ["dataSafety"], "DataSafetyPreferences")
+
+    # Share equivalent rule items and page enums while preserving their domain.
+    extract_inline_schema(master_defs, "CalculationRulePreferences", ["elementRules", "items"], "CalculationRule")
+    replace_inline_schema_with_ref(master_defs, "CalculationRulePreferencesUpdate", ["elementRules", "items"], "CalculationRule")  # fmt: skip
+    extract_inline_enum(master_defs, "CalculationRule", ["propertyType"], "CalculationRuleQuantity")
+    extract_inline_enum(master_defs, "CalculationRule", ["elementTypes", "items"], "CalculationRuleElementType")
+    extract_inline_enum(master_defs, "ImagingAndCalculationPreferences", ["reportLevel"], "ImagingReportLevel")
+    replace_inline_schema_with_ref(master_defs, "ImagingAndCalculationPreferencesUpdate", ["reportLevel"], "ImagingReportLevel", preserve_description=True)  # fmt: skip
+    extract_inline_enum(master_defs, "ImagingAndCalculationPreferences", ["selectedElementsListing"], "SelectedElementsListingMode")  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "ImagingAndCalculationPreferencesUpdate", ["selectedElementsListing"], "SelectedElementsListingMode", preserve_description=True)  # fmt: skip
+    extract_inline_enum(master_defs, "LegacyPreferences", ["roofContourDisplay"], "LegacyRoofContourDisplay")
+    replace_inline_schema_with_ref(master_defs, "LegacyPreferencesUpdate", ["roofContourDisplay"], "LegacyRoofContourDisplay", preserve_description=True)  # fmt: skip
+
+    # New dimension enums must not displace existing beam, label or witness enums.
+    extract_inline_enum(master_defs, "BeamDetails", ["beamShape"], "BeamShape")
+    replace_inline_schema_with_ref(master_defs, "BeamWithDetails", ["beamShape"], "BeamShape", preserve_description=True)  # fmt: skip
+    extract_inline_enum(master_defs, "CoordinateWitnessPoint", ["witnessForm"], "WitnessForm")
+    extract_inline_enum(master_defs, "DimensionNote", ["anchorRow"], "DimensionNoteAnchorRow")
+    extract_inline_enum(master_defs, "DimensionNote", ["leaderShape"], "DimensionLeaderShape")
+    extract_inline_enum(master_defs, "DimensionElevationMarker", ["circleFill"], "DimensionElevationCircleFill")
+    extract_inline_enum(master_defs, "AngleDimensionData", ["textDirection"], "AngleDimensionTextDirection")
+    extract_inline_enum(master_defs, "AngleDimensionDetails", ["textDirection"], "AngleDimensionTextDirectionOrUnknown")  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "AngleDimensionWithDetails", ["textDirection"], "AngleDimensionTextDirection", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "AngleDimensionData", ["witnessForm"], "DimensionWitnessForm", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "AngleDimensionWithDetails", ["witnessForm"], "DimensionWitnessForm", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "AngleDimensionDetails", ["witnessForm"], "DimensionWitnessFormOrUnknown", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "RadialDimensionWithDetails", ["textPosition"], "RadialDimensionTextPosition", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "RadialDimensionWithDetails", ["textDirection"], "RadialDimensionTextDirection", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "RadialDimensionWithDetails", ["textContent"], "RadialDimensionTextContent", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "RadialDimensionData", ["textContent"], "RadialDimensionTextContent", preserve_description=True)  # fmt: skip
+    extract_inline_enum(master_defs, "AssociativeDimensionData", ["textFillOrder"], "DimensionTextFillOrder")
+    extract_inline_enum(master_defs, "DimensionDetails", ["textFillOrder"], "DimensionTextFillOrderOrUnknown")
+    replace_inline_schema_with_ref(master_defs, "AssociativeDimensionWithDetails", ["textFillOrder"], "DimensionTextFillOrder", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "AssociativeDimensionOnSectionData", ["textFillOrder"], "DimensionTextFillOrder", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "WallThicknessDimensionData", ["textFillOrder"], "DimensionTextFillOrder", preserve_description=True)  # fmt: skip
+
+
+def apply_ref_validation_gated_patches(master_defs: dict[str, Any]):
+    """Client refinements withheld upstream until Tapir PR #2520 is merged.
+
+    These alternatives originate in an inline input oneOf/anyOf, before local
+    enclosing-record extractions. Bare references there are the pattern reverted
+    by the Archicad crash workaround in #3211. Ordinary definition extractions and
+    unions inside existing shared definitions are not gated by this category.
+
+    Keep applying this stage locally: the client uses resolved #/$defs references.
+    Run after Temporary producers and before Permanent variant naming. Revisit
+    upstream eligibility after #2520 merges; patch retirement still requires
+    equivalent released definitions and consumer references.
+    """
+    print("Applying client schema patches gated upstream on Tapir PR #2520...")
+    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 0, "MarkerParameterUpdateByName")
+    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 1, "MarkerParameterUpdateByIndex")

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from code_generation.tapir.paths import tapir_paths
+from code_generation.shared.schema_comparison import schema_role
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,28 @@ def audit_local_refs(schema: dict[str, Any]) -> list[Finding]:
     return findings
 
 
+def audit_numeric_bounds(schema: Any, path: str = "$", role: str = "schema") -> list[Finding]:
+    """Reject legacy boolean bounds in the generated 2019-09 schema, excluding literal data."""
+    findings: list[Finding] = []
+    if role == "data":
+        return findings
+    if isinstance(schema, dict):
+        if role == "schema":
+            for keyword in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"):
+                if keyword in schema and (
+                    isinstance(schema[keyword], bool) or not isinstance(schema[keyword], (int, float))
+                ):
+                    findings.append(Finding("invalid-numeric-bound", f"{path}.{keyword}", "Expected a numeric bound."))
+        for key, value in schema.items():
+            findings.extend(
+                audit_numeric_bounds(value, f"{path}.{key}", "schema" if role == "map" else schema_role(key))
+            )
+    elif isinstance(schema, list):
+        for index, value in enumerate(schema):
+            findings.extend(audit_numeric_bounds(value, f"{path}[{index}]", role))
+    return findings
+
+
 def _public_definition_names(path: Path, tree: ast.Module) -> Iterable[tuple[str, int]]:
     for node in tree.body:
         if isinstance(node, ast.ClassDef):
@@ -174,6 +197,7 @@ def run_audit() -> list[Finding]:
 
     findings = audit_schema_names(schema)
     findings.extend(audit_local_refs(schema))
+    findings.extend(audit_numeric_bounds(schema))
     python_findings, trees = audit_python_files(GENERATED_PYTHON_FILES)
     findings.extend(python_findings)
     findings.extend(audit_generated_names(trees))

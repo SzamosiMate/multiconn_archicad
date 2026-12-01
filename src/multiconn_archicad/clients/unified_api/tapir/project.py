@@ -119,6 +119,7 @@ from multiconn_archicad.models.tapir.types import (
     AutoText,
     AutoTextKey,
     AutoTextName,
+    CalculationRulePreferencesUpdate,
     CalculationUnitPreferencesUpdate,
     ConvertedUnitValue,
     CreatedProjectInfoField,
@@ -145,7 +146,10 @@ from multiconn_archicad.models.tapir.types import (
     HotlinkSourceStatusResult,
     ImageColorDepth,
     ImageFormat,
+    ImagingAndCalculationPreferencesUpdate,
     InterpretedAutoText,
+    LayoutPreferencesUpdate,
+    LegacyPreferencesUpdate,
     NameToResolve,
     NoteAutoTextKeyword,
     NoteAutotextDetails,
@@ -1183,8 +1187,11 @@ class ProjectCommands:
     ) -> GetProjectPreferencesResult:
         """
         Gets pages of the project preferences (Options > Project Preferences): the working
-        units, the dimensions, the calculation units, the zones and the reference levels, and
-        the Floor Plan Cut Plane Settings. Further pages may follow.
+        units, the dimensions, the calculation units, the calculation rules (conditional element
+        rules and insulation and air fills), the zones, the reference levels, the legacy
+        settings, the layouts settings and the data safety settings (the temporary folder), the
+        Floor Plan Cut Plane Settings, and the Imaging and Calculation page of the Work
+        Environment.
 
         Args:
             preference_types (None | list[ProjectPreferenceType]): The preference pages to get.
@@ -2293,13 +2300,19 @@ class ProjectCommands:
         *,
         reference_levels: None | ProjectReferenceLevelsUpdate = None,
         floor_plan_cut_plane: FloorPlanCutPlanePreferencesUpdate | None = None,
+        legacy: LegacyPreferencesUpdate | None = None,
+        imaging_and_calculation: ImagingAndCalculationPreferencesUpdate | None = None,
+        layouts: LayoutPreferencesUpdate | None = None,
+        calculation_rules: CalculationRulePreferencesUpdate | None = None,
     ) -> SetProjectPreferencesResult:
         """
         Changes pages of the project preferences (Options > Project Preferences): the working
-        units, the dimensions, the calculation units, the zones and the reference levels, and
-        the Floor Plan Cut Plane Settings. Only the given fields change, the rest of each page
-        keeps its value. In Teamwork the PreferencesDialog lockable object set has to be
-        reserved first (ReserveLockableObjectSet). Available from Archicad 27.
+        units, the dimensions, the calculation units, the calculation rules, the zones, the
+        reference levels, the legacy settings and the layouts settings, the Floor Plan Cut Plane
+        Settings, and the Imaging and Calculation page of the Work Environment. The data safety
+        page is read only. Only the given fields change, the rest of each page keeps its value.
+        In Teamwork the PreferencesDialog lockable object set has to be reserved first
+        (ReserveLockableObjectSet). Available from Archicad 27.
 
         Args:
             working_units (None | WorkingUnitPreferencesUpdate)
@@ -2308,6 +2321,10 @@ class ProjectCommands:
             zones (None | ZonePreferencesUpdate)
             reference_levels (None | ProjectReferenceLevelsUpdate)
             floor_plan_cut_plane (FloorPlanCutPlanePreferencesUpdate | None)
+            legacy (LegacyPreferencesUpdate | None)
+            imaging_and_calculation (ImagingAndCalculationPreferencesUpdate | None)
+            layouts (LayoutPreferencesUpdate | None)
+            calculation_rules (CalculationRulePreferencesUpdate | None)
 
         Returns:
             SetProjectPreferencesResult
@@ -2324,6 +2341,10 @@ class ProjectCommands:
             "zones": zones,
             "referenceLevels": reference_levels,
             "floorPlanCutPlane": floor_plan_cut_plane,
+            "legacy": legacy,
+            "imagingAndCalculation": imaging_and_calculation,
+            "layouts": layouts,
+            "calculationRules": calculation_rules,
         }
         validated_params = SetProjectPreferencesParameters(**params_dict)
         response_dict = self._core.post_tapir_command(

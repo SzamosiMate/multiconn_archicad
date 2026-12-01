@@ -30,6 +30,20 @@ TAPIR_TYPE_ALIASES = {
     "FavoriteSource": "FavoriteSettingsSource",
     "LibraryPartMetadataData": "LibraryPartMetadataUpdate",
     "LibraryPartScriptData": "LibraryPartScriptsUpdate",
+    "AnalyticalExportElementPartId": "AnalyticalElementPartId",
+    "ClassificationVisibilityElement": "ElementIdArrayItem",
+    "ClassificationVisibilityAttribute": "AttributeIdArrayItem",
+    "RoofCutBodyType": "ShellBaseCutBodyType",
+    "ShellCutBodyType": "ShellBaseCutBodyType",
+    "EdgeTrimType": "EdgeTrimTypeUpdate",
+    "SegmentType": "StairBaselineSegmentType",
+    "BreakLineAngleType": "StairBreakLineAngleType",
+    "BreakLinePositionType": "StairBreakLinePositionType",
+    "MorphingRule": "ShellMorphingRule",
+    "RadialDimensionMarker": "DimensionMarker",
+    "AnchorPoint": "SkylightAnchorPoint",
+    "FixMode": "SkylightFixMode",
+    "ElemPartId": "AnalyticalElementPartId",
 }
 
 

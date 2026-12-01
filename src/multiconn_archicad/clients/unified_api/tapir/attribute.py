@@ -53,6 +53,8 @@ from multiconn_archicad.models.tapir.commands import (
     DeleteGraphicOverrideRulesResult,
     DeleteUserDataOfAttributesParameters,
     DeleteUserDataOfAttributesResult,
+    DuplicateAttributesParameters,
+    DuplicateAttributesResult,
     GetAttributeIndexesParameters,
     GetAttributesByTypeParameters,
     GetAttributesFromProjectParameters,
@@ -135,6 +137,7 @@ from multiconn_archicad.models.tapir.commands import (
     SetUserDataOfAttributesResult,
 )
 from multiconn_archicad.models.tapir.types import (
+    AttributeDuplicationData,
     AttributeFolder,
     AttributeFolderRename,
     AttributeHeadersWrapper,
@@ -156,6 +159,7 @@ from multiconn_archicad.models.tapir.types import (
     CompositeAttributeField,
     CompositeData,
     DeleteAndReplaceAttributeData,
+    DuplicatedAttribute,
     ElementType,
     ErrorItem,
     ExecutionResult,
@@ -1118,6 +1122,45 @@ class AttributeCommands:
         )
         validated_response = DeleteUserDataOfAttributesResult.model_validate(response_dict)
         return validated_response
+
+    def duplicate_attributes(self, attributes: list[AttributeDuplicationData]) -> list[DuplicatedAttribute | ErrorItem]:
+        """
+        Duplicates attributes of any type that can be created (layers, line types, fills,
+        composites, surfaces, layer combinations, zone categories, profiles, pen tables, MEP
+        systems, operation profiles, building materials), each given by attributeId or by
+        attributeType and attributeIndex, under a new name. The copy gets every setting of the
+        source with its extended definition (composite skins, profile geometry, fill pattern,
+        layer combination and pen table items), its classification items, the values of its
+        custom properties that are not the default, and from Archicad 26 its attribute folder. A
+        new name that is empty or already used by an attribute of the same type is an error
+        item, never a rename; pens and fonts cannot be created, so they are error items too.
+        Archicad chooses the index of the copy (ReindexAttributes can move it) and gives it a
+        new attribute id. What could not be copied (a classification item, a property value, the
+        folder) is listed in the warnings of the copy. Returns one item per input attribute.
+
+        Args:
+            attributes (list[AttributeDuplicationData]): The attributes to duplicate, of any
+                type that can be created (pens and fonts cannot).
+
+        Returns:
+            list[DuplicatedAttribute | ErrorItem]: One item per input attribute, in the input
+                order: the copy, or an error when no copy was made.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "attributes": attributes,
+        }
+        validated_params = DuplicateAttributesParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "DuplicateAttributes",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = DuplicateAttributesResult.model_validate(response_dict)
+        return validated_response.attributeIds
 
     def get_attribute_indexes(self, attribute_types: list[AttributeType]) -> AttributeIndexSummary:
         """
@@ -2477,7 +2520,8 @@ class AttributeCommands:
 
         Args:
             rule_group_names (list[str]): The names of the rule groups in their new order. The
-                groups not listed keep their order and follow the listed ones.
+                groups not listed keep their order and follow the listed ones. Built-in groups,
+                like the Renovation group, cannot be listed and keep their place.
 
         Returns:
             SuccessfulExecutionResult

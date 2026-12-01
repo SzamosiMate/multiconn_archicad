@@ -138,8 +138,11 @@ class ElementCreationCommands:
         arcPosition, optionally based on an Angle Dimension favorite. The dimensions are static
         (not associated with elements) and are created in the current database - the floor plan,
         or the section, elevation, interior elevation, worksheet or detail whose window is
-        active - or in the one given by databaseId. GetDetailsOfElements returns their lines,
-        arc and measured angle.
+        active - or in the one given by databaseId. The settings are those ModifyAngleDimensions
+        takes (pens, text height, text position and direction, witness lines, marker and the
+        text box with its leader line style); each new dimension is read back, and one that did
+        not keep a given setting fails with the settings named and is deleted again.
+        GetDetailsOfElements returns their lines, arc, measured angle and settings.
 
         Args:
             angle_dimensions_data (list[AngleDimensionData]): Array of data to create Angle
@@ -215,7 +218,11 @@ class ElementCreationCommands:
         """
         Creates associative dimensions from explicit witness point references: linear by
         default, or cumulative, baseline or elevation dimensions (appearance). A witness point
-        can also be static, given by its coordinate instead of an element.
+        can also be static, given by its coordinate instead of an element. The settings are
+        those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox,
+        textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine,
+        clipWitnessLine or witnessExtensionLine fails with the settings named and is deleted
+        again.
 
         Args:
             dimensions_data (list[AssociativeDimensionData])
@@ -277,9 +284,8 @@ class ElementCreationCommands:
         Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover
         fill and holes as ModifyBeams, besides the position, shape, slant and cross section;
         settings not given come from the Beam tool defaults or the favorite. Both commands take
-        the same segments array, which sets the cross section, taper and length of single
-        segments. Not written by either command: the surfaces of the beam segments, and the cut
-        fill pens before Archicad 27.
+        the same segments array, which sets the cross section, taper, length and surfaces of
+        single segments. Not written by either command: the cut fill pens before Archicad 27.
 
         Args:
             beams_data (list[BeamData])
@@ -534,7 +540,10 @@ class ElementCreationCommands:
         """
         Creates Label elements based on the given parameters, optionally on a given layer. A
         Symbol label can name its label library part in libraryPartName; it starts from the
-        Symbol label settings of the Label tool default or of the favorite in favoriteName.
+        Symbol label settings of the Label tool default or of the favorite in favoriteName. A
+        text label given neither text nor runs keeps the content of the favorite or of the Label
+        tool's current settings, autotext included; with parentElementId and no coordinates this
+        is Document > Label Selected Items: an associative label at its default position.
 
         Args:
             labels_data (list[LabelData]): Array of data to create Labels.
@@ -613,7 +622,9 @@ class ElementCreationCommands:
         Creates Level Dimension elements (the Level Dimension tool) based on the given
         parameters. With a parentElementId the dimension is associative: it shows the height of
         the parent element (Mesh, Slab, Roof ...) at its position and follows the element when
-        it changes.
+        it changes. The text box of each text (textBox and secondTextBox, DimensionNote: angle,
+        background and frame with their pens) is read back, and a new dimension that did not
+        keep one fails with the settings named and is deleted again.
 
         Args:
             level_dimensions_data (list[LevelDimensionData]): Array of data to create Level
@@ -880,19 +891,21 @@ class ElementCreationCommands:
         """
         Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an
         arc, a circle or a curved wall, linked to that element, with the dimension line ending
-        at dimensionLineEnd, optionally based on a Radial Dimension favorite, with the line pen,
-        marker, text height, pen, position and direction, a custom text and the centre mark. The
-        Archicad API does not document how a radial dimension stores the measured element, so
-        the link is written as GetDetailsOfElements reads it from dimensions placed by hand
-        (ownerElementInIndex and ownerElementLine can be given), and each new dimension is read
-        back: one Archicad did not link to the element, whose radius is not the element's, whose
-        dimension line Archicad moved off the given direction (it may lengthen the line so that
-        the text fits) or that did not keep a given setting fails with the values Archicad
-        stored and is deleted again. Archicad stores the link to a circle with the type Arc, and
-        to a curved wall with ownerElementInIndex -1, as for a dimension placed by hand. Tested
-        on Archicad 29 with circles, arcs and curved walls. The dimensions are created in the
-        current database or in the one given by databaseId; GetDetailsOfElements returns their
-        radius, base point and owner element.
+        at dimensionLineEnd, optionally based on a Radial Dimension favorite, with the settings
+        ModifyRadialDimensions takes: the line pen, marker, text height, pen, position and
+        direction, measured or custom text, the centre mark, onlyDimensionText, the prefix and
+        the text box of the dimension text (DimensionNote). The Archicad API does not document
+        how a radial dimension stores the measured element, so the link is written as
+        GetDetailsOfElements reads it from dimensions placed by hand (ownerElementInIndex and
+        ownerElementLine can be given), and each new dimension is read back: one Archicad did
+        not link to the element, whose radius is not the element's, whose dimension line
+        Archicad moved off the given direction (it may lengthen the line so that the text fits)
+        or that did not keep a given setting fails with the values Archicad stored and is
+        deleted again. Archicad stores the link to a circle with the type Arc, and to a curved
+        wall with ownerElementInIndex -1, as for a dimension placed by hand. Tested on Archicad
+        29 with circles, arcs and curved walls. The dimensions are created in the current
+        database or in the one given by databaseId; GetDetailsOfElements returns their radius,
+        base point, owner element and settings.
 
         Args:
             radial_dimensions_data (list[RadialDimensionData]): Array of data to create Radial
@@ -1161,9 +1174,11 @@ class ElementCreationCommands:
         line types, pens and fills of the structure symbols (structureSymbols,
         monolithStructureSymbols) with their visibility on the stories
         (structureVisibilityOnStories); settings not given come from the Stair tool defaults or
-        the favorite. Archicad lays out the boundaries and the walking lines from the baseline
-        and the flight width, and the API cannot write them: an item that gives one is refused
-        with an error that says so.
+        the favorite. A given walking direction or walking line is read back: a stair Archicad
+        did not keep it on is deleted again and its item fails with what Archicad made of it.
+        Archicad lays out the boundaries and the walking lines from the baseline and the flight
+        width, and the API cannot write them: an item that gives one is refused with an error
+        that says so.
 
         Args:
             stairs_data (list[StairData]): Array of data to create Stair elements.

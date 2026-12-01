@@ -63,11 +63,13 @@ from .types import (
     AttributeBuiltInPropertyValues,
     AttributeClassification,
     AttributeClassifications,
+    AttributeDuplicationData,
     AttributeFolder,
     AttributeFolderRename,
     AttributeFolders,
     AttributeHeadersOrError,
     AttributeId,
+    AttributeIdArrayItem,
     AttributeIds,
     AttributeIdsOrErrors,
     AttributeIndexSummary,
@@ -103,6 +105,8 @@ from .types import (
     BuildingMaterialData,
     BuildingMaterialPhysicalPropertiesList,
     CalculatedParametersOfElements,
+    CalculationRulePreferences,
+    CalculationRulePreferencesUpdate,
     CalculationUnitAreaFormat,
     CalculationUnitPreferences,
     CalculationUnitPreferencesUpdate,
@@ -132,8 +136,6 @@ from .types import (
     ClassificationSystemSummary,
     ClassificationSystemUpdate,
     ClassificationSystemsWithItems,
-    ClassificationVisibilityAttribute,
-    ClassificationVisibilityElement,
     ClassificationVisibilityToolDefault,
     Collision,
     CollisionCheckSettings,
@@ -168,6 +170,7 @@ from .types import (
     CurtainWallWithDetails,
     CustomSchemeItem,
     CutPlane,
+    DataSafetyPreferences,
     DatabaseDetails,
     DatabaseId,
     DatabaseIdArrayItem,
@@ -224,6 +227,7 @@ from .types import (
     DrawingsWithNewLink,
     DryRun,
     DryRunFlag,
+    DuplicatedAttribute,
     EditModeStateItem,
     EditabilityOfPropertyDefinitionDefaults,
     ElectricalCircuitConnectionData,
@@ -295,6 +299,7 @@ from .types import (
     ElementMEPRoutingParameters,
     ElementMirrorData,
     ElementNotSplit,
+    ElementPolygonVertexIds,
     ElementProfileValuesOrError,
     ElementPropertyEditabilityResult,
     ElementPropertyObjects,
@@ -341,6 +346,7 @@ from .types import (
     ErrorItem,
     ExecutionResult,
     ExecutionResults,
+    ExecutionResultsWithWarnings,
     FailedExecutionResult,
     FavoriteContents,
     FavoriteCreationConflictPolicy,
@@ -434,6 +440,8 @@ from .types import (
     ImageColorDepth,
     ImageConversionInput,
     ImageFormat,
+    ImagingAndCalculationPreferences,
+    ImagingAndCalculationPreferencesUpdate,
     ImportedAttributesByType,
     InputConstraint,
     InteriorElevationData,
@@ -472,10 +480,14 @@ from .types import (
     LayersOfElementDefaults,
     LayoutData,
     LayoutDatabaseId,
+    LayoutPreferences,
+    LayoutPreferencesUpdate,
     LayoutSetting,
     LayoutSettingsData,
     LayoutSubsetSettings,
     LayoutSubsetSettingsChange,
+    LegacyPreferences,
+    LegacyPreferencesUpdate,
     Length,
     LevelDimensionData,
     LevelDimensionsWithDetail,
@@ -502,6 +514,7 @@ from .types import (
     LibraryPartMetadataDetails,
     LibraryPartMetadataUpdate,
     LibraryPartName,
+    LibraryPartNameIndexOrGuid,
     LibraryPartNameOrGuid,
     LibraryPartNameOrIndex,
     LibraryPartOriginalLocation,
@@ -718,6 +731,7 @@ from .types import (
     PropertyValuesOrErrorArray,
     PublisherSet,
     RadialDimensionData,
+    RadialDimensionWithDetails,
     RailingData,
     RailingFromPolylineData,
     RailingRecreationData,
@@ -805,6 +819,7 @@ from .types import (
     TextMeasurementData,
     TextsWithDetail,
     ToolDefaultClassifications,
+    ToolDefaultFieldValues,
     ToolDefaultFieldsUpdate,
     ToolDefaultProperties,
     ToolDefaultPropertyEditabilityResult,
@@ -852,6 +867,8 @@ from .types import (
     ZonePreferencesUpdate,
     ZoneRecreationData,
     ZoneReductions,
+    ZoneStampCategory,
+    ZoneStampOfDefaults,
     ZoneWithDetails,
     Zoom,
 )
@@ -2605,6 +2622,14 @@ class DistributeElementsResult(TypedDict):
     executionResults: ExecutionResults
 
 
+class DuplicateAttributesParameters(TypedDict):
+    attributes: list[AttributeDuplicationData]
+
+
+class DuplicateAttributesResult(TypedDict):
+    attributeIds: list[DuplicatedAttribute | ErrorItem]
+
+
 class DuplicateDesignOptionCombinationsParameters(TypedDict):
     designOptionCombinations: list[DesignOptionCombinationIdArrayItem]
 
@@ -3181,9 +3206,7 @@ class GetClassificationItemParentsResult(TypedDict):
 
 
 class GetClassificationItemVisibilityParameters(TypedDict):
-    targets: list[
-        ClassificationVisibilityElement | ClassificationVisibilityToolDefault | ClassificationVisibilityAttribute
-    ]
+    targets: list[ElementIdArrayItem | ClassificationVisibilityToolDefault | AttributeIdArrayItem]
     classificationItemIds: ClassificationItemIds
 
 
@@ -3434,6 +3457,7 @@ class GetDetailsOfElementsParameters(TypedDict):
     fields: NotRequired[list[ElementDetailsField]]
     filter: NotRequired[ElementTypeFloorLayerFilter]
     additionalFields: NotRequired[list[ElementDetailsAdditionalField]]
+    readFromOtherDatabases: NotRequired[bool]
 
 
 class GetDetailsOfElementsResult(TypedDict):
@@ -3809,7 +3833,7 @@ class GetFieldsOfElementDefaultsParameters(TypedDict):
 
 
 class GetFieldsOfElementDefaultsResult(TypedDict):
-    fieldsOfElementDefaults: list[ElementFieldValues | ErrorItem]
+    fieldsOfElementDefaults: list[ToolDefaultFieldValues | ErrorItem]
 
 
 class GetFillsParameters(TypedDict):
@@ -4253,8 +4277,10 @@ class GetLibraryPartPicturesParameters(TypedDict):
 class GetLibraryPartPicturesResult(TypedDict):
     previewPicture: NotRequired[str]
     darkPreviewPicture: NotRequired[str]
-    gdlPictures: list[str]
+    gdlPictures: NotRequired[list[str]]
+    gdlPicturesError: NotRequired[str]
     darkGdlPictures: NotRequired[list[str]]
+    darkGdlPicturesError: NotRequired[str]
 
 
 class GetLibraryPartScriptsParameters(TypedDict):
@@ -4670,6 +4696,14 @@ class GetPolygonFromUserResult(TypedDict):
     arcs: NotRequired[list[PolyArc]]
 
 
+class GetPolygonVertexIdsOfElementsParameters(TypedDict):
+    elements: Elements
+
+
+class GetPolygonVertexIdsOfElementsResult(TypedDict):
+    polygonVertexIdsOfElements: list[ElementPolygonVertexIds | ErrorItem]
+
+
 class GetPrinterAndPlotterInfoResult(TypedDict):
     printer: PrinterInfo | ErrorItem
     plotter: PlotterInfo | ErrorItem
@@ -4770,6 +4804,11 @@ class GetProjectPreferencesResult(TypedDict):
     zones: NotRequired[ZonePreferences]
     referenceLevels: NotRequired[ProjectReferenceLevels]
     floorPlanCutPlane: NotRequired[FloorPlanCutPlanePreferences]
+    legacy: NotRequired[LegacyPreferences]
+    imagingAndCalculation: NotRequired[ImagingAndCalculationPreferences]
+    layouts: NotRequired[LayoutPreferences]
+    dataSafety: NotRequired[DataSafetyPreferences]
+    calculationRules: NotRequired[CalculationRulePreferences]
 
 
 class GetPropertiesOfToolDefaultsParameters(TypedDict):
@@ -5319,6 +5358,11 @@ class GetZoneReductionsResult(TypedDict):
     reductionsOfZones: list[ZoneReductions | ErrorItem]
 
 
+class GetZoneStampOfDefaultsResult(TypedDict):
+    stamp: ZoneStampOfDefaults
+    category: NotRequired[ZoneStampCategory]
+
+
 class GrantElementsParameters(TypedDict):
     elements: Elements
     userId: float
@@ -5392,6 +5436,8 @@ class ImportFavoritesParameters(TypedDict):
 
 
 class ImportFavoritesResult(TypedDict):
+    success: bool
+    addedFavoriteNames: NotRequired[list[str]]
     firstConflictName: NotRequired[str]
 
 
@@ -5570,7 +5616,7 @@ class ModifyBeamsParameters(TypedDict):
 
 
 class ModifyBeamsResult(TypedDict):
-    executionResults: ExecutionResults
+    executionResults: ExecutionResultsWithWarnings
 
 
 class ModifyCameraSetsParameters(TypedDict):
@@ -5602,7 +5648,7 @@ class ModifyColumnsParameters(TypedDict):
 
 
 class ModifyColumnsResult(TypedDict):
-    executionResults: ExecutionResults
+    executionResults: ExecutionResultsWithWarnings
 
 
 class ModifyCurtainWallFramesParameters(TypedDict):
@@ -5890,6 +5936,14 @@ class ModifyPropertyValueOfElementsParameters(TypedDict):
 
 
 ModifyPropertyValueOfElementsResult: TypeAlias = ExecutionResult
+
+
+class ModifyRadialDimensionsParameters(TypedDict):
+    radialDimensionsWithDetails: list[RadialDimensionWithDetails]
+
+
+class ModifyRadialDimensionsResult(TypedDict):
+    executionResults: ExecutionResults
 
 
 class ModifyRailingsParameters(TypedDict):
@@ -7455,6 +7509,10 @@ class SetProjectPreferencesParameters(TypedDict):
     zones: NotRequired[ZonePreferencesUpdate]
     referenceLevels: NotRequired[ProjectReferenceLevelsUpdate]
     floorPlanCutPlane: NotRequired[FloorPlanCutPlanePreferencesUpdate]
+    legacy: NotRequired[LegacyPreferencesUpdate]
+    imagingAndCalculation: NotRequired[ImagingAndCalculationPreferencesUpdate]
+    layouts: NotRequired[LayoutPreferencesUpdate]
+    calculationRules: NotRequired[CalculationRulePreferencesUpdate]
 
 
 class SetProjectPreferencesResult(TypedDict):
@@ -7465,6 +7523,10 @@ class SetProjectPreferencesResult(TypedDict):
     zones: NotRequired[ExecutionResult]
     referenceLevels: NotRequired[ExecutionResult]
     floorPlanCutPlane: NotRequired[ExecutionResult]
+    legacy: NotRequired[ExecutionResult]
+    imagingAndCalculation: NotRequired[ExecutionResult]
+    layouts: NotRequired[ExecutionResult]
+    calculationRules: NotRequired[ExecutionResult]
 
 
 class SetPropertyValueOfAttributesParameters(TypedDict):
@@ -7593,6 +7655,17 @@ class SetZoneLabelingSettingsParameters(TypedDict):
 
 
 SetZoneLabelingSettingsResult: TypeAlias = ExecutionResult
+
+
+class SetZoneStampOfDefaultsParameters(TypedDict):
+    libraryPart: NotRequired[LibraryPartNameIndexOrGuid]
+    useStampOfCategory: NotRequired[bool]
+    categoryAttributeId: NotRequired[AttributeId]
+
+
+class SetZoneStampOfDefaultsResult(TypedDict):
+    executionResult: ExecutionResult
+    stamp: NotRequired[ZoneStampOfDefaults]
 
 
 class SetZoomParameters(TypedDict):

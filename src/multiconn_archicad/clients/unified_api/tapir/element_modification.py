@@ -42,6 +42,8 @@ from multiconn_archicad.models.tapir.commands import (
     ModifyPicturesResult,
     ModifyPolylinesParameters,
     ModifyPolylinesResult,
+    ModifyRadialDimensionsParameters,
+    ModifyRadialDimensionsResult,
     ModifyRailingsParameters,
     ModifyRailingsResult,
     ModifyRoofsParameters,
@@ -86,6 +88,7 @@ from multiconn_archicad.models.tapir.types import (
     OpeningsWithDetail,
     PictureWithDetails,
     PolylineWithDetails,
+    RadialDimensionWithDetails,
     RailingsWithDetail,
     RoofWithDetails,
     ShellWithDetails,
@@ -93,6 +96,7 @@ from multiconn_archicad.models.tapir.types import (
     SlabWithDetails,
     StairWithDetails,
     SuccessfulExecutionResult,
+    SuccessfulExecutionResultWithWarnings,
     TextsWithDetail,
     WallWithDetails,
     WindowWithDetails,
@@ -112,9 +116,12 @@ class ElementModificationCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes the settings of existing Angle Dimension elements with the keys
-        CreateAngleDimensions takes and GetDetailsOfElements returns: smallArc, the pen, and the
-        text height and pen. Only the given settings are changed. The lines and the arc position
-        cannot be changed, as Archicad keeps them: delete the dimension and create it again with
+        CreateAngleDimensions takes and GetDetailsOfElements returns: smallArc, the pen, the
+        text height and pen, onlyDimensionText, the text position and direction, the witness
+        line form and value, the marker (DimensionMarker) and the text box of the dimension text
+        with the style of its leader line (DimensionNote). Only the given settings are changed,
+        also inside marker and textBox. The lines and the arc position cannot be changed, as
+        Archicad keeps them: delete the dimension and create it again with
         CreateAngleDimensions. The element is read back, so a value Archicad did not take is
         reported as a failure.
 
@@ -153,14 +160,19 @@ class ElementModificationCommands:
         Changes the settings of existing linear dimensions (the Dimension tool's elements, also
         in sections): the dimension type, the elevation origin and elevation marker, the line
         pen, the marker type, pen and size, the text placement method, the text height, pen,
-        frame, font and style (bold, italic, underline) and the witness line form and value,
-        with the same keys as the dimension creation commands. The text and witness line
-        settings are applied to every witness point. witnessPointTexts sets the text of single
-        witness points: the measured value or a custom text (which can contain the measured
-        value), superscript, the text position and the reset to the automatic text position;
-        GetDetailsOfElements reads them back with the same keys. Not written: the witness
-        points, the dimension line position and direction (use MoveElements), the witness
-        extension line and the hole and composite wall dimensioning settings.
+        frame, font and style (bold, italic, underline), the text box of the texts (textBox,
+        DimensionNote: angle, background, frame, alignment and leader line style), the drawing
+        order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and
+        value, the witness extension line and the clipping of the dimension and witness lines
+        (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the
+        opening heights and the layered element dimensioning, with the same keys as the
+        dimension creation commands. The text and witness line settings are applied to every
+        witness point. witnessPointTexts sets the text of single witness points: the measured
+        value or a custom text (which can contain the measured value), superscript, the text
+        position and the reset to the automatic text position; GetDetailsOfElements reads them
+        back with the same keys. The dimension is read back, and a setting Archicad did not keep
+        fails the item. Not written: the witness points, the dimension line position and
+        direction (use MoveElements).
 
         Args:
             dimensions_with_details (list[AssociativeDimensionWithDetails]): The linear
@@ -190,25 +202,32 @@ class ElementModificationCommands:
 
     def modify_beams(
         self, beams_with_details: list[BeamWithDetails]
-    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+    ) -> list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]:
         """
         Modifies Beam elements based on the given parameters. CreateBeams takes the same cut
         fill pens, cover fill and holes, and the same absolute zCoordinate of the reference line
         (with an optional floorIndex), and the same segments array, which changes the cross
-        section, taper and length of single segments and leaves the others as they are. Also
-        writes the floor plan display settings GetDetailsOfElements reads, under the same names:
-        story visibility, display option, view depth, uncut and overhead projection modes,
-        whether the contour lines and the reference axis are shown, and the pens and line types
-        of the cut contour, uncut, overhead, hidden and reference lines; each is read back after
-        the change, and one Archicad did not take fails the item. Not written: the surfaces of
-        the beam segments, and the cut fill pens before Archicad 27.
+        section, taper, length and the left, top, right, bottom, ends and extrusion surfaces of
+        single segments (the surfaces in the shape GetDetailsOfElements returns them) and leaves
+        the others as they are. Also writes the floor plan display settings GetDetailsOfElements
+        reads, under the same names: story visibility, display option, view depth, uncut and
+        overhead projection modes, whether the contour lines and the reference axis are shown,
+        and the pens and line types of the cut contour, uncut, overhead, hidden and reference
+        lines; each is read back after the change, and one Archicad did not take fails the item.
+        verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased are read back
+        too: one Archicad did not apply (a curve height on a beam that is not VerticallyCurved,
+        HorizontallyCurved without a non-zero arcAngle, the two cross section flags on a beam
+        with a custom profile) leaves the item a success with a warning naming the field, the
+        value sent and read back and the condition. Not written: the cut fill pens before
+        Archicad 27.
 
         Args:
             beams_with_details (list[BeamWithDetails])
 
         Returns:
-            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
-                results.
+            list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]: A list of
+                execution results, one per given item. A success may carry warnings about given
+                values Archicad did not apply.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -228,7 +247,7 @@ class ElementModificationCommands:
 
     def modify_columns(
         self, columns_with_details: list[ColumnWithDetails]
-    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+    ) -> list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]:
         """
         Modifies Column elements based on the given parameters. CreateColumns takes the same cut
         fill pens and cover fill. Also writes the floor plan display settings
@@ -239,14 +258,18 @@ class ElementModificationCommands:
         GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section,
         taper and length. A column Archicad does not let you edit (its layer is hidden or
         locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution
-        result naming the reason. Not written: the cut fill pens before Archicad 27.
+        result naming the reason. isFlipped, which Archicad does not apply to a column, and a
+        slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a
+        warning naming the field, the value sent and read back and the reason. Not written: the
+        cut fill pens before Archicad 27.
 
         Args:
             columns_with_details (list[ColumnWithDetails])
 
         Returns:
-            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
-                results.
+            list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]: A list of
+                execution results, one per given item. A success may carry warnings about given
+                values Archicad did not apply.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -532,10 +555,10 @@ class ElementModificationCommands:
         Changes existing Level Dimension elements: the position of the marker and the settings
         CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and
         size, plus sign, angle, origin, text content (measured or custom text with Autotext
-        keys) of both texts, and from Archicad 29 hide with associated element), with the same
-        keys, and the static level, the Static checkbox (staticLevel) and the owner element
-        (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not
-        change the Static checkbox).
+        keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide
+        with associated element), with the same keys, and the static level, the Static checkbox
+        (staticLevel) and the owner element (parentElementId, or ownerElementId as
+        GetDetailsOfElements reads it, which does not change the Static checkbox).
 
         Args:
             level_dimensions_with_details (list[LevelDimensionsWithDetail]): The Level
@@ -783,6 +806,48 @@ class ElementModificationCommands:
         validated_response = ModifyPolylinesResult.model_validate(response_dict)
         return validated_response.executionResults
 
+    def modify_radial_dimensions(
+        self, radial_dimensions_with_details: list[RadialDimensionWithDetails]
+    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+        """
+        Changes the settings of existing Radial Dimension elements with the keys
+        CreateRadialDimensions takes and GetDetailsOfElements returns, written by the same code:
+        the line pen, the marker (DimensionMarker), the text height, pen, position and
+        direction, measured or custom text, the centre mark, onlyDimensionText, the prefix (the
+        R of R 7.55) and the text box of the dimension text (DimensionNote). Only the given
+        settings are changed, also inside marker and textBox. The measured element and the
+        dimension line are not changed: delete the dimension and create it again with
+        CreateRadialDimensions. The element is read back, so a value Archicad did not take is
+        reported as a failure.
+
+        Args:
+            radial_dimensions_with_details (list[RadialDimensionWithDetails]): The Radial
+                Dimensions to change, each with the settings to change. Only the given settings
+                are changed, also inside marker and textBox; the keys are those
+                CreateRadialDimensions takes and GetDetailsOfElements returns. The measured
+                element and the dimension line cannot be changed here: delete the dimension and
+                create it again with CreateRadialDimensions.
+
+        Returns:
+            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
+                results.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "radialDimensionsWithDetails": radial_dimensions_with_details,
+        }
+        validated_params = ModifyRadialDimensionsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "ModifyRadialDimensions",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = ModifyRadialDimensionsResult.model_validate(response_dict)
+        return validated_response.executionResults
+
     def modify_railings(
         self, railings_with_details: list[RailingsWithDetail]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
@@ -796,7 +861,8 @@ class ElementModificationCommands:
         (visible, relative, horizontal offset, height) and handrails (visible, doubleHandrail,
         horizontal offset, height) of a segment by their index among that segment's rails and
         handrails, the pattern of a segment (segments[].pattern: the models of its inner posts,
-        panels and baluster sets and its distribution, which the inner posts, panels and
+        panels and baluster sets, with the panel's library part as a symbolId already used by a
+        railing panel of the project, and its distribution, which the inner posts, panels and
         baluster sets the railing has then follow) and the post model of a node (nodes[].post:
         vertical position). Archicad generates posts, inner posts, panels and baluster sets from
         these models; a change to a single one of them (innerPosts, panels, balusterSets, posts,
@@ -1007,30 +1073,32 @@ class ElementModificationCommands:
         the headroom (generation method, height and left and right offset; read back, and one
         Archicad did not apply is reported as an error), the finish and structure visibility,
         the extra top and bottom treads, the walking line position and offset, the step
-        numbering, the walking direction, the uniform finish, monolith and draining settings,
-        and for the flights and the landings the tread and riser settings (presence, thickness,
-        offset, nosing, riser cross section and position) and the structure of each side
-        (presence, type, underside shape and thickness, the monolith data of a Monolith
-        structure: thinning, thickness, bottom oversize, building material and fill, surfaces,
-        pens, line types and drainings, and the stringer data of a Side structure: width, height
-        above tread and how it is measured; the monolith and stringer data are read back, and
-        one Archicad did not apply is reported as an error), and the floor plan display: whether
-        it is Custom or by the Model View Options, and for the floor plan and the reflected
-        ceiling plan separately the stories the stair is shown on and whether its walking line,
-        numbering, up/down text, description and structure are shown, the symbol on each story
-        (above, top, middle, bottom and below the relevant stories), the break line (angle, gap
-        and position) and the line type, pen and symbol fill overrides, and the line types, pens
-        and fills of the structure symbols per structure type and view (structureSymbols) and of
-        the monolithic structure per view and visible or hidden part (monolithStructureSymbols),
-        and which structures, fills and monolithic parts are shown on each range of the relevant
-        stories, per view (structureVisibilityOnStories); these are read back, and one Archicad
-        did not apply is reported as an error. CreateStairs accepts the same settings. Only the
-        given settings are changed. Archicad solves the stair again within its baseline, so it
-        may adjust the step values; read them back with GetDetailsOfElements. A given going
-        (treadDepth) is pinned in the Rules and Standards as CreateStairs pins it, before the
-        given rules are written. Not written by this command: the baseline with its landings and
-        winders; the subelements (treads, risers, structures) take the per-part settings above
-        and cannot be written one by one through the API; the boundaries and the walking lines
+        numbering, the walking direction (the walking line and the direction are read back, and
+        one Archicad did not apply is reported as an error), the uniform finish, monolith and
+        draining settings, and for the flights and the landings the tread and riser settings
+        (presence, thickness, offset, nosing, riser cross section and position) and the
+        structure of each side (presence, type, underside shape and thickness, the monolith data
+        of a Monolith structure: thinning, thickness, bottom oversize, building material and
+        fill, surfaces, pens, line types and drainings, and the stringer data of a Side
+        structure: width, height above tread and how it is measured; the monolith and stringer
+        data are read back, and one Archicad did not apply is reported as an error), and the
+        floor plan display: whether it is Custom or by the Model View Options, and for the floor
+        plan and the reflected ceiling plan separately the stories the stair is shown on and
+        whether its walking line, numbering, up/down text, description and structure are shown,
+        the symbol on each story (above, top, middle, bottom and below the relevant stories),
+        the break line (angle, gap and position) and the line type, pen and symbol fill
+        overrides, and the line types, pens and fills of the structure symbols per structure
+        type and view (structureSymbols) and of the monolithic structure per view and visible or
+        hidden part (monolithStructureSymbols), and which structures, fills and monolithic parts
+        are shown on each range of the relevant stories, per view
+        (structureVisibilityOnStories); these are read back, and one Archicad did not apply is
+        reported as an error. CreateStairs accepts the same settings. Only the given settings
+        are changed. Archicad solves the stair again within its baseline, so it may adjust the
+        step values; read them back with GetDetailsOfElements. A given going (treadDepth) is
+        pinned in the Rules and Standards as CreateStairs pins it, before the given rules are
+        written. Not written by this command: the baseline with its landings and winders; the
+        subelements (treads, risers, structures) take the per-part settings above and cannot be
+        written one by one through the API; the boundaries and the walking lines
         GetDetailsOfElements reads, which Archicad lays out itself from the baseline and the
         flight width and which the API cannot write (here, in CreateStairs and in RecreateStairs
         an item that gives one is refused with an error that says so).

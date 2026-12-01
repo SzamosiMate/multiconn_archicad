@@ -313,10 +313,11 @@ class NavigatorCommands:
         Relinks a Drawing to a different source navigator item. Archicad has no in-place relink
         API, so this recreates the Drawing against the new source and deletes the original - the
         returned elementId is a NEW guid, not the input one. The Drawing Title marker's own
-        position is not preserved (undocumented Archicad limitation). The new source view is
-        made current before the Drawing is created (Archicad 27 or later), and the window and
-        story that were active when the command started are restored afterwards; the view
-        settings (zoom, layers, scale) shown in that window are not restored.
+        position is not preserved (undocumented Archicad limitation). The new Drawing gets the
+        old one's update type (Manual or Automatic). The new source view is made current before
+        the Drawing is created (Archicad 27 or later), and the window and story that were active
+        when the command started are restored afterwards; the view settings (zoom, layers,
+        scale) shown in that window are not restored.
 
         Args:
             drawings_with_new_links (list[DrawingsWithNewLink])
@@ -768,10 +769,11 @@ class NavigatorCommands:
 
     def create_sections(self, sections_data: list[SectionData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
-        Creates Section elements on the floor plan. A section looks to the left of its start to
-        end direction, with its depth line that far on that side. GetDetailsOfElements reads the
-        geometry of existing sections back. The floor plan must be the active window: creation
-        fails while a Section or Elevation window is active.
+        Creates Section elements on the floor plan, from any window. A section line is straight
+        (startCoordinate, endCoordinate) or staggered (mainCoordinates, an even number of
+        points, more than two, with right-angled breaks). A section looks to the left of its
+        first segment, with its depth line that far on that side. GetDetailsOfElements reads the
+        geometry of existing sections back.
 
         Args:
             sections_data (list[SectionData])
@@ -1785,7 +1787,7 @@ class NavigatorCommands:
 
     def get_view_settings(self, navigator_item_ids: list[NavigatorItemIdArrayItem]) -> list[ErrorItem | ViewSettings]:
         """
-        Gets the view settings of navigator items
+        Gets the view settings of navigator items, including a view's own (custom) layer states
 
         Args:
             navigator_item_ids (list[NavigatorItemIdArrayItem]): A list of navigator item
@@ -2042,9 +2044,11 @@ class NavigatorCommands:
         detail or worksheet the name and ID of the element behind the viewpoint are changed, for
         an interior elevation those of the segment the item stands for; the change is undone
         when the item does not show the new name. The name and ID of other Project Map items
-        (stories, schedules, ...) cannot be changed. Fails when Archicad refuses the change or
-        does not apply the new name or ID. With customName false the item drops its custom name
-        and follows its Project Map source again.
+        (stories, schedules, ...) cannot be changed. A publisher set cannot be renamed
+        (Archicad's API only reads publisher sets), so a new name or ID for the root item of a
+        publisher set is refused. Fails when Archicad refuses the change or does not apply the
+        new name or ID. With customName false the item drops its custom name and follows its
+        Project Map source again.
 
         Args:
             navigator_item_id (NavigatorItemId)
@@ -2374,7 +2378,9 @@ class NavigatorCommands:
         """
         Sets the renovation filter of the current window (Document > Renovation > Renovation
         Filter), given by its renovationFilterId from GetRenovationFilters or by its name. Saved
-        views keep their own filter: change that with SetViewSettings.
+        views keep their own filter: change that with SetViewSettings. A section, elevation,
+        interior elevation or 3D document that is not set to Auto-rebuild Model is refused,
+        because Archicad would ask about it in a dialog a JSON command cannot answer.
 
         Args:
             parameters (ActiveRenovationFilterById | ActiveRenovationFilterByName): Union model
