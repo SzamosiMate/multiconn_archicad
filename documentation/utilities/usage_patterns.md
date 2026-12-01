@@ -1,8 +1,14 @@
-# Batch Pipeline Usage Patterns & Cookbook
+# Combine batch operations
 
-This guide shows how to combine `BatchResult`, `BatchGrid`, `BatchRow`, `PopulationResults`, and `MultiPopulationResults` in failure-tolerant Archicad scripts.
+Start with [batch results](batch_results.md) for a complete read-only example,
+Grasshopper comparisons, and sample output. This cookbook shows how to combine `BatchResult`, `BatchGrid`, `BatchRow`, `PopulationResults`, and `MultiPopulationResults` in failure-tolerant Archicad scripts.
 
 ## The Core Mental Model
+
+A population is the ordered list of elements you started with. The snippets
+below are workflow patterns: they assume your application supplies element
+lists, properties, and any domain-specific helper functions. They are not
+standalone scripts.
 
 Every pipeline records facts about ordered populations:
 
@@ -242,7 +248,7 @@ The partial report retains all facts recorded up to the moment of failure.
 Read the main 3D elements on the combination's visible layers, including locked layers:
 
 ```python
-api = conn.unified
+# api is the UnifiedApi supplied to this operation.
 elements = api.utilities.element.get_elements_in_layer_combination("Coordination")
 ```
 
