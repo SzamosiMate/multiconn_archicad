@@ -115,9 +115,15 @@ The Official runner does not currently include the Tapir strict-audit or complet
 
 1. **Organize commands.** Merge provider metadata, omit Developer Commands, and separate element creation/modification groups. Write `unified/temp_files/01_organized_commands.json`.
 2. **Generate method code.** Inspect Pydantic models to derive required/optional arguments, annotations, payload construction, result handling, docstrings and dependencies. Write `02_commands_with_code.json`. Official `RenameNavigatorItem` has an explicit union handler; unsupported parameter-root unions raise.
-3. **Assemble modules.** Write grouped provider modules and `api.py` to `src/multiconn_archicad/clients/unified_api/`.
+3. **Assemble modules and reference manifest.** Write grouped provider modules and `api.py` to `src/multiconn_archicad/clients/unified_api/`, and write `code_generation/unified/reference_manifest.json` from the same assembly records.
 4. **Format outputs.** Run Ruff formatting on the generated unified package.
 5. **Generate method tests.** Generate Official/Tapir tests using schema-derived input/response data and mocked core command methods.
+
+The reference manifest is a checked-in, deterministic index for documentation builds. `format_version` versions its structure. `groups` records final module/class names and methods, including dry-run variants, their Python calls, original wire commands, descriptions, Tapir introduction versions and model dependencies. The dependency list covers models used to generate the method, including internal parameter/result wrappers; it is not a second signature or a transitive type graph. Official commands have a null `tapir_version`.
+
+`types` inventories definitions in the four generated Pydantic `types.py`/`commands.py` modules, with kinds `model`, `enum` and `alias`. Direct aliases to another indexed type have a `target`. `reexports` maps imported public model paths to their definition paths, so documentation can link imports without duplicating definitions. TypedDicts are outside this manifest's scope. Model inventory reads the final Python AST without importing the client; it includes compatibility aliases and generated conditional helper classes absent from the upstream name lists.
+
+Regenerate the manifest through the unified pipeline rather than editing it. The assembler reuses the group/class naming decisions made for the Python files and reads each emitted method's name instead of repeating name-conversion rules. Entries and dependencies are sorted, with no timestamp or local paths. Missing model dependencies and duplicate method IDs fail generation. Documentation should use the index for discovery and grouping, and read signatures, fields and detailed type documentation from Python. The manifest itself does not generate MkDocs pages.
 
 Parameters serialize in JSON mode with wire aliases, omitted `None` values, and default-valued fields excluded. Signatures and models retain their documented defaults. Direct defaulted Literal fields are preserved by the shared serializer, under a schema/model audit run for both providers before unified generation and after model generation. See the [serialization plan](optional-default-serialization-plan.md).
 

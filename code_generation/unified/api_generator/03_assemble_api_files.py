@@ -4,7 +4,7 @@ import pathlib
 import sys
 import textwrap
 
-from code_generation.tapir.paths import tapir_paths
+from code_generation.unified.api_generator.reference_manifest import command_entry, write_manifest
 
 
 def clean_group_name(group: str) -> str:
@@ -24,10 +24,20 @@ class FileAssembler:
     the final Python package structure for the unified_api.
     """
 
-    def __init__(self, commands_with_code: dict, output_dir: pathlib.Path):
+    def __init__(
+        self,
+        commands_with_code: dict,
+        output_dir: pathlib.Path,
+        *,
+        manifest_path: pathlib.Path,
+        models_dir: pathlib.Path | None = None,
+    ):
         self._commands = commands_with_code
         self._output_dir = output_dir
         self._class_info = {"tapir": [], "official": []}
+        self._manifest_path = manifest_path
+        self._models_dir = models_dir or pathlib.Path(__file__).resolve().parents[3] / "src/multiconn_archicad/models"
+        self._manifest_groups = []
 
     def assemble(self):
         """Runs the entire assembly process."""
@@ -35,6 +45,7 @@ class FileAssembler:
         self._create_directories()
         self._assemble_group_files()
         self._assemble_main_api_file()
+        write_manifest(self._manifest_path, self._manifest_groups, self._models_dir)
         print(f"✅ Assembly complete. Final files are in: {self._output_dir}")
 
     def _create_directories(self):
@@ -71,6 +82,19 @@ class FileAssembler:
                 output_path.write_text(file_content, encoding="utf-8")
 
                 self._class_info[source].append({"module": clean_name, "class": class_name})
+                self._manifest_groups.append(
+                    {
+                        "namespace": source,
+                        "name": clean_name,
+                        "title": group_name,
+                        "module": f"multiconn_archicad.clients.unified_api.{source}.{clean_name}",
+                        "class": class_name,
+                        "commands": sorted(
+                            [command_entry(cmd, source, clean_name, class_name) for cmd in sorted_commands],
+                            key=lambda command: command["name"],
+                        ),
+                    }
+                )
 
     def _create_imports_block(self, source: str, command_deps: set, type_deps: set) -> str:
         """Creates simple, single-line 'from ... import ...' statements."""
@@ -189,7 +213,7 @@ class FileAssembler:
             "        self.utilities = Utilities(self)",
             "",
             "    def read_header_metadata(self) -> HeaderMetadata | None:",
-            "        \"\"\"Read current metadata from the owning header, if one supplied a reader.\"\"\"",
+            '        """Read current metadata from the owning header, if one supplied a reader."""',
             "        if self._read_header_metadata is None:",
             "            return None",
             "        return self._read_header_metadata()",
@@ -211,6 +235,7 @@ def main():
     parser.add_argument(
         "--output-dir", required=True, type=pathlib.Path, help="Final output directory for the generated API package."
     )
+    parser.add_argument("--manifest-file", required=True, type=pathlib.Path, help="Output reference manifest JSON.")
     args = parser.parse_args()
 
     if not args.input_file.is_file():
@@ -220,7 +245,7 @@ def main():
     with open(args.input_file, "r", encoding="utf-8") as f:
         commands_with_code = json.load(f)
 
-    assembler = FileAssembler(commands_with_code, args.output_dir)
+    assembler = FileAssembler(commands_with_code, args.output_dir, manifest_path=args.manifest_file)
     assembler.assemble()
 
 
