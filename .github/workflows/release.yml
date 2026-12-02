@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published release tag to retry
+        description: Published release tag to publish (bypasses CI requirement)
         required: true
         type: string
 
@@ -72,7 +72,7 @@ jobs:
           ref: main
           path: automation
           persist-credentials: false
-      - name: Require successful CI for the tagged commit
+      - name: Resolve tagged commit (manual runs bypass CI)
         id: gate
         working-directory: automation
         run: python -m scripts.release_ci prepare

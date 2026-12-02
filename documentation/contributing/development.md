@@ -34,6 +34,25 @@ need separate attention; see the [code-generation brief](../../code_generation/d
 for the current checks. A mocked test pass is not evidence that a command works
 against every Archicad version.
 
+## Recover a stalled package release
+
+If an outage leaves CI stuck, manually run **Publish release** from `main`,
+with the existing published release tag. A manual run bypasses the CI requirement:
+
+```bash
+gh workflow run release.yml --ref main -f tag=v0.11.0 --repo SzamosiMate/multiconn_archicad
+```
+
+Use the tag of the release being recovered. The publisher builds that release's
+exact commit, checks the package version and distributions, tests installation,
+publishes to PyPI and attaches the files to the GitHub release. Draft releases
+are rejected; releases with both package files already attached are skipped.
+The recovery support must already be on `main`.
+
+Automatic publishing still requires successful CI from `test.yml` for a push to
+`main` at the exact tagged commit. A newer run that is still running or failed
+keeps automatic publishing blocked.
+
 ## Skills and workflows
 
 The repository's agent workflows live in `.agents/skills/`. Each `SKILL.md`

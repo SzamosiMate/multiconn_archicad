@@ -1,4 +1,4 @@
-"""Publish releases only after successful CI on the exact tagged commit."""
+"""Publish tagged releases, with an explicit manual override for the CI gate."""
 
 import argparse
 import json
@@ -18,10 +18,12 @@ def published(release):
     )
 
 
-def ready_commit(github, release):
+def ready_commit(github, release, *, require_ci=True):
     if release["draft"] or published(release):
         return ""
     sha = github.commit(release["tag_name"])
+    if not require_ci:
+        return sha
     query = urlencode({"head_sha": sha, "branch": "main", "event": "push"})
     runs = github.pages(f"actions/workflows/test.yml/runs?{query}", "workflow_runs")
     latest = max(runs, key=lambda run: run["id"], default=None)
@@ -73,13 +75,17 @@ def main():
         output("matrix", json.dumps({"include": [{"tag": tag} for tag in tags]}))
         output("has_releases", "true" if tags else "false")
     else:
-        # Recheck under the per-tag job lock, including any newer CI rerun.
-        sha = ready_commit(github, github.release(tag))
+        # Only an explicit manual publisher run bypasses CI. Recheck all other
+        # events under the per-tag job lock, including any newer CI rerun.
+        require_ci = os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+        sha = ready_commit(github, github.release(tag), require_ci=require_ci)
         output("commit", sha)
         output("state", "ready" if sha else "waiting")
-        print(
-            f"{tag}: CI passed; publishing {sha}" if sha else f"{tag}: waiting for successful CI, or already published"
-        )
+        if sha:
+            reason = "CI passed" if require_ci else "manual publish; CI requirement bypassed"
+            print(f"{tag}: {reason}; publishing {sha}")
+        else:
+            print(f"{tag}: draft, already published, or waiting for successful CI")
 
 
 if __name__ == "__main__":

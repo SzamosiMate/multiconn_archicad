@@ -28,9 +28,11 @@ builds and validates the wheel and source distribution, uploads them to PyPI,
 and attaches the same files to GitHub. The release is visible while the job runs;
 check Actions for completion.
 
-The full test suite runs in normal CI rather than again during publishing. If CI
-is missing, still running or unsuccessful, publishing stops before building or
-uploading. Once CI passes, rerun the release workflow for the same tag.
+The full test suite runs in normal CI rather than again during publishing.
+Automatic publishing waits if CI is missing, still running or unsuccessful.
+A manual **Publish release** run (`workflow_dispatch`) bypasses this CI requirement
+for recovery. It still builds the exact tagged commit and runs the version,
+distribution and installation checks before uploading.
 
 ## Documentation review
 
@@ -54,7 +56,8 @@ needs to be stored in GitHub.
 
 Merge the automation before using it for a release. To retry a failed publisher,
 re-run the workflow or manually run **Publish release** with the existing published
-tag. Drafts are rejected. Identical PyPI uploads can be retried; investigate
+tag. Manual runs bypass CI; automatic retries retain the CI gate. Drafts are
+rejected. Identical PyPI uploads can be retried; investigate
 conflicting files instead of deleting or replacing a published version. GitHub
 attachments are replaced by the same tag's build on retry.
 

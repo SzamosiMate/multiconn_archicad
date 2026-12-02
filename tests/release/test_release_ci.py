@@ -131,6 +131,7 @@ def test_prepare_outputs_exact_commit_or_waiting(github, monkeypatch, tmp_path):
     outputs = tmp_path / "outputs"
     monkeypatch.setenv("GITHUB_OUTPUT", str(outputs))
     monkeypatch.setenv("RELEASE_TAG", TAG)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "release")
     monkeypatch.setattr("sys.argv", ["release_ci", "prepare"])
     monkeypatch.setattr(release_ci, "GitHub", lambda: github)
     release_ci.main()
@@ -146,3 +147,43 @@ def test_api_pagination_includes_later_pages(monkeypatch):
     client = release_ci.GitHub()
     monkeypatch.setattr(client, "api", lambda endpoint: [1] * 100 if endpoint.endswith("&page=1") else [2])
     assert list(client.pages("releases")) == [1] * 100 + [2]
+
+
+@pytest.mark.parametrize("status,conclusion", [("queued", None), ("completed", "failure"), (None, None)])
+def test_manual_publish_bypasses_ci_but_resolves_the_release_tag(github, status, conclusion):
+    if status:
+        github.runs.append(ci_run(status, conclusion))
+    requested_tags = []
+    github.commit = lambda tag: requested_tags.append(tag) or "tagged-sha"
+    github.pages = lambda *args: pytest.fail("Manual publishing must not query CI runs")
+    assert release_ci.ready_commit(github, github.data, require_ci=False) == "tagged-sha"
+    assert requested_tags == [TAG]
+
+
+@pytest.mark.parametrize("guard", ["draft", "published"])
+def test_manual_publish_keeps_release_guards(github, guard):
+    if guard == "draft":
+        github.data["draft"] = True
+    else:
+        github.data["assets"] = [
+            {"name": "multiconn_archicad-0.10.2.tar.gz", "state": "uploaded"},
+            {"name": "multiconn_archicad-0.10.2-py3-none-any.whl", "state": "uploaded"},
+        ]
+    assert release_ci.ready_commit(github, github.data, require_ci=False) == ""
+
+
+@pytest.mark.parametrize("event_name", ["workflow_dispatch", "release", "workflow_run", "schedule"])
+def test_only_manual_publisher_event_bypasses_ci(github, monkeypatch, tmp_path, capsys, event_name):
+    outputs = tmp_path / "outputs"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(outputs))
+    monkeypatch.setenv("RELEASE_TAG", TAG)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event_name)
+    monkeypatch.setattr("sys.argv", ["release_ci", "prepare"])
+    monkeypatch.setattr(release_ci, "GitHub", lambda: github)
+    github.runs.append(ci_run("queued", None))
+    release_ci.main()
+    if event_name == "workflow_dispatch":
+        assert outputs.read_text() == "commit=tagged-sha\nstate=ready\n"
+        assert "CI requirement bypassed" in capsys.readouterr().out
+    else:
+        assert outputs.read_text() == "commit=\nstate=waiting\n"
