@@ -1,0 +1,20 @@
+{% extends "_base/class.html.jinja" %}
+
+{% block contents %}
+  {% block docstring %}{{ super() }}{% endblock %}
+  {% set definition -%}
+    {%- for name, field in class.extra.griffe_pydantic.fields().items() -%}
+      {%- if config.members is not sameas false and (config.members is not iterable or name in config.members) -%}
+        {%- if field.docstring -%}
+          {%- for line in (field.docstring.value | wordwrap(76)).split("\n") -%}
+<span class="c1"># {{ line | e }}</span>{{ "\n" }}
+          {%- endfor -%}
+        {%- endif -%}
+<span class="n">{{ name | e }}</span>: {% with expression = field.annotation %}{% include "expression.html.jinja" with context %}{% endwith %}
+        {%- if field.value is not none %} = <span class="n">{{ field.value | e }}</span>{% endif -%}
+        {{ "\n" }}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endset %}
+  <div class="highlight doc-model-fields"><pre><code>{{ definition }}</code></pre></div>
+{% endblock %}

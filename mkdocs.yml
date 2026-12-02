@@ -36,6 +36,37 @@ theme:
 
 plugins:
   - search
+  - mkdocstrings:
+      custom_templates: scripts/reference_templates
+      handlers:
+        python:
+          paths: [src]
+          options:
+            allow_inspection: false
+            docstring_style: google
+            docstring_section_style: list
+            docstring_options:
+              returns_multiple_items: false
+              returns_named_value: false
+            show_source: false
+            show_bases: false
+            show_labels: false
+            show_root_heading: true
+            show_root_full_path: false
+            show_signature_annotations: true
+            separate_signature: true
+            signature_crossrefs: true
+            members_order: source
+            inherited_members: false
+            extensions:
+              - scripts/reference_extension.py:ReferenceExtension
+              - griffe_pydantic
+
+extra_css:
+  - stylesheets/reference.css
+
+extra_javascript:
+  - javascripts/reference.js
 
 extra:
   social:
@@ -48,6 +79,7 @@ extra:
 
 hooks:
   - scripts/mkdocs_hooks.py
+  - scripts/reference_catalogue.py
 
 markdown_extensions:
   - admonition
@@ -100,6 +132,10 @@ nav:
       - Headless pipelines: building-applications/headless-automation.md
   - Reference:
       - Overview: reference/README.md
+      - Command catalogue: reference/commands/index.md
+      - Official commands:
+          - Element listing: reference/commands/official/element-listing.md
+          - Element listing types: reference/models/official/element-listing.md
       - Query contracts: utilities/element_query_reference.md
       - Query editors: utilities/element_query_editing.md
       - Compatibility: reference/compatibility.md

@@ -1,0 +1,57 @@
+/* Compact generated references without changing the guide layout. */
+.md-typeset .doc-object .doc-heading {
+  margin-top: 1.2em;
+  margin-bottom: 0.35em;
+}
+
+.md-typeset .doc-contents > p,
+.md-typeset .doc-contents > ul {
+  margin-top: 0.4em;
+  margin-bottom: 0.6em;
+}
+
+.md-typeset .doc-signature,
+.md-typeset .doc-model-fields {
+  margin-top: 0.35em;
+  margin-bottom: 0.6em;
+}
+
+/* Preserve the native hidden state when theme rules set display explicitly. */
+.md-typeset [hidden], .md-nav [hidden] { display: none !important; }
+
+.reference-controls {
+  margin: 0.8rem 0;
+}
+.reference-controls > label { font-weight: 600; font-size: 0.7rem; }
+.reference-query-row, .reference-select-row, .reference-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.reference-controls input, .reference-controls select, .reference-controls button {
+  font: inherit;
+  color: var(--md-default-fg-color);
+  background: var(--md-code-bg-color);
+  border: 0;
+  border-radius: 0;
+  padding: 0.35rem 0.55rem;
+}
+.reference-controls input { flex: 1 1 14rem; min-width: 0; }
+.reference-select-row > div { display: flex; align-items: center; gap: 0.4rem; }
+.reference-controls :focus-visible { outline: 2px solid var(--md-accent-fg-color); outline-offset: 2px; }
+.reference-controls button {
+  cursor: pointer;
+  background: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.reference-controls button:hover:not(:disabled) { background: var(--md-accent-fg-color); color: var(--md-accent-bg-color); }
+.reference-controls button:disabled { opacity: 0.45; cursor: default; }
+.md-typeset .reference-controls [role="status"] { font-size: 0.6rem; color: var(--md-default-fg-color--light); margin: 0.15rem 0 0; }
+.md-typeset .reference-results { list-style: none; margin: 0.5rem 0; }
+.md-typeset .reference-results > li { margin: 0; padding: 0.55rem 0; border-bottom: 1px solid var(--md-default-fg-color--lightest); }
+.reference-results > li > a { font-family: var(--md-code-font-family); font-weight: 600; overflow-wrap: anywhere; }
+.reference-result-meta { display: block; font-size: 0.65rem; color: var(--md-default-fg-color--light); }
+.md-typeset .reference-results p { margin: 0.2rem 0 0; font-size: 0.75rem; }

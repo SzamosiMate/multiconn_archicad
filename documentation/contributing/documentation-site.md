@@ -22,6 +22,61 @@ The output goes to the ignored `site/` folder. Fix warnings instead of disabling
 strict mode. The full navigation, theme, Markdown extensions, and Mermaid
 configuration are in [`mkdocs.yml`](../../mkdocs.yml).
 
+## Generated command reference
+
+The Element listing sample uses mkdocstrings to read command signatures and
+docstrings from `src/`. Its linked model page uses the Griffe Pydantic extension
+to extract field descriptions. Both are rebuilt by `mkdocs serve` and
+`mkdocs build`; no separate API-generation command is needed.
+
+[`reference_extension.py`](../../scripts/reference_extension.py) adapts the
+library's dynamic Pydantic base for static analysis and normalizes parameter
+entries that have a type but no description. It changes documentation metadata
+only. Source inspection is static: the build does not import MultiConn Archicad
+or connect to Archicad.
+
+Maintain descriptions in the schemas and code generator. The Markdown pages
+select which objects to display and add short examples; they do not copy the
+command signatures or model fields.
+
+### Reference layout
+
+Use `docstring_section_style` in `mkdocs.yml` to choose lists or tables for
+parameters and returns. The command page disables repeated `Raises` sections
+with `show_docstring_raises: false` and links to the shared error guide.
+
+Custom templates under
+[`scripts/reference_templates/`](../../scripts/reference_templates/) show each
+model's fields in one code block and each enum's values in one code block.
+Field descriptions become comments; type links remain clickable. Keep this
+content generated from the source rather than maintaining a second list of
+fields or enum values. The reference stylesheet adjusts spacing within generated
+objects without changing the guide layout.
+
+### Reference filters
+
+[`reference_catalogue.py`](../../scripts/reference_catalogue.py) builds
+`site/assets/command-catalogue.json` from public methods of the command groups
+exposed by `OfficialApi` and `TapirApi`. Group names and calling paths come from
+those containers rather than a maintained mapping. Rendered object anchors are
+detected during the build, so commands link to reference blocks as those become
+available. Other entries link to their source at the checked-out commit.
+
+The [command catalogue](../reference/commands/index.md) searches command names
+across groups and shows 50 results per page. Exact name matches come first.
+Choosing a namespace limits the group dropdown to its groups. A selected group
+is retained when available in the new namespace, otherwise it resets to all groups.
+Filters are saved in the URL so a filtered list can be shared or reloaded.
+Command-group pages and type pages filter their definitions directly, by name,
+and hide unmatched table-of-contents entries. Type sections with no matching
+definitions are hidden too. Without JavaScript, the references remain readable.
+
+The controls live in `documentation/javascripts/reference.js`. Check namespace
+and group filters, pagination, no-match messages, clear buttons, keyboard focus,
+and links to reference blocks when changing them. Serve the built site over HTTP
+for this check; opening the HTML directly from disk does not support fetching
+the catalogue index reliably.
+
 ## Links to files outside the site
 
 Keep links between guides relative. Links to source files, tests, examples,
