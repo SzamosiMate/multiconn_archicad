@@ -5,7 +5,7 @@ Run these commands from the repository root:
 
 ```bash
 uv sync --locked --group docs
-uv run --locked --group docs mkdocs serve
+uv run --locked --group docs python -m mkdocs serve
 ```
 
 Open the address printed by MkDocs. Changes to a page or the configuration
@@ -15,12 +15,15 @@ diagram in both light and dark mode.
 To check the complete static build:
 
 ```bash
-uv run --locked --group docs mkdocs build --strict
+uv run --locked --group docs python -m mkdocs build --strict
 ```
 
 The output goes to the ignored `site/` folder. Fix warnings instead of disabling
 strict mode. The full navigation, theme, Markdown extensions, and Mermaid
 configuration are in [`mkdocs.yml`](../../mkdocs.yml).
+
+Use `python -m mkdocs` so the repository root is on Python's import path for
+the local rendering hooks, including on Windows.
 
 ## Generated command reference
 

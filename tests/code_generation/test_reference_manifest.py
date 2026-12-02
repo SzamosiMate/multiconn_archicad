@@ -122,4 +122,5 @@ def test_checked_in_manifest_matches_emitted_methods_and_current_models(tmp_path
         manifest_path=tmp_path / "reference.json",
         models_dir=ROOT / "src/multiconn_archicad/models",
     ).assemble()
-    assert (tmp_path / "reference.json").read_bytes() == manifest_path.read_bytes()
+    # Git may check out the tracked manifest with CRLF on Windows.
+    assert (tmp_path / "reference.json").read_text(encoding="utf-8") == manifest_path.read_text(encoding="utf-8")

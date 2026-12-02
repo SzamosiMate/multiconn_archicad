@@ -38,7 +38,7 @@ jobs:
         run: uv sync --locked --only-group docs
 
       - name: Build and check documentation
-        run: uv run --locked --only-group docs mkdocs build --strict
+        run: uv run --locked --only-group docs python -m mkdocs build --strict
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
