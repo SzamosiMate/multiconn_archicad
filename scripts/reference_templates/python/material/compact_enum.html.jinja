@@ -1,0 +1,12 @@
+{% extends "_base/class.html.jinja" %}
+
+{% block contents %}
+  {% block docstring %}{{ super() }}{% endblock %}
+  {% set values = namespace(lines=[]) %}
+  {% for name, member in class.members.items() %}
+    {% if member.is_attribute and not name.startswith("_") %}
+      {% set values.lines = values.lines + [name ~ " = " ~ member.value] %}
+    {% endif %}
+  {% endfor %}
+  {{ values.lines | join("\n") | highlight(language="python") }}
+{% endblock %}
