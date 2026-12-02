@@ -1,107 +1,82 @@
-"""Build a command catalogue from the public Unified API without importing it."""
+"""Generate MkDocs reference pages and catalogue from the codegen manifest."""
 
-import ast
 from html.parser import HTMLParser
+from collections import Counter
 import json
 from pathlib import Path
-import subprocess
-from urllib.parse import quote
 
+from mkdocs.exceptions import PluginError
+from mkdocs.structure.files import File
 
-def discover_commands(root: Path, repo_url: str, revision: str) -> list[dict[str, str]]:
-    """Derive group names from the API containers, then index public methods."""
-    entries = []
-    api_root = root / "src" / "multiconn_archicad" / "clients" / "unified_api"
-    api = ast.parse((api_root / "api.py").read_text(encoding="utf-8"))
-    imports = {
-        alias.asname or alias.name: (node.module, alias.name)
-        for node in api.body
-        if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module
-        for alias in node.names
-    }
-    for container in api.body:
-        if not isinstance(container, ast.ClassDef) or container.name not in {"OfficialApi", "TapirApi"}:
-            continue
-        namespace = container.name.removesuffix("Api").lower()
-        for assignment in ast.walk(container):
-            if (
-                not isinstance(assignment, ast.Assign)
-                or not isinstance(assignment.value, ast.Call)
-                or not isinstance(assignment.value.func, ast.Name)
-            ):
-                continue
-            module_class = imports.get(assignment.value.func.id)
-            if not module_class:
-                continue
-            for target in assignment.targets:
-                if (
-                    not isinstance(target, ast.Attribute)
-                    or not isinstance(target.value, ast.Name)
-                    or target.value.id != "self"
-                    or target.attr.startswith("_")
-                ):
-                    continue
-                module, class_name = module_class
-                path = api_root.joinpath(*module.split(".")).with_suffix(".py")
-                tree = ast.parse(path.read_text(encoding="utf-8"))
-                command_class = next(
-                    node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name
-                )
-                for method in command_class.body:
-                    if not isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) or method.name.startswith("_"):
-                        continue
-                    summary = (ast.get_docstring(method) or "").split("\n\n", 1)[0]
-                    source_path = quote(path.relative_to(root).as_posix(), safe="/")
-                    entries.append(
-                        {
-                            "id": f"multiconn_archicad.clients.unified_api.{module}.{class_name}.{method.name}",
-                            "name": method.name,
-                            "namespace": namespace.title(),
-                            "group": target.attr,
-                            "call": f"api.{namespace}.{target.attr}.{method.name}",
-                            "summary": " ".join(summary.split())[:240],
-                            "url": f"{repo_url.rstrip('/')}/blob/{quote(revision, safe='')}/{source_path}#L{method.lineno}",
-                            "destination": "Source",
-                        }
-                    )
-    return sorted(entries, key=lambda entry: (entry["name"].casefold(), entry["id"]))
+from scripts.reference_pages import load_group_descriptions, load_manifest, reference_pages
 
 
 class _Anchors(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.ids = set()
+        self.ids = Counter()
 
     def handle_starttag(self, tag, attrs):
         if identifier := dict(attrs).get("id"):
-            self.ids.add(identifier)
+            self.ids[identifier] += 1
 
 
 _entries = []
 _rendered = {}
+_expected = set()
 
 
 def on_pre_build(config):
-    global _entries, _rendered
-    root = Path(config.config_file_path).resolve().parent
-    revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
-    _entries = discover_commands(root, config.repo_url, revision)
+    global _rendered
     _rendered = {}
 
 
+def on_files(files, *, config):
+    global _entries, _expected
+    root = Path(config.config_file_path).resolve().parent
+    manifest = load_manifest(root)
+    pages, sections, _entries = reference_pages(manifest, load_group_descriptions(root, manifest))
+    _expected = {record["id"] for record in manifest["types"]}
+    _expected.update(command["id"] for group in manifest["groups"] for command in group["commands"])
+    for path, content in pages.items():
+        if existing := files.get_file_from_path(path):
+            files.remove(existing)
+        files.append(File.generated(config, path, content=content))
+    for entry in _entries:
+        entry["url"] = f"{files.get_file_from_path(entry.pop('src_uri')).url}#{entry['id']}"
+    reference = next(item["Reference"] for item in config.nav if "Reference" in item)
+    labels = {next(iter(section)) for section in sections}
+    # mkdocs serve can reuse config; replace generated navigation on every build.
+    reference[:] = [item for item in reference if not labels.intersection(item)]
+    position = next(i for i, item in enumerate(reference) if "Command catalogue" in item) + 1
+    reference[position:position] = sections
+    return files
+
+
 def on_page_content(html, *, page, config, files):
+    if getattr(page, "meta", {}).get("reference_type_toc") == "letters":
+
+        def compact_toc(items):
+            kept = [item for item in items if not item.id.startswith("multiconn_archicad.models.")]
+            for item in kept:
+                item.children = compact_toc(item.children)
+            return kept
+
+        page.toc.items = compact_toc(page.toc.items)
     parser = _Anchors()
     parser.feed(html)
-    for identifier in parser.ids:
-        if identifier.startswith("multiconn_archicad.clients.unified_api."):
-            _rendered.setdefault(identifier, f"{page.url}#{quote(identifier, safe='.')}")
+    for identifier, count in parser.ids.items():
+        if identifier in _expected:
+            if count > 1 or identifier in _rendered:
+                raise PluginError(f"Duplicate reference definition: {identifier}")
+            _rendered[identifier] = f"{page.url}#{identifier}"
     return html
 
 
 def on_post_build(config):
-    for entry in _entries:
-        if url := _rendered.get(entry["id"]):
-            entry.update(url=url, destination="Reference")
+    missing = _expected - _rendered.keys()
+    if missing:
+        raise PluginError(f"Reference definitions missing ({len(missing)}): {', '.join(sorted(missing)[:10])}")
     output = Path(config.site_dir) / "assets" / "command-catalogue.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(_entries, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

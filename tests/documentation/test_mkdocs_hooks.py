@@ -1,8 +1,10 @@
 """Check website links without changing the Markdown used in a checkout."""
 
 from markdown import Markdown
+from types import SimpleNamespace
 
 from scripts.mkdocs_hooks import RepositoryLinks, repository_link
+from scripts import mkdocs_hooks
 
 
 def test_repository_links_preserve_revision_and_encoded_paths(tmp_path):
@@ -56,3 +58,13 @@ def test_markdown_links_change_but_code_examples_do_not(tmp_path):
     )
     assert 'href="https://github.com/example/project/tree/abc123/src"' in rendered
     assert "[Example](../src/)" in rendered
+
+
+def test_virtual_page_links_use_their_documentation_path(tmp_path, monkeypatch):
+    extension = RepositoryLinks(root=tmp_path, docs=tmp_path / "documentation", repo_url="", revision="")
+    monkeypatch.setattr(mkdocs_hooks, "_links", extension)
+    page = SimpleNamespace(file=SimpleNamespace(abs_src_path=None, src_uri="reference/generated.md"))
+    mkdocs_hooks.on_page_markdown(
+        "# Generated", page=page, config=SimpleNamespace(docs_dir=str(extension.docs)), files=None
+    )
+    assert extension.source == extension.docs / "reference/generated.md"

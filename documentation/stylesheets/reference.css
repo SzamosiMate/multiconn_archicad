@@ -1,4 +1,11 @@
 /* Compact generated references without changing the guide layout. */
+.reference-type {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 14rem;
+}
+@media print {
+  .reference-type { content-visibility: visible; }
+}
 .md-typeset .doc-object .doc-heading {
   margin-top: 1.2em;
   margin-bottom: 0.35em;
@@ -21,6 +28,22 @@
 
 .reference-controls {
   margin: 0.8rem 0;
+}
+/* Let the title scroll away; keep reference queries below Material's header. */
+.reference-controls[data-reference-filter] {
+  position: sticky;
+  top: 2.4rem;
+  z-index: 3;
+  padding: 0.3rem 0 0.2rem;
+  background: var(--md-default-bg-color);
+}
+.reference-type .doc-heading,
+.doc-function .doc-heading,
+.reference-controls[data-reference-filter] ~ h2 {
+  scroll-margin-top: 7rem;
+}
+@media print {
+  .reference-controls[data-reference-filter] { display: none; }
 }
 .reference-controls > label { font-weight: 600; font-size: 0.7rem; }
 .reference-query-row, .reference-select-row, .reference-pagination {
