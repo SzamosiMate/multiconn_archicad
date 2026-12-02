@@ -3,6 +3,12 @@ name: Publish documentation
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to deploy (for example v0.11.0)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -19,10 +25,21 @@ jobs:
       contents: read
       pages: read
     steps:
+      - name: Resolve the published release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName --jq 'if .isDraft then error("Release must be published") else .tagName end')
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+
       - name: Check out the published release
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ github.event.release.tag_name }}
+          ref: refs/tags/${{ steps.release.outputs.tag }}
           persist-credentials: false
 
       - name: Set up uv and Python
