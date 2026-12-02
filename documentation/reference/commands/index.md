@@ -3,9 +3,8 @@
 Find a Unified API command by name, across all Official and Tapir command groups.
 Use the namespace and group filters to narrow the results.
 
-Entries labelled **Reference** open a command's documentation. Other entries
-are labelled **Source** and open its Python implementation at this site's commit.
-The catalogue is assembled automatically when the site is built.
+Each result opens the command's generated reference page. The catalogue and
+reference navigation are assembled from the codegen manifest when the site builds.
 
 <section class="reference-controls" data-command-catalogue data-index-url="../../assets/command-catalogue.json" hidden>
   <label for="catalogue-query">Find commands by name</label>
@@ -30,7 +29,6 @@ The catalogue is assembled automatically when the site is built.
 </section>
 
 <noscript>
-The interactive catalogue needs JavaScript. You can still browse the
-<a href="official/element-listing/">Element listing commands</a> or use
-your browser's Find command on any reference page.
+The interactive catalogue needs JavaScript. Browse the Official and Tapir command
+sections in the navigation, or use your browser's Find command on a reference page.
 </noscript>

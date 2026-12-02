@@ -76,5 +76,5 @@ def on_config(config):
 
 def on_page_markdown(markdown, *, page, config, files):
     if _links is not None:
-        _links.source = Path(page.file.abs_src_path)
+        _links.source = Path(config.docs_dir) / page.file.src_uri
     return markdown

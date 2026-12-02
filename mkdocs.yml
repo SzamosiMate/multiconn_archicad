@@ -5,14 +5,20 @@ repo_url: https://github.com/SzamosiMate/multiconn_archicad
 repo_name: SzamosiMate/multiconn_archicad
 docs_dir: documentation
 site_dir: site
+watch:
+  - code_generation/unified/reference_manifest.json
+  - code_generation/unified/group_descriptions.json
+  - scripts
+  - src
 
 theme:
   name: material
+  custom_dir: scripts/theme
   logo: assets/logo-white.svg
+  favicon: assets/favicon.svg
   font: false
   features:
     - navigation.tabs
-    - navigation.sections
     - navigation.top
     - navigation.footer
     - search.highlight
@@ -65,9 +71,6 @@ plugins:
 extra_css:
   - stylesheets/reference.css
 
-extra_javascript:
-  - javascripts/reference.js
-
 extra:
   social:
     - icon: fontawesome/brands/github
@@ -82,6 +85,7 @@ hooks:
   - scripts/reference_catalogue.py
 
 markdown_extensions:
+  - md_in_html
   - admonition
   - tables
   - toc:
@@ -133,9 +137,6 @@ nav:
   - Reference:
       - Overview: reference/README.md
       - Command catalogue: reference/commands/index.md
-      - Official commands:
-          - Element listing: reference/commands/official/element-listing.md
-          - Element listing types: reference/models/official/element-listing.md
       - Query contracts: utilities/element_query_reference.md
       - Query editors: utilities/element_query_editing.md
       - Compatibility: reference/compatibility.md

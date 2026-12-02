@@ -24,20 +24,43 @@ configuration are in [`mkdocs.yml`](../../mkdocs.yml).
 
 ## Generated command reference
 
-The Element listing sample uses mkdocstrings to read command signatures and
-docstrings from `src/`. Its linked model page uses the Griffe Pydantic extension
-to extract field descriptions. Both are rebuilt by `mkdocs serve` and
-`mkdocs build`; no separate API-generation command is needed.
+The reference is built from the checked-in
+[`reference_manifest.json`](../../code_generation/unified/reference_manifest.json).
+Codegen supplies the public groups, methods, model names and relationships;
+the documentation does not rediscover those from the client containers.
+
+[`reference_pages.py`](../../scripts/reference_pages.py) turns that index into
+virtual Markdown pages. MkDocs builds them in memory: there is no generated
+Markdown tree to edit or commit. Navigation includes every command group and
+one filterable type page per namespace. Lists longer than 80 types use A–Z
+sections in the table of contents; filtering to 80 or fewer shows individual
+type names there instead. Each definition appears
+once in its Official or Tapir namespace; re-exported names link to that definition.
+
+mkdocstrings and Griffe read signatures, docstrings, model fields and enum values
+from `src/`. A documentation build does not run codegen. Regenerate the manifest
+with the unified pipeline when changing the generated API, then use the normal
+`mkdocs serve` or `mkdocs build` command. The preview watches the manifest,
+source and rendering scripts as well as the guides. Restart the preview after
+editing the Python rendering hooks to reload their modules.
 
 [`reference_extension.py`](../../scripts/reference_extension.py) adapts the
 library's dynamic Pydantic base for static analysis and normalizes parameter
-entries that have a type but no description. It changes documentation metadata
+entries that have a type but no description, including wrapped parameter and
+return headers. It changes documentation metadata
 only. Source inspection is static: the build does not import MultiConn Archicad
 or connect to Archicad.
 
-Maintain descriptions in the schemas and code generator. The Markdown pages
-select which objects to display and add short examples; they do not copy the
-command signatures or model fields.
+Maintain descriptions in the schemas and code generator. Generated pages select
+members from the manifest and link related parameter/result types automatically.
+Short group introductions live in one file:
+[`group_descriptions.json`](../../code_generation/unified/group_descriptions.json).
+It uses the manifest's namespace and group names as keys. Keep each description
+to one or two plain sentences about what the group does; examples belong in the
+guides. Command pages are fully generated, with no individual Markdown files or
+manual member lists. Missing, empty or obsolete group descriptions fail the build.
+The codegen skill maintains these introductions when groups are added, renamed
+or removed.
 
 ### Reference layout
 
@@ -55,12 +78,12 @@ objects without changing the guide layout.
 
 ### Reference filters
 
-[`reference_catalogue.py`](../../scripts/reference_catalogue.py) builds
-`site/assets/command-catalogue.json` from public methods of the command groups
-exposed by `OfficialApi` and `TapirApi`. Group names and calling paths come from
-those containers rather than a maintained mapping. Rendered object anchors are
-detected during the build, so commands link to reference blocks as those become
-available. Other entries link to their source at the checked-out commit.
+[`reference_catalogue.py`](../../scripts/reference_catalogue.py) adds the virtual
+files and navigation, then writes `site/assets/command-catalogue.json`. Every
+catalogue entry links to its generated reference anchor. Missing or unsupported
+manifests fail the build; missing or duplicate rendered definitions also fail it.
+The documentation tests check the table-of-contents threshold, type links, navigation on rebuild,
+and catalogue URLs with and without directory URLs.
 
 The [command catalogue](../reference/commands/index.md) searches command names
 across groups and shows 50 results per page. Exact name matches come first.
@@ -68,8 +91,16 @@ Choosing a namespace limits the group dropdown to its groups. A selected group
 is retained when available in the new namespace, otherwise it resets to all groups.
 Filters are saved in the URL so a filtered list can be shared or reloaded.
 Command-group pages and type pages filter their definitions directly, by name,
-and hide unmatched table-of-contents entries. Type sections with no matching
-definitions are hidden too. Without JavaScript, the references remain readable.
+and hide unmatched table-of-contents entries. Models, enums and aliases all
+participate in the type filter. Without JavaScript, the references remain readable.
+
+Type pages include a compact name/anchor index generated from the manifest, so
+the filter does not scan model headings. The theme override in
+[`scripts/theme/main.html`](../../scripts/theme/main.html) initializes the reference
+controls before Material's header widgets, giving in-page search priority.
+Off-screen type blocks use `content-visibility: auto`
+to defer layout and painting; their content stays in the document for direct
+links and browser Find. Printing renders the complete definitions.
 
 The controls live in `documentation/javascripts/reference.js`. Check namespace
 and group filters, pagination, no-match messages, clear buttons, keyboard focus,
@@ -98,9 +129,9 @@ Pull requests and branch pushes do not publish the site.
 
 Before the first release using this workflow:
 
-1. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+1. In the repository's **Settings â†’ Pages**, set **Source** to **GitHub Actions**.
 2. If the `github-pages` environment restricts deployment branches or tags,
-   allow your release tags in **Settings → Environments → github-pages**.
+   allow your release tags in **Settings â†’ Environments â†’ github-pages**.
 3. Include the site configuration, lockfile, and workflow in the release tag.
 
 The site will be available at

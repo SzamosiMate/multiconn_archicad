@@ -11,36 +11,61 @@
   function pageFilter(control) {
     const article = control.closest("article");
     const category = control.dataset.referenceFilter;
-    const selector = category === "types" ? ".doc-class" : ".doc-function";
-    const commands = Array.from(article.querySelectorAll(selector)).map((node) => ({
-      node,
-      id: node.querySelector(".doc-heading[id]")?.id,
-      text: (() => {
-        const name = node.querySelector(".doc-heading[id]")?.id.split(".").pop() || "";
-        return normalize(name) + " " + name.toLowerCase();
-      })(),
-    }));
+    const selector = category === "types" ? ".reference-type" : ".doc-function";
+    const index = article.querySelector("[data-type-index]");
+    const symbols = index ? JSON.parse(index.textContent) : null;
+    const commands = symbols
+      ? symbols.symbols.map((symbol, number) => ({
+        node: document.getElementById(`reference-type-${number}`),
+        id: symbols.prefix + symbol,
+        name: symbol.split(".").pop(),
+      }))
+      : Array.from(article.querySelectorAll(selector)).map((node) => {
+        const id = node.querySelector(".doc-heading[id]")?.id || "";
+        return { node, id, name: id.split(".").pop() };
+      });
+    for (const command of commands) command.text = normalize(command.name) + " " + command.name.toLowerCase();
     if (!commands.length) return;
+    const commandByNode = new Map(commands.map((command) => [command.node, command]));
     const input = control.querySelector("input");
     const status = control.querySelector("[data-filter-status]");
     const empty = article.querySelector("[data-command-empty], [data-filter-empty]");
     const toc = Array.from(document.querySelectorAll(".md-nav--secondary a[href]"));
+    const tocLists = Array.from(document.querySelectorAll(".md-nav--secondary > .md-nav__list"));
+    const tocById = new Map(toc.map((link) => [new URL(link.href).hash.slice(1), link.closest("li")]));
     const groups = category === "types" ? Array.from(article.querySelectorAll("h2")).map((heading) => {
       const nodes = [];
       for (let node = heading.nextElementSibling; node && node.tagName !== "H2"; node = node.nextElementSibling) nodes.push(node);
-      return { heading, nodes, commands: commands.filter((command) => nodes.some((node) => node === command.node || node.contains(command.node))) };
+      return { heading, nodes, commands: nodes.map((node) => commandByNode.get(node)).filter(Boolean) };
     }).filter((group) => group.commands.length) : [];
+    function typeToc(visible) {
+      if (!tocLists.length) return;
+      const entries = visible.length > Number(control.dataset.tocThreshold)
+        ? groups.filter((group) => !group.heading.hidden).map((group) => ({ id: group.heading.id, name: group.heading.textContent.replace(/¶$/, "").trim() }))
+        : visible;
+      for (const tocList of tocLists) tocList.replaceChildren(...entries.map((entry) => {
+        const item = document.createElement("li");
+        item.className = "md-nav__item";
+        const link = document.createElement("a");
+        link.className = "md-nav__link";
+        link.href = `#${entry.id}`;
+        const label = document.createElement("span");
+        label.className = "md-ellipsis";
+        label.textContent = entry.name;
+        link.append(label);
+        item.append(link);
+        return item;
+      }));
+    }
     function render() {
       let count = 0;
+      const visibleCommands = [];
+      const words = normalize(input.value).trim().split(/\s+/).filter(Boolean);
       for (const command of commands) {
-        const visible = matches(command.text, input.value);
-        command.node.hidden = !visible;
-        if (visible) count += 1;
-        for (const link of toc) {
-          if (new URL(link.href).hash === `#${command.id}`) {
-            link.closest("li").hidden = !visible;
-          }
-        }
+        const visible = words.every((word) => command.text.includes(word));
+        if (command.node.hidden !== !visible) command.node.hidden = !visible;
+        if (visible) { count += 1; visibleCommands.push(command); }
+        if (category !== "types" && tocById.has(command.id)) tocById.get(command.id).hidden = !visible;
       }
       for (const group of groups) {
         const visible = group.commands.some((command) => !command.node.hidden);
@@ -52,6 +77,7 @@
           if (new URL(link.href).hash === `#${group.heading.id}`) link.closest("li").hidden = !visible;
         }
       }
+      if (category === "types") typeToc(visibleCommands);
       status.textContent = `${count} of ${commands.length} ${category}`;
       empty.hidden = count !== 0;
     }
@@ -70,7 +96,9 @@
       }
     });
     control.hidden = false;
-    render();
+    // The generated page already shows every definition and the correct ToC.
+    // Avoid rewriting thousands of nodes just to display the initial count.
+    status.textContent = `${commands.length} of ${commands.length} ${category}`;
   }
 
   async function commandCatalogue(control) {
@@ -186,7 +214,11 @@
       else commandCatalogue(control);
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize);
-  else initialize();
-  if (typeof document$ !== "undefined") document$.subscribe(initialize);
+  // Prioritize the in-page filter before Material initializes its header widgets.
+  initialize();
+  function subscribe() {
+    if (typeof document$ !== "undefined") document$.subscribe(initialize);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", subscribe);
+  else subscribe();
 })();
