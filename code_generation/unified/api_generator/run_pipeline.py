@@ -15,6 +15,7 @@ TEST_OUTPUT_DIR = PROJECT_ROOT / "tests" / "generated"
 # Define intermediate file paths
 ORGANIZED_COMMANDS_PATH = BUILD_DIR / "01_organized_commands.json"
 COMMANDS_WITH_CODE_PATH = BUILD_DIR / "02_commands_with_code.json"
+REFERENCE_MANIFEST_PATH = PIPELINE_ROOT / "reference_manifest.json"
 
 
 def run_stage(script_name: str, args: list[str]):
@@ -64,7 +65,15 @@ def main():
 
     # Run Stage 3: Assemble the final Python files
     run_stage(
-        "03_assemble_api_files.py", ["--input-file", str(COMMANDS_WITH_CODE_PATH), "--output-dir", str(OUTPUT_DIR)]
+        "03_assemble_api_files.py",
+        [
+            "--input-file",
+            str(COMMANDS_WITH_CODE_PATH),
+            "--output-dir",
+            str(OUTPUT_DIR),
+            "--manifest-file",
+            str(REFERENCE_MANIFEST_PATH),
+        ],
     )
 
     # Run Stage 4: Format the generated output
