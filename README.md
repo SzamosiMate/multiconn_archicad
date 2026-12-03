@@ -1,5 +1,3 @@
-# MultiConn Archicad
-
 <img src="https://github.com/user-attachments/assets/370ad589-117c-44cb-9a4a-80bfcb734445" width="400px" alt="MultiConn Archicad" />
 
 Python tools for Archicad automation: typed Tapir and official API commands,
@@ -32,8 +30,8 @@ walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
 print(f"Walls found: {len(walls)}")
 ```
 
-Start with the [quick start](documentation/getting-started/quickstart.md), or
-[run and share a script through the Tapir palette](documentation/getting-started/tapir-palette.md).
+Start with the [quick start](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/), or
+[run and share a script through the Tapir palette](https://szamosimate.github.io/multiconn_archicad/getting-started/tapir-palette/).
 The palette targets the Archicad instance that launches the script.
 
 ## What you can build
@@ -48,25 +46,25 @@ The palette targets the Archicad instance that launches the script.
 For applications, create `MultiConn` at startup and give it to the shell or
 runner. A script entry point receives a `ConnHeader` for project metadata;
 functions doing the work receive the API clients they need.
-See the [multi-file architecture example](documentation/building-applications/architecture.md).
+See the [multi-file architecture example](https://szamosimate.github.io/multiconn_archicad/building-applications/architecture/).
 
 ## Documentation
 
 | I want to… | Read |
 | --- | --- |
-| Find the right entry point | [Choose how to start](documentation/getting-started/choosing-an-entry-point.md) |
-| Understand clients and models | [Using the API](documentation/using-the-api/clients-and-namespaces.md) |
-| Work directly with dictionaries | [Core client and TypedDicts](documentation/using-the-api/core-and-typeddicts.md) |
-| Find or filter elements | [Element queries](documentation/utilities/element_queries.md) |
-| Handle property values and partial failures | [Batch results](documentation/utilities/batch_results.md) |
-| Manage project discovery and selection | [Connection management](documentation/connection-management/discovery-and-selection.md) |
-| Check precise contracts and compatibility | [Reference](documentation/reference/README.md) |
-| Browse all guides | [Documentation index](documentation/guides.md) |
+| Find the right entry point | [Choose how to start](https://szamosimate.github.io/multiconn_archicad/getting-started/choosing-an-entry-point/) |
+| Understand clients and models | [Using the API](https://szamosimate.github.io/multiconn_archicad/using-the-api/clients-and-namespaces/) |
+| Work directly with dictionaries | [Core client and TypedDicts](https://szamosimate.github.io/multiconn_archicad/using-the-api/core-and-typeddicts/) |
+| Find or filter elements | [Element queries](https://szamosimate.github.io/multiconn_archicad/utilities/element_queries/) |
+| Handle property values and partial failures | [Batch results](https://szamosimate.github.io/multiconn_archicad/utilities/batch_results/) |
+| Manage project discovery and selection | [Connection management](https://szamosimate.github.io/multiconn_archicad/connection-management/discovery-and-selection/) |
+| Check precise contracts and compatibility | [Reference](https://szamosimate.github.io/multiconn_archicad/reference/) |
+| Browse all guides | [Documentation index](https://szamosimate.github.io/multiconn_archicad/guides/) |
 
 ## Contributing
 
-See [development](documentation/contributing/development.md),
-[code generation](documentation/contributing/code-generation.md), and the
+See [development](https://szamosimate.github.io/multiconn_archicad/contributing/development/),
+[code generation](https://szamosimate.github.io/multiconn_archicad/contributing/code-generation/), and the
 [documentation skill](.agents/skills/multiconn-documentation/SKILL.md).
 Report problems in [GitHub issues](https://github.com/SzamosiMate/multiconn_archicad/issues).
 
