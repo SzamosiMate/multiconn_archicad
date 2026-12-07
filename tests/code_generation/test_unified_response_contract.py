@@ -98,7 +98,7 @@ def test_successful_wrapper_keeps_shape_and_nested_database_failures():
 def test_legacy_scalar_and_batch_dry_run_contracts():
     scalar = generate("DeleteSelectedElements")
     assert ast.unparse(ast.parse(scalar["method_code"]).body[0].returns) == "SuccessfulExecutionResult"
-    assert "DeleteSelectedElementsResult" in scalar["dry_run_companion"]["method_code"]
+    assert "DeleteSelectedElementsResult" in scalar["companion_methods"][0]["method_code"]
     batch = generate("SetPropertyValuesOfElements")
     assert ast.unparse(ast.parse(batch["method_code"]).body[0].returns) == generator.EXECUTION_RESULTS_RETURN
     core = MagicMock()
@@ -108,7 +108,7 @@ def test_legacy_scalar_and_batch_dry_run_contracts():
     result = build_method(batch)(SimpleNamespace(_core=core), element_property_values=[])
     assert isinstance(result[0], types.FailedExecutionResult)
     core.post_tapir_command.return_value = {"dryRun": True, "success": True, "wouldDelete": True, "elements": []}
-    preview = build_method(scalar["dry_run_companion"])(SimpleNamespace(_core=core))
+    preview = build_method(scalar["companion_methods"][0])(SimpleNamespace(_core=core))
     assert isinstance(preview, commands.DeleteSelectedElementsResult)
     assert preview.wouldDelete
 
@@ -120,9 +120,9 @@ def test_dry_run_split_survives_a_shipped_snapshot_with_narrowed_scalar_returns(
         {"name": "DeleteSelectedElements", "source": "tapir", "description": "Delete selected elements."}, shipped
     )
     assert ast.unparse(ast.parse(generated["method_code"]).body[0].returns) == "SuccessfulExecutionResult"
-    assert "DeleteSelectedElementsResult" in generated["dry_run_companion"]["method_code"]
+    assert "DeleteSelectedElementsResult" in generated["companion_methods"][0]["method_code"]
     assert generated["dry_run"] is False
-    assert generated["dry_run_companion"]["dry_run"] is True
+    assert generated["companion_methods"][0]["dry_run"] is True
 
 
 def test_type_projection_leaves_official_and_nested_errors_unchanged():

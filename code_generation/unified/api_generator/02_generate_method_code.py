@@ -7,6 +7,7 @@ from types import UnionType
 from typing import Any, get_args, get_origin, Union, Annotated
 
 from code_generation.shared.utils import camel_to_snake
+from code_generation.tapir.element_details import generate_element_details_method
 from code_generation.unified.api_generator.response_contract import reachable_response_type
 from code_generation.unified.api_generator.shipped_signatures import ShippedMethod, load_shipped_signatures
 
@@ -47,10 +48,9 @@ def main():
                 total_commands += 1
                 try:
                     generated_data = generate_method_code(command, shipped_signatures[source].get(command["name"]))
-                    companion = generated_data.pop("dry_run_companion", None)
+                    companions = generated_data.pop("companion_methods", [])
                     methods.append({**command, **generated_data})
-                    if companion:
-                        methods.append({**command, **companion})
+                    methods.extend({**command, **method} for method in companions)
                 except Exception as e:
                     print(
                         f"❌ FATAL: Failed to generate code for command '{command['name']}'. Error: {e}",
@@ -121,7 +121,7 @@ def generate_method_code(
             dry_run=False,
             legacy_return=shipped["returns"],
         )
-        ordinary["dry_run_companion"] = companion
+        ordinary["companion_methods"] = [companion]
         return ordinary
 
     return _generate_standard_method(
@@ -129,10 +129,16 @@ def generate_method_code(
     )
 
 
-def _handle_special_cases(command_name: str, command_details: dict[str, Any], dependencies: dict) -> dict | None:
+def _handle_special_cases(
+    command_name: str,
+    command_details: dict[str, Any],
+    dependencies: dict,
+) -> dict | None:
     """Router to delegate generation to special-case handlers. Returns generated data or None."""
     if command_name == "RenameNavigatorItem" and command_details["source"] == "official":
         return _generate_rename_navigator_item_fix(command_details, dependencies)
+    if command_name == "GetDetailsOfElements" and command_details["source"] == "tapir":
+        return generate_element_details_method(command_details, _build_docstring)
     return None
 
 

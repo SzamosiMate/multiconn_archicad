@@ -15,6 +15,7 @@ from multiconn_archicad.models.official import commands as official_commands, ty
 
 from code_generation.shared.utils import bound_graphic_override_criteria, camel_to_snake, serialize_test_schema
 from code_generation.tapir.paths import tapir_paths
+from code_generation.tapir.element_details import prepare_element_details_test_schema
 from code_generation.official.paths import official_paths
 from code_generation.unified.api_generator.response_contract import reachable_response_schema
 
@@ -37,6 +38,7 @@ def patch_recursive_schemas(definitions: dict, model_name_to_test: str, source: 
     patched_defs = copy.deepcopy(definitions)
     if source == "tapir":
         bound_graphic_override_criteria(patched_defs)
+        prepare_element_details_test_schema(patched_defs, model_name_to_test)
 
     # Tapir recursive types
     if "Hotlink" in patched_defs and "properties" in patched_defs["Hotlink"]:
@@ -157,7 +159,17 @@ class TestGenerator:
 
         given_params, given_args = [], []
         if params_model_name:
-            params_schema_str = self._get_minimal_schema_for_model(params_model_name, source)
+            params_override = None
+            if command_details.get("omitted_parameters") or command_details.get("required_parameters"):
+                params_override = copy.deepcopy(self._master_schemas[source]["$defs"][params_model_name])
+                omitted = command_details.get("omitted_parameters", [])
+                for name in omitted:
+                    del params_override["properties"][name]
+                required = [name for name in params_override.get("required", []) if name not in omitted]
+                params_override["required"] = list(
+                    dict.fromkeys([*required, *command_details.get("required_parameters", [])])
+                )
+            params_schema_str = self._get_minimal_schema_for_model(params_model_name, source, params_override)
             if params_schema_str != "None":
                 given_params.append(f"input_data=schema_strategy({params_schema_str})")
                 given_args.append("input_data: dict")
