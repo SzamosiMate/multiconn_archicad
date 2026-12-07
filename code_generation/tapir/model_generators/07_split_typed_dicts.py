@@ -2,6 +2,7 @@ import json
 import re
 from code_generation.shared.model_aliases import TAPIR_TYPE_ALIASES, render_type_aliases
 from code_generation.tapir.paths import tapir_paths
+from code_generation.tapir.element_details import projected_element_details
 
 
 def get_definition_name(block: str) -> str | None:
@@ -139,6 +140,7 @@ def main():
         else:  # Default to base
             base_blocks.append(block)
 
+    base_blocks.append(projected_element_details(content, typed_dict=True))
     command_blocks.sort(key=get_definition_name)
 
     print(f"Found {len(definitions_in_order)} total definitions.")

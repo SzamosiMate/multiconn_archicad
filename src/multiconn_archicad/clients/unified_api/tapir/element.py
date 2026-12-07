@@ -62,7 +62,6 @@ from multiconn_archicad.models.tapir.commands import (
     GetDescriptorsOfElementsParameters,
     GetDescriptorsOfElementsResult,
     GetDetailsOfElementsParameters,
-    GetDetailsOfElementsResult,
     GetDimensionDataParameters,
     GetDimensionDataResult,
     GetDrawingPrimitivesOfElementsParameters,
@@ -379,6 +378,7 @@ from multiconn_archicad.models.tapir.types import (
     PartialStructureDisplay,
     PolygonRegularizationData,
     PolylineRegularizationData,
+    ProjectedDetailsOfElement,
     PropertyCriterion,
     PropertyIdArrayItem,
     PropertyObjectToolDefault,
@@ -414,6 +414,9 @@ from multiconn_archicad.models.tapir.types import (
     ZoneReductions,
     ZoneRelationsOfElement,
 )
+from multiconn_archicad.clients.element_details import require_projected_fields
+from multiconn_archicad.clients.element_details import validate_element_details_response
+from multiconn_archicad.clients.element_details import validate_projected_element_details_response
 
 if TYPE_CHECKING:
     from multiconn_archicad.clients.core.core_commands import CoreCommands
@@ -1613,52 +1616,27 @@ class ElementCommands:
     def get_details_of_elements(
         self,
         elements: None | list[ElementIdArrayItem] = None,
-        fields: None | list[ElementDetailsField] = None,
         *,
         filter: ElementTypeFloorLayerFilter | None = None,
         additional_fields: None | list[ElementDetailsAdditionalField] = None,
         read_from_other_databases: None | bool = None,
     ) -> list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]:
         """
-        Gets the details of elements (geometry parameters etc). When elements is omitted, all
-        elements matching the optional server-side filter (types, floorIndices, layerIndices)
-        are queried; an empty elements list returns no details. Use the optional fields
-        parameter to return only the fields you need (e.g. elementId, type, id, floorIndex) and
-        skip the computation of the others (for example floorPlanPolygons). Use the optional
-        additionalFields parameter to also get the info string, the compound info string, the
-        library part unique ID and the creator tool unique ID. The components of a Railing
-        (posts, inner posts, rails, top rails, handrails, balusters, baluster sets, panels,
-        patterns, rail ends, rail connections and end finishes, as
-        GetSubelementsOfHierarchicalElements lists them) return their owner, library part and
-        settings. A Stair returns the structure settings of each part and side (structures, with
-        the monolith or side stringer data of its type), and a StairStructure subelement returns
-        the same keys. A Stair also returns its plan outline (its left and right boundary lines)
-        and its walking lines. An element of another database (a layout, a section, a worksheet
-        ...) returns only its header fields (type, floor index, layer, draw index) with
-        fromOtherDatabase set to true, unless readFromOtherDatabases is true: then it is read in
-        full in its own database, without opening a window. Archicad 29 already reads such
-        elements in full without it. From Archicad 28 an MEP element returns the details the MEP
-        commands give: a route (routing element), routing segment or routing node as
-        GetMEPRoutingElements, any other MEP element (rigid segment, elbow, transition,
-        terminal, ...) as GetMEPElementDetails; its type stays Unknown, and the MEP type is in
-        GetMEPElements (and in the details of the elements GetMEPElementDetails reads).
+        Gets complete element details. When elements is omitted, all elements matching the
+        optional filter are queried; an empty elements list returns no details. Use
+        get_projected_details_of_elements to select response fields. Per-element errors and
+        other-database headers remain separate result models in input order.
 
         Args:
             elements (None | list[ElementIdArrayItem]): Optional list of elements to get details
                 for. When omitted, all elements in the current database (optionally filtered by
                 the filter parameter) are used; an empty list returns no details.
-            fields (None | list[ElementDetailsField]): Optional filter for the fields to return
-                for each element. When omitted, every field is returned. Fields not listed are
-                not computed at all, so listing only what you need skips in particular the
-                floorPlanPolygons extraction, which regenerates each element's 2D drawing
-                primitives and can dominate the execution time of batch reads.
             filter (ElementTypeFloorLayerFilter | None): Optional server-side filter. Without
                 elements, only the elements matching it are returned. A listed element that does
                 not match it gets an error entry in its place.
             additional_fields (None | list[ElementDetailsAdditionalField]): Optional extra
-                fields to return for each element, on top of the ones selected by fields. None
-                of them is returned unless listed here, so callers that do not give this
-                parameter get the same response as before.
+                fields in addition to the complete ordinary details. Unavailable values may be
+                omitted.
             read_from_other_databases (None | bool): Optional, default false. When true, a
                 listed element of another database (a drawing on a layout that is not open, an
                 element of a worksheet, a section, a master layout ...) is read in full: the
@@ -1684,7 +1662,6 @@ class ElementCommands:
         """
         params_dict = {
             "elements": elements,
-            "fields": fields,
             "filter": filter,
             "additionalFields": additional_fields,
             "readFromOtherDatabases": read_from_other_databases,
@@ -1694,8 +1671,77 @@ class ElementCommands:
             "GetDetailsOfElements",
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
-        validated_response = GetDetailsOfElementsResult.model_validate(response_dict)
-        return validated_response.detailsOfElements
+        return validate_element_details_response(response_dict, validated_params)
+
+    def get_projected_details_of_elements(
+        self,
+        elements: None | list[ElementIdArrayItem] = None,
+        *,
+        fields: list[ElementDetailsField],
+        filter: ElementTypeFloorLayerFilter | None = None,
+        additional_fields: None | list[ElementDetailsAdditionalField] = None,
+        read_from_other_databases: None | bool = None,
+    ) -> list[ProjectedDetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]:
+        """
+        Gets only the selected fields of element details, skipping computation of unselected
+        data. fields is required and must be nonempty. With elements omitted, matching elements
+        always include elementId. Unreturned attributes are None; use model_fields_set or
+        model_dump(exclude_unset=True) to inspect returned fields. Per-element errors and other-
+        database headers remain separate result models in input order.
+
+        Args:
+            elements (None | list[ElementIdArrayItem]): Optional list of elements to get details
+                for. When omitted, all elements in the current database (optionally filtered by
+                the filter parameter) are used; an empty list returns no details.
+            fields (list[ElementDetailsField]): Optional filter for the fields to return for
+                each element. When omitted, every field is returned. Fields not listed are not
+                computed at all, so listing only what you need skips in particular the
+                floorPlanPolygons extraction, which regenerates each element's 2D drawing
+                primitives and can dominate the execution time of batch reads.
+            filter (ElementTypeFloorLayerFilter | None): Optional server-side filter. Without
+                elements, only the elements matching it are returned. A listed element that does
+                not match it gets an error entry in its place.
+            additional_fields (None | list[ElementDetailsAdditionalField]): Optional extra
+                fields to return for each element, on top of the ones selected by fields. None
+                of them is returned unless listed here, so callers that do not give this
+                parameter get the same response as before.
+            read_from_other_databases (None | bool): Optional, default false. When true, a
+                listed element of another database (a drawing on a layout that is not open, an
+                element of a worksheet, a section, a master layout ...) is read in full: the
+                add-on makes the element's own database the current one while it reads it,
+                without opening a window, and puts the starting database back afterwards.
+                Without it, such an element returns only its header fields with
+                fromOtherDatabase set to true. An element whose database cannot be made current
+                (for example a worksheet whose window was never opened) still returns only its
+                header. Archicad 29 already reads such elements in full without this key (seen
+                on macOS), so it changes nothing there.
+
+        Returns:
+            list[ProjectedDetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]: One
+                entry per input element, in the same order as the input elements array. An
+                element that cannot be read, or that does not match the filter, gets an error
+                entry in its place, so the position of an entry tells which input element it
+                belongs to. Without elements, one entry per element that matches the filter.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "elements": elements,
+            "fields": fields,
+            "filter": filter,
+            "additionalFields": additional_fields,
+            "readFromOtherDatabases": read_from_other_databases,
+        }
+        validated_params = GetDetailsOfElementsParameters(**params_dict)
+        require_projected_fields(validated_params)
+        response_dict = self._core.post_tapir_command(
+            "GetDetailsOfElements",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        return validate_projected_element_details_response(response_dict, validated_params)
 
     def get_dimension_data(self, elements: list[Element]) -> list[DimensionData | ErrorItem]:
         """

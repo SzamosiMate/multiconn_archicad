@@ -70,6 +70,9 @@ class FileAssembler:
                     type_deps.update(cmd.get("type_model_dependencies", []))
 
                 imports_block = self._create_imports_block(source, command_deps, type_deps)
+                extra_imports = sorted({line for command in commands for line in command.get("extra_imports", [])})
+                if extra_imports:
+                    imports_block += "\n" + "\n".join(extra_imports)
 
                 clean_name = clean_group_name(group_name)
                 class_name = f"{clean_name.replace('_', ' ').title().replace(' ', '')}Commands"

@@ -3,6 +3,7 @@ import json
 import re
 from code_generation.shared.model_aliases import TAPIR_TYPE_ALIASES, render_type_aliases
 from code_generation.tapir.paths import tapir_paths
+from code_generation.tapir.element_details import projected_element_details
 
 
 def get_definition_name(block: str) -> str | None:
@@ -20,7 +21,7 @@ def get_header_lines() -> list[str]:
         "from typing import Any, List, Literal, Union, TypeAlias, Annotated, TYPE_CHECKING, overload",
         "from uuid import UUID",
         "from enum import Enum, IntEnum",
-        "from pydantic import BaseModel, ConfigDict, Field, RootModel",
+        "from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator",
         "",
         "from multiconn_archicad.models.base import APIModel",
         "from multiconn_archicad.models.union import UnionModel, bind_variants",
@@ -75,7 +76,7 @@ def remove_unused_imports(content: str) -> str:
         else:
             header = re.sub(r"^from typing import.*\n", "", header, flags=re.MULTILINE)
 
-    pydantic_imports = ["BaseModel", "ConfigDict", "Field", "RootModel"]
+    pydantic_imports = ["BaseModel", "ConfigDict", "Field", "RootModel", "model_validator"]
     used_pydantic = [name for name in pydantic_imports if is_used(name, body)]
 
     if "from pydantic import" in header:
@@ -155,6 +156,8 @@ def main():
             command_model_blocks.append(block)
         else:
             base_model_blocks.append(block)
+
+    base_model_blocks.append(projected_element_details(content))
 
     # Common types are imported; their generation order should not move command definitions.
     command_model_blocks.sort(key=get_definition_name)

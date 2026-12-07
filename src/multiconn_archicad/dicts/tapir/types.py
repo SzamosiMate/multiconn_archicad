@@ -17504,6 +17504,23 @@ class NavigatorItemArrayItem(TypedDict):
     navigatorItem: NavigatorItem
 
 
+class ProjectedDetailsOfElement(TypedDict, total=False):
+    """Selected element details; only returned keys are present."""
+    elementId: NotRequired[ElementId]
+    type: NotRequired[ElementType]
+    id: NotRequired[str]
+    floorIndex: NotRequired[float]
+    layerIndex: NotRequired[float]
+    drawIndex: NotRequired[float]
+    hotlinkId: NotRequired[ElementId]
+    details: NotRequired[TypeSpecificDetails]
+    floorPlanPolygons: NotRequired[list[FloorPlanPolygon]]
+    infoString: NotRequired[str]
+    compoundInfoString: NotRequired[str]
+    libraryPartUnId: NotRequired[str]
+    creatorToolUnId: NotRequired[str]
+
+
 AnalyticalExportElementPartId: TypeAlias = AnalyticalElementPartId
 
 

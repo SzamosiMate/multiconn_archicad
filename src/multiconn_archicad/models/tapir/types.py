@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import Annotated, Any, List, Literal, TYPE_CHECKING, TypeAlias, overload
 from uuid import UUID
 from enum import Enum, IntEnum
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, model_validator
 
 from multiconn_archicad.models.base import APIModel
 from multiconn_archicad.models.union import UnionModel, bind_variants
@@ -31769,6 +31769,116 @@ ZoneCategoryAttributeOrError: TypeAlias = ZoneCategoryAttribute | ErrorItem
 
 
 ZoneCreationGeometry: TypeAlias = AutomaticZoneGeometry | ManualZoneGeometry
+
+
+class ProjectedDetailsOfElement(APIModel):
+    """Selected element details. Unreturned attributes are None; use model_fields_set or model_dump(exclude_unset=True) to inspect which fields were returned."""
+    elementId: ElementId | None = Field(
+        default=None,
+        description="The identifier of the element. Returned when elementId is listed in fields, and always when no elements are given.",
+    )
+    type: ElementType | None = None
+    id: str | None = None
+    floorIndex: float | None = None
+    layerIndex: float | None = None
+    drawIndex: float | None = Field(
+        default=None,
+        description="The element's level in Archicad's Display Order: a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front). Among the elements of the same level the order is the placing order. Set it with drawIndex of SetDetailsOfElements.",
+    )
+    hotlinkId: ElementId | None = Field(
+        default=None,
+        description="The hotlink instance this element belongs to. Present only for elements that came in through a placed hotlink; such elements are read-only.",
+    )
+    details: (
+        HotlinkDetails
+        | WallDetails
+        | BeamDetails
+        | SlabDetails
+        | RoofDetails
+        | ShellDetails
+        | ColumnDetails
+        | ColumnSegmentDetails
+        | BeamSegmentDetails
+        | DetailWorksheetDetails
+        | WindowDoorDetails
+        | SkylightDetails
+        | LibPartBasedElementDetails
+        | ObjectDetails
+        | PolylineDetails
+        | ZoneDetails
+        | RailingDetails
+        | RailingPostDetails
+        | RailingInnerPostDetails
+        | RailingRailDetails
+        | RailingBalusterDetails
+        | RailingBalusterSetDetails
+        | RailingPanelDetails
+        | RailingPatternDetails
+        | RailingRailEndDetails
+        | RailingRailConnectionDetails
+        | RailingEndFinishDetails
+        | CurtainWallDetails
+        | CurtainWallSegmentDetails
+        | CurtainWallPanelDetails
+        | CurtainWallFrameDetails
+        | CurtainWallJunctionDetails
+        | CurtainWallAccessoryDetails
+        | MeshDetails
+        | MorphDetails
+        | DrawingDetails
+        | LabelDetails
+        | TextDetails
+        | LevelDimensionDetails
+        | AngleDimensionDetails
+        | DimensionDetails
+        | RadialDimensionDetails
+        | ChangeMarkerDetails
+        | StairDetails
+        | StairTreadDetails
+        | StairRiserDetails
+        | StairStructureDetails
+        | SectionDetails
+        | InteriorElevationDetails
+        | PictureDetails
+        | MEPRoutingElementDetails
+        | MEPRoutingSegmentDetails
+        | MEPRoutingNodeDetails
+        | MEPElementDetails
+        | NotYetSupportedElementTypeDetails
+        | None
+    ) = Field(
+        default=None,
+        description="Represents the complete type-specific details of an element. Used as output from GET requests",
+    )
+    floorPlanPolygons: list[FloorPlanPolygon] | None = Field(
+        default=None,
+        description="Cut-fill polygons as drawn on the floor plan (wall joins resolved by ArchiCAD). Only collected for construction element types whose floor plan symbol comes from a real cut through the element - walls, columns, beams and their segments, slabs, roofs, shells, meshes, morphs, curtain walls and their segments/panels/frames, stairs and their risers/treads/structures. Absent for every other type, when the element has no cut fill, or when the floor plan database is not accessible.",
+    )
+    infoString: str | None = Field(
+        default=None,
+        description="The element ID (info string) as Archicad shows it. Present only when requested in additionalFields.",
+    )
+    compoundInfoString: str | None = Field(
+        default=None,
+        description="The compound info string of the element, e.g. the summary of its composite or profile, as Archicad shows it. Present only when requested in additionalFields and the element has a non-empty one.",
+    )
+    libraryPartUnId: str | None = Field(
+        default=None,
+        description="The unique ID of the library part the element was placed from. Present only when requested in additionalFields and the element is library part based (e.g. object, lamp, door, window).",
+    )
+    creatorToolUnId: str | None = Field(
+        default=None,
+        description="The unique ID of the tool that created the element. Present only when requested in additionalFields and Archicad reports one for the element.",
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_null_required_values(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            for name in ("type", "id", "floorIndex", "layerIndex", "drawIndex", "details"):
+                if name in value and value[name] is None:
+                    raise ValueError(f"{name} cannot be null when returned")
+        return value
 
 
 ClassificationItemDetails.model_rebuild()
