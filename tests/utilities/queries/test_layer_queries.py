@@ -47,7 +47,6 @@ COMBINATIONS = tuple(
     for i, name in enumerate(("Structural", "Documentation", "Empty"), start=1)
 )
 ASSIGNMENTS = {TALL: 2, SLAB: 3, SHORT: 2, BAD: 4, UNDEFINED: 1, UNAVAILABLE: 3}
-LAYER_INDEX_PROPERTY = UUID("a74b66a1-629a-4807-83ac-5fff0553a3ac")
 VISIBLE = {COMBINATIONS[0].guid: {1, 2}, COMBINATIONS[1].guid: {1, 3}, COMBINATIONS[2].guid: set()}
 
 
@@ -96,8 +95,14 @@ def layer_project(project):
             if combo.guid in selected
         ]
 
-    for guid, index in ASSIGNMENTS.items():
-        project.values[guid][LAYER_INDEX_PROPERTY] = str(index)
+    project.layer_details = {
+        guid: tapir.ProjectedDetailsOfElement(layerIndex=index) for guid, index in ASSIGNMENTS.items()
+    }
+
+    def projected_details(elements, *, fields):
+        return [project.layer_details[item.elementId.guid] for item in elements]
+
+    api.tapir.element.get_projected_details_of_elements.side_effect = projected_details
 
     def filter_elements(elements, *, layer_indices=None, element_types=None):
         return [
@@ -153,7 +158,7 @@ def test_membership_semantics(layer_project, predicate, expected):
     api.tapir.element.get_details_of_elements.assert_not_called()
     api.official.attribute.get_attributes_indices.assert_not_called()
     api.tapir.element.filter_elements.assert_not_called()
-    api.tapir.property.get_property_values_of_elements.assert_called_once()
+    api.tapir.element.get_projected_details_of_elements.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -235,7 +240,7 @@ def test_mixed_nested_query_shares_raw_data_reads(layer_project):
     )
     api = layer_project.api
     assert guids(api.utilities.element.find_elements(Query(where=predicate))) == list(ASSIGNMENTS)
-    api.tapir.property.get_property_values_of_elements.assert_called_once()
+    api.tapir.element.get_projected_details_of_elements.assert_called_once()
     api.tapir.attribute.get_layer_combinations.assert_called_once()
     assert len(api.tapir.attribute.get_layer_combinations.call_args.args[0]) == len(COMBINATIONS)
     api.tapir.attribute.get_layers.assert_not_called()
@@ -262,6 +267,7 @@ def test_empty_population_validates_without_visibility_or_element_reads(layer_pr
     api.tapir.attribute.get_layers.assert_not_called()
     api.tapir.element.filter_elements.assert_not_called()
     api.tapir.property.get_property_values_of_elements.assert_not_called()
+    api.tapir.element.get_projected_details_of_elements.assert_not_called()
 
 
 def test_no_matching_combination_names_are_decided_during_evaluation(layer_project):
@@ -280,9 +286,9 @@ def test_combination_read_errors_are_query_wide_failures(layer_project):
         api.utilities.element.find_elements(Query(where=combination(operator="is not")))
 
 
-def test_property_read_failure_is_query_wide(layer_project):
+def test_projected_details_read_failure_is_query_wide(layer_project):
     api = layer_project.api
-    api.tapir.property.get_property_values_of_elements.side_effect = RequestError("Layer read failed")
+    api.tapir.element.get_projected_details_of_elements.side_effect = RequestError("Layer read failed")
     with pytest.raises(RequestError, match="Layer read failed"):
         api.utilities.element.find_elements(Query(where=layer(operator="is not")))
 
@@ -296,13 +302,9 @@ def test_property_read_failure_is_query_wide(layer_project):
         LayerCombinationNamePredicate(test=TextTest(operator="is not", value="Empty")),
     ],
 )
-@pytest.mark.parametrize("error_location", ["row", "cell"])
-def test_element_read_errors_are_preserved_in_negative_tests(layer_project, predicate, error_location):
+def test_element_read_errors_are_preserved_in_negative_tests(layer_project, predicate):
     error = tapir.Error(code=7, message="Cannot read element")
-    if error_location == "row":
-        layer_project.row_errors[TALL] = tapir.ErrorItem(error=error)
-    else:
-        layer_project.values[TALL][LAYER_INDEX_PROPERTY] = tapir.PropertyValueErrorItem(error=error)
+    layer_project.layer_details[TALL] = tapir.ErrorItem(error=error)
     result = layer_project.api.utilities.element.filter_elements_by_query_result([TALL, SLAB], Query(where=predicate))
     assert result.slots[0].is_error
     assert "Cannot read element" in result.slots[0].error.message
@@ -311,7 +313,7 @@ def test_element_read_errors_are_preserved_in_negative_tests(layer_project, pred
 
 
 def test_unknown_layer_index_is_an_element_error(layer_project):
-    layer_project.values[TALL][LAYER_INDEX_PROPERTY] = "999"
+    layer_project.layer_details[TALL] = tapir.ProjectedDetailsOfElement(layerIndex=999)
     result = layer_project.api.utilities.element.filter_elements_by_query_result(
         [TALL], Query(where=layer(operator="is not"))
     )
@@ -356,7 +358,7 @@ def test_prepare_without_catalogue_discovers_requested_metadata_once(layer_proje
     assert predicate.evaluate(context, TALL).value
     assert not predicate.evaluate(context, BAD).value
     layer_project.api.tapir.attribute.get_attributes_by_type.assert_called_once_with(tapir.AttributeType.LAYER)
-    layer_project.api.tapir.property.get_property_values_of_elements.assert_called_once()
+    layer_project.api.tapir.element.get_projected_details_of_elements.assert_called_once()
 
 
 def test_text_comparison_runs_only_in_predicate_evaluation(layer_project):
@@ -395,28 +397,43 @@ def test_combination_prepare_without_catalogue_shares_raw_reads(layer_project):
     assert predicate.evaluate(context, TALL).value
     assert not predicate.evaluate(context, BAD).value
     api = layer_project.api
-    api.tapir.property.get_property_values_of_elements.assert_called_once()
+    api.tapir.element.get_projected_details_of_elements.assert_called_once()
     api.tapir.attribute.get_layer_combinations.assert_called_once()
     api.tapir.attribute.get_layers.assert_not_called()
     api.tapir.element.filter_elements.assert_not_called()
 
 
-def test_layer_source_uses_builtin_property_and_preserves_read_errors(layer_project):
-    layer_project.row_errors[TALL] = tapir.ErrorItem(error=tapir.Error(code=7, message="Cannot read element"))
-    values = ELEMENT_LAYER_INDICES.load(layer_project.api, [element(TALL), element(SLAB)], [None])[None]
+def test_layer_source_projects_only_layer_index_and_preserves_read_errors(layer_project):
+    layer_project.layer_details[TALL] = tapir.ErrorItem(error=tapir.Error(code=7, message="Cannot read element"))
+    elements = [element(TALL), element(SLAB)]
+    values = ELEMENT_LAYER_INDICES.load(layer_project.api, elements, [None])[None]
     assert values[TALL].is_error
     assert values[SLAB].value == 3
     api = layer_project.api
-    args, kwargs = api.tapir.property.get_property_values_of_elements.call_args
-    assert [item.propertyId.guid for item in args[1]] == [LAYER_INDEX_PROPERTY]
-    assert kwargs == {"include_availability": True, "use_si_units": True}
+    api.tapir.element.get_projected_details_of_elements.assert_called_once_with(
+        elements, fields=[tapir.ElementDetailsField.LAYER_INDEX]
+    )
+    api.tapir.property.get_property_values_of_elements.assert_not_called()
     api.tapir.element.get_details_of_elements.assert_not_called()
     api.tapir.element._core.post_tapir_command.assert_not_called()
 
 
-@pytest.mark.parametrize("raw", ["", "33.0", "3,0", "nan"])
-def test_malformed_layer_index_is_an_element_error(layer_project, raw):
-    layer_project.values[TALL][LAYER_INDEX_PROPERTY] = raw
+def test_layer_source_accepts_headers_from_other_databases(layer_project):
+    layer_project.layer_details[TALL] = tapir.ElementHeaderFromOtherDatabase(fromOtherDatabase=True, layerIndex=2)
+    result = layer_project.api.utilities.element.filter_elements_by_query_result([TALL], Query(where=layer()))
+    assert guids(result.successes) == [TALL]
+
+
+@pytest.mark.parametrize(
+    "details",
+    [
+        tapir.ProjectedDetailsOfElement(),
+        tapir.ElementHeaderFromOtherDatabase(fromOtherDatabase=True),
+        tapir.ProjectedDetailsOfElement(layerIndex=2.5),
+    ],
+)
+def test_missing_or_invalid_layer_index_is_an_element_error(layer_project, details):
+    layer_project.layer_details[TALL] = details
     result = layer_project.api.utilities.element.filter_elements_by_query_result(
         [TALL], Query(where=layer(operator="is not"))
     )
@@ -424,21 +441,13 @@ def test_malformed_layer_index_is_an_element_error(layer_project, raw):
     assert "Cannot interpret layer index" in result.slots[0].error.message
 
 
-@pytest.mark.parametrize(
-    "raw",
-    [
-        "<Undefined>",
-        tapir.PropertyValueErrorItem(
-            error=tapir.Error(code=7, message="Not available or not evaluated property"), isAvailable=False
-        ),
-    ],
-)
-def test_unavailable_or_undefined_layer_property_remains_an_error(layer_project, raw):
-    layer_project.values[TALL][LAYER_INDEX_PROPERTY] = raw
-    result = layer_project.api.utilities.element.filter_elements_by_query_result(
-        [TALL], Query(where=layer(operator="is not"))
-    )
-    assert result.slots[0].is_error
+@pytest.mark.parametrize("count", [0, 2])
+def test_layer_source_rejects_misaligned_response_lengths(layer_project, count):
+    read = layer_project.api.tapir.element.get_projected_details_of_elements
+    read.side_effect = None
+    read.return_value = [tapir.ProjectedDetailsOfElement(layerIndex=2)] * count
+    with pytest.raises(ValueError, match="zip"):
+        ELEMENT_LAYER_INDICES.load(layer_project.api, [element(TALL)], [None])
 
 
 def test_raw_combination_source_handles_empty_project(layer_project):

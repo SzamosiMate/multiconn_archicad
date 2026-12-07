@@ -111,28 +111,27 @@ class AttributeChoicesSource(ContextSource[tapir.AttributeType, Mapping[int, Lay
         }
 
 
-# SDK built-in GeneralElemProperties / LayerIndex (Integer) by its built-in property GUID
-_LAYER_INDEX_PROPERTY_ID = UUID("a74b66a1-629a-4807-83ac-5fff0553a3ac")
-
-
 class ElementLayerIndicesSource(ContextSource[None, Mapping[UUID, BatchSlot[int]]]):
-    """Read the built-in layer-index property, preserving each element's errors."""
+    """Read only element layer indices, preserving each element's errors."""
 
     def load(
         self, api: UnifiedApi, elements: Sequence[tapir.ElementIdArrayItem], keys: Sequence[None]
     ) -> Mapping[None, Mapping[UUID, BatchSlot[int]]]:
-        grid = api.utilities.property.get_property_values_per_element_result(
-            elements, [_LAYER_INDEX_PROPERTY_ID], use_si_units=True
+        details = api.tapir.element.get_projected_details_of_elements(
+            list(elements), fields=[tapir.ElementDetailsField.LAYER_INDEX]
         )
+        batch: BatchResult[float | None] = BatchResult.from_items(details, accessor=lambda item: item.layerIndex)
         values: dict[UUID, BatchSlot[int]] = {}
-        for position, element in enumerate(elements):
-            value = grid.rows[position].slots[0]
-            try:
-                values[element.elementId.guid] = value.map(int)
-            except ValueError:
-                values[element.elementId.guid] = BatchSlot.failure(
-                    f"Cannot interpret layer index {value.value!r} as an integer"
-                )
+        for element, value in zip(elements, batch.slots, strict=True):
+            guid = element.elementId.guid
+            if value.is_error:
+                values[guid] = BatchSlot.failure(value.error)
+                continue
+            index = value.value
+            if index is None or not index.is_integer():
+                values[guid] = BatchSlot.failure(f"Cannot interpret layer index {index!r} as an integer")
+            else:
+                values[guid] = BatchSlot.success(int(index))
         return {None: values}
 
 
