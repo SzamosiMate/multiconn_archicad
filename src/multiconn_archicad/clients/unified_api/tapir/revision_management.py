@@ -164,7 +164,8 @@ class RevisionManagementCommands:
         self, elements: list[ElementIdArrayItem]
     ) -> list[ErrorItem | RevisionChangesArrayItem]:
         """
-        Retrieves the changes belong to the given elements.
+        Retrieves the changes belong to the given elements: the Changes Archicad records for an
+        element, and for a Change Marker the Change it is linked to.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.

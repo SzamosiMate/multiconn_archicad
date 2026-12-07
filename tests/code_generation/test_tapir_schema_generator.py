@@ -43,3 +43,26 @@ def test_normalizes_released_boolean_bounds_without_changing_literal_data():
 def test_rejects_exclusive_boolean_without_numeric_bound(bound):
     with pytest.raises(ValueError, match="requires a numeric minimum"):
         normalize_numeric_bounds({"minimum": bound, "exclusiveMinimum": True})
+
+
+@pytest.mark.parametrize("bound, strict", [("minimum", "exclusiveMinimum"), ("maximum", "exclusiveMaximum")])
+def test_normalizes_singleton_endpoint_exclusion(bound, strict):
+    schema = {"type": "number", bound: 0.0, "not": {"enum": [0.0]}}
+    result = normalize_numeric_bounds(schema)
+    assert result == {"type": "number", strict: 0.0}
+    for value in [-1, 0, 0.5]:
+        assert Draft201909Validator(schema).is_valid(value) == Draft201909Validator(result).is_valid(value)
+
+
+@pytest.mark.parametrize("excluded", [{"enum": [1]}, {"enum": [1, 2]}, {"enum": [False]}, {"const": 0}])
+def test_preserves_other_exclusions(excluded):
+    schema = {"type": "number", "minimum": 0, "not": excluded}
+    assert normalize_numeric_bounds(schema) == schema
+
+
+def test_normalizes_both_excluded_endpoints():
+    schema = {"type": "number", "minimum": 0, "maximum": 180, "not": {"enum": [0, 180]}}
+    result = normalize_numeric_bounds(schema)
+    assert result == {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180}
+    for value in [-1, 0, 90, 180, 181]:
+        assert Draft201909Validator(schema).is_valid(value) == Draft201909Validator(result).is_valid(value)

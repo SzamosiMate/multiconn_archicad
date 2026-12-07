@@ -31,6 +31,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetGDLParametersOfLibraryPartsParameters,
     GetGDLParametersOfLibraryPartsResult,
     GetGDLUserGlobalsResult,
+    GetLastValidEmbeddedLibraryPartNameParameters,
     GetLastValidEmbeddedLibraryPartNameResult,
     GetLibrariesOfLibPartsParameters,
     GetLibrariesOfLibPartsResult,
@@ -91,6 +92,7 @@ from multiconn_archicad.models.tapir.commands import (
     UpdateLibraryPartSectionsResult,
 )
 from multiconn_archicad.models.tapir.types import (
+    Coordinate2D,
     ElementId,
     ElementIdArrayItem,
     EmbeddedLibraryFile,
@@ -164,8 +166,9 @@ class LibraryCommands:
                 library
             overwrite_existing (None | bool): Optional. When true, an embedded library item
                 already existing on an outputPath is deleted first, so the newly added file
-                replaces the loaded library part. By default false: the existing loaded part
-                stays in use. Requires Archicad 27 or newer.
+                replaces the loaded library part. By default false: a file whose outputPath
+                already holds an item is refused with an error, and the existing item stays in
+                use. Replacing requires Archicad 27 or newer.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -410,22 +413,26 @@ class LibraryCommands:
         scripts: None | Scripts = None,
         comment: None | str = None,
         keywords: None | str = None,
+        *,
+        origin: Coordinate2D | None = None,
     ) -> CreateLibraryPartFromElementsResult:
         """
         Creates a library part in the embedded library (or in a given local library folder,
         which is added to the loaded libraries when needed) whose 2D symbol is a copy of the
         given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and
         hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter
-        scripts, comment and keywords. A and B are taken from the extent of the symbol. The
-        elements themselves are not changed.
+        scripts, comment and keywords. The bottom left corner of the elements' bounding box, or
+        a given origin, becomes the origin of the symbol. A and B are taken from the extent of
+        the symbol. The elements themselves are not changed.
 
         Args:
             name (str): The name of the new library part, as shown in the library and used by
                 CreateObjects as libraryPartName.
             elements (list[ElementIdArrayItem]): The 2D drawing elements (lines, polylines,
                 arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D
-                symbol of the new library part. They keep their plan coordinates, so the project
-                origin becomes the origin of the symbol. The elements themselves are not
+                symbol of the new library part. The copies are moved so that the origin (by
+                default the bottom left corner of the elements' bounding box) becomes the origin
+                of the symbol, as Save Selection as Object does. The elements themselves are not
                 changed.
             parent_id (None | str): The parent subtype of the new library part: its unique ID
                 ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it.
@@ -447,6 +454,11 @@ class LibraryCommands:
             scripts (None | Scripts): Optional. The GDL scripts of the new library part.
             comment (None | str): Optional. The comment (description) of the library part.
             keywords (None | str): Optional. The keywords of the library part.
+            origin (Coordinate2D | None): Optional. The point of the plan, in plan coordinates,
+                that becomes the origin of the 2D symbol: the insertion point of an object
+                placed from it. By default the bottom left corner of the bounding box of the
+                elements. Give {"x": 0, "y": 0} to keep the plan coordinates, as earlier
+                versions of this command did.
 
         Returns:
             CreateLibraryPartFromElementsResult
@@ -459,6 +471,7 @@ class LibraryCommands:
         params_dict = {
             "name": name,
             "elements": elements,
+            "origin": origin,
             "parentId": parent_id,
             "parentName": parent_name,
             "folder": folder,
@@ -685,9 +698,15 @@ class LibraryCommands:
         validated_response = GetGDLUserGlobalsResult.model_validate(response_dict)
         return validated_response.globals
 
-    def get_last_valid_embedded_library_part_name(self) -> GetLastValidEmbeddedLibraryPartNameResult:
+    def get_last_valid_embedded_library_part_name(self, *, name: str) -> GetLastValidEmbeddedLibraryPartNameResult:
         """
-        Gets the name and file path of the last valid library part of the embedded library.
+        Gets the file path of the last valid library part of the embedded library with the given
+        name, or an error when the embedded library has none of that name.
+
+        Args:
+            name (str): The name of the library part to look up in the embedded library, for
+                example 'Chair 01'. Archicad takes it as the input of its lookup; it does not
+                return a name of its own.
 
         Returns:
             GetLastValidEmbeddedLibraryPartNameResult
@@ -697,7 +716,14 @@ class LibraryCommands:
             RequestError: If there is a network or connection error.
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
-        response_dict = self._core.post_tapir_command("GetLastValidEmbeddedLibraryPartName")
+        params_dict = {
+            "name": name,
+        }
+        validated_params = GetLastValidEmbeddedLibraryPartNameParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetLastValidEmbeddedLibraryPartName",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
         validated_response = GetLastValidEmbeddedLibraryPartNameResult.model_validate(response_dict)
         return validated_response
 
@@ -792,8 +818,8 @@ class LibraryCommands:
     ) -> GetLibraryPartCustomSectionResult:
         """
         Gets a custom section of a loaded library part by its section identifier and index:
-        whether it exists, its data version and its content as base64. Available from Archicad
-        28.
+        whether it exists, its data version (always 0, as Archicad stores none for a custom
+        section) and its content as base64. Available from Archicad 28.
 
         Args:
             name (str): The name of the loaded library part file with its extension, as returned
@@ -1601,10 +1627,11 @@ class LibraryCommands:
     ) -> SuccessfulExecutionResult:
         """
         Creates, replaces or deletes a custom section of a loaded library part. The content is
-        given as base64. A library part that is not editable is refused and left unchanged. A
-        part of the embedded library that Archicad does not report editable, as in a saved
-        project, is changed in a temporary copy that then replaces it, keeping its main GUID,
-        and the libraries are reloaded. Available from Archicad 28.
+        given as base64. Archicad stores no data version for a custom section, so a dataVersion
+        other than 0 is refused. A library part that is not editable is refused and left
+        unchanged. A part of the embedded library that Archicad does not report editable, as in
+        a saved project, is changed in a temporary copy that then replaces it, keeping its main
+        GUID, and the libraries are reloaded. Available from Archicad 28.
 
         Args:
             name (str): The name of the loaded library part file with its extension, as returned
@@ -1614,8 +1641,9 @@ class LibraryCommands:
                 'ABCD' is 1094861636).
             index (None | int): Optional. The index of the section among the sections with the
                 same identifier. By default 0.
-            data_version (None | int): Optional. The data version stored with the section. By
-                default 0. Only used with data.
+            data_version (None | int): Optional. Only 0 is accepted (the default): Archicad does
+                not store a data version for a custom section, so any other value is refused
+                with an error and nothing is changed. Store a version inside the data instead.
             data (None | str): The new content of the section, base64 encoded. The section is
                 created when it does not exist, otherwise replaced. Give either data or delete.
             delete (None | bool): When true, the section is deleted. Give either data or delete.

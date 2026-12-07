@@ -1,7 +1,7 @@
 {
   "tapir": {
     "analytical": "Read and edit the structural analytical model, including members, loads, supports and connections.",
-    "application": "Inspect the Archicad application, control windows and tools, and request interactive input from the user.",
+    "application": "Inspect the Archicad application, control windows and tools, run command batches, and request interactive input from the user.",
     "attribute": "Read and manage Archicad attributes such as layers, surfaces, building materials and pen tables.",
     "classification": "Read and manage classification systems and items, and inspect or change classifications assigned to elements, attributes and tool defaults.",
     "custom_data": "Read and write custom user data attached to elements.",

@@ -1,8 +1,8 @@
 # Active Tapir schema refinements
 
-Client target: **Tapir 2.0.2**. Active classification updated **2026-12-01**. The executable calls live in [schema_patching.py](../shared/schema_patching.py); released adoption is recorded in [the 2.0.2 generation report](reports/codegen/tapir-2.0.2.md). This queue contains unresolved work and proposals awaiting release adoption, not retired-patch history.
+Client target: **Tapir 2.2.0**. Active classification updated **2026-12-07**. The executable calls live in [schema_patching.py](../shared/schema_patching.py); released adoption is recorded in [the 2.2.0 generation report](reports/codegen/tapir-2.2.0.md). This queue contains unresolved work and proposals awaiting release adoption, not retired-patch history.
 
-**Inventory:** 130 Permanent client-policy operations; 246 ordinary Temporary operations; two reference-validation-gated Temporary operations; seven Breaking source-review operations. Required-only union naming remains Permanent and is not an upstream backlog.
+**Inventory:** 131 Permanent client-policy operations; 293 ordinary Temporary operations; two reference-validation-gated Temporary operations; seven Breaking source-review operations. Required-only union naming remains Permanent and is not an upstream backlog.
 
 ## Temporary — gated on native reference validation
 

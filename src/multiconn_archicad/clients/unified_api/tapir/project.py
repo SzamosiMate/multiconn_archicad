@@ -137,6 +137,7 @@ from multiconn_archicad.models.tapir.types import (
     HotlinkInstanceCreation,
     HotlinkNode,
     HotlinkNodeChange,
+    HotlinkNodeChanged,
     HotlinkNodeCreated,
     HotlinkNodeReference,
     HotlinkOrigin,
@@ -233,8 +234,10 @@ class ProjectCommands:
         self, date_time: None | SunDateTimeUpdate = None, location: None | ProjectLocationUpdate = None
     ) -> SunPosition:
         """
-        Calculates the sun position (azimuth and altitude in degrees) for a date and time, at
-        the project location unless another one is given, without changing the project.
+        Calculates the sun position (azimuth and altitude in degrees; the azimuth counted
+        counterclockwise, not clockwise like a compass bearing, and turned by the location's
+        north) for a date and time, at the project location unless another one is given, without
+        changing the project.
 
         Args:
             date_time (None | SunDateTimeUpdate): The date and time to calculate the sun
@@ -296,7 +299,7 @@ class ProjectCommands:
 
     def change_hotlink_nodes(
         self, hotlink_nodes: list[HotlinkNodeChange]
-    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+    ) -> list[FailedExecutionResult | HotlinkNodeChanged]:
         """
         Repoints hotlink module nodes at other source files, as the Hotlink Manager's Relink
         button does. Follow it with UpdateHotlinks to re-read the content.
@@ -304,12 +307,14 @@ class ProjectCommands:
         Args:
             hotlink_nodes (list[HotlinkNodeChange]): The hotlink nodes to repoint at another
                 source file, as the Hotlink Manager's Relink button does. The placed instances
-                stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read
-                the content from the new file.
+                stay where they are. Follow it with UpdateHotlinks to re-read the content from
+                the new file, giving it the hotlinkNodeId each result returns: Archicad may give
+                a relinked node a new id, and the id given then no longer has the placed
+                instances.
 
         Returns:
-            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
-                results.
+            list[FailedExecutionResult | HotlinkNodeChanged]: One result per requested node, in
+                order: success with the id the node has afterwards, or why it failed.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -677,8 +682,11 @@ class ProjectCommands:
 
     def get_all_auto_text_keys(self) -> list[AutoText]:
         """
-        Retrieves every autotext key Archicad knows (not only the property-based ones returned
-        by GetAutoTextKeys) with its current value, resolved without an element context.
+        Retrieves the autotext keys Archicad resolves without a context (Project Info, date and
+        similar autotexts), each with its current value. It is not a complete list: it leaves
+        out the property-based keys (PROPERTY-...) and the autotexts that need a layout, drawing
+        or revision context (e.g. MASTERLAYOUTNAME, CURRENTISSUEID). GetAutoTextKeys lists every
+        key with its name; InterpretAutoTexts resolves any key, optionally for an element.
 
         Returns:
             list[AutoText]
@@ -975,12 +983,15 @@ class ProjectCommands:
         self, hotlinks: list[HotlinkSourceReference]
     ) -> list[ErrorItem | HotlinkSourceStatusResult]:
         """
-        Tells for each hotlink source file whether it is available, missing, not accessible,
-        incompatible or offline. Available from Archicad 27.
+        Tells for each source file of a hotlink of the project (the locations GetHotlinks
+        returns) whether it is available, missing, not accessible, incompatible or offline; any
+        other path gets an error item. Available from Archicad 27.
 
         Args:
             hotlinks (list[HotlinkSourceReference]): The source files of hotlinks of the
-                project, for example the location of each node GetHotlinks returns.
+                project: the location of each node GetHotlinks returns. Archicad tells the
+                status only of these; any other path, an existing file or not, gets an error
+                item saying it is not the source of a hotlink of this project.
 
         Returns:
             list[ErrorItem | HotlinkSourceStatusResult]: One item per requested hotlink, in
@@ -1457,7 +1468,9 @@ class ProjectCommands:
         Changes the name, level, height or level line display of one story, and returns the
         story as GetStories reports it. It never adds or deletes a story. level moves only this
         story; height moves every story above with the top of this one, as in Archicad's Story
-        Settings dialog. The elements of a moved story move with it.
+        Settings dialog. The elements of a moved story move with it. It works from any window:
+        Archicad changes stories only in the floor plan, so the floor plan is brought to the
+        front for the change and the window that was in front is put back afterwards.
 
         Args:
             story_index (int): The index of the story to modify (see GetStories).
@@ -1599,7 +1612,9 @@ class ProjectCommands:
         kept.
 
         Args:
-            project_file_path (str): The target project file to open.
+            project_file_path (str): The target project file to open, a .pln or a .pla. Opening
+                a .pla shows Archicad's dialog for the archive's library parts, which someone
+                has to answer.
 
         Returns:
             SuccessfulExecutionResult
@@ -2006,11 +2021,13 @@ class ProjectCommands:
 
         Args:
             archive_file_path (str): Absolute path of the .pla archive to write. An existing
-                file is overwritten, unless overwrite is false. The archive becomes the open
-                project, as Save As does.
-            include_library_parts (None | bool): Optional, true by default. Whether the library
-                parts the project uses go into the archive, which makes the archive usable as a
-                linked library of another project.
+                file is overwritten, unless overwrite is false. A Teamwork project stays open as
+                the shared project (tried in Archicad 27); whether a solo project switches to
+                the archive, as Save As does, is not checked.
+            include_library_parts (None | bool): Optional, true by default. Whether the full
+                library goes into the archive, which makes the archive usable as a linked
+                library of another project. With false the archive is much smaller, and in
+                Archicad 27 it still held every library part placed in the project.
             include_properties (None | bool): Optional, true by default. Whether the properties
                 go into the archive.
             include_textures (None | bool): Optional, false by default. Whether the linked
@@ -2165,10 +2182,10 @@ class ProjectCommands:
 
     def set_place_settings(self, place_info: PlaceSettingsUpdate) -> PlaceInfo:
         """
-        Changes the place settings of the project: location (longitude, latitude, altitude,
-        north), date, time, summer time and time zone. Only the given fields change. Returns the
-        settings read back, with the sun position Archicad calculated for them. Available from
-        Archicad 27.
+        Changes the place settings of the project: location (longitude and latitude in degrees,
+        altitude in meters, north in radians), date, time, summer time and time zone. Only the
+        given fields change. Returns the settings read back, with the sun position Archicad
+        calculated for them. Available from Archicad 27.
 
         Args:
             place_info (PlaceSettingsUpdate)
@@ -2419,7 +2436,7 @@ class ProjectCommands:
 
     def update_hotlinks(
         self, hotlink_nodes: list[HotlinkNodeReference]
-    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+    ) -> list[FailedExecutionResult | HotlinkNodeChanged]:
         """
         Re-reads the source files of hotlink module nodes and refreshes their cached content in
         the project, as the Hotlink Manager's Update button does.
@@ -2427,11 +2444,12 @@ class ProjectCommands:
         Args:
             hotlink_nodes (list[HotlinkNodeReference]): The hotlink nodes to update, from
                 GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from
-                its source file, as the Hotlink Manager's Update button does.
+                its source file, as the Hotlink Manager's Update button does. Each result gives
+                the id the node has afterwards, which after a relink may be a new one.
 
         Returns:
-            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
-                results.
+            list[FailedExecutionResult | HotlinkNodeChanged]: One result per requested node, in
+                order: success with the id the node has afterwards, or why it failed.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.

@@ -1448,7 +1448,6 @@ class AttributeCommands:
     def get_graphic_override_combinations(self) -> list[GraphicOverrideCombinationDetails]:
         """
         Gets all graphic override combinations of the project with the rules they contain.
-        Available from Archicad 27.
 
         Returns:
             list[GraphicOverrideCombinationDetails]: The graphic override combinations of the
@@ -1485,8 +1484,9 @@ class AttributeCommands:
         """
         Gets all graphic override rules of the project, with their rule group, criterion and
         style. With includeCriterion the criterion also comes as structured conditions, which
-        CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back. Available from
-        Archicad 27.
+        CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back. On Archicad 25 and
+        26 the rules have no rule group (those versions have none) and includeCriterion has no
+        effect.
 
         Args:
             include_criterion (None | bool): Also return each rule's criterion as structured

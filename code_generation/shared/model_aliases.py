@@ -1,6 +1,8 @@
 """Python compatibility names emitted by both Tapir model splitters."""
 
 TAPIR_TYPE_ALIASES = {
+    "DrawingPrimitiveRenovationStatus": "RenovationStatusOrUndefined",
+    "LineType": "LineTypeKind",
     "ElementPair": "ElementTrimPair",
     "CurtainWallFrameTypeUpdate": "CurtainWallFrameObjectType",
     "DimensionMarkerUpdate": "DimensionMarker",

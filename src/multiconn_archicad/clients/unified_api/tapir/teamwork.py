@@ -152,7 +152,8 @@ class TeamworkCommands:
     def get_teamwork_owners_of_databases(self, databases: list[DatabaseIdArrayItem]) -> list[ErrorItem | User]:
         """
         Returns the Teamwork owner (user id and name) of each given database, e.g. of a layout
-        or a view database. The user id is 0 when nobody owns the database.
+        or a view database. The user id is 0 when nobody owns the database, as for every
+        database of a solo project.
 
         Args:
             databases (list[DatabaseIdArrayItem]): A list of Archicad databases.
@@ -197,7 +198,8 @@ class TeamworkCommands:
     def get_teamwork_rights_of_objects(self, object_ids: list[GuidId]) -> list[ErrorItem | Rights]:
         """
         Returns for each given object, for example an element, whether the current Teamwork user
-        has the right to create objects of its kind and to delete or modify it.
+        has the right to create objects of its kind and to delete or modify it. In a solo
+        project both are true.
 
         Args:
             object_ids (list[GuidId]): The objects to check, by guid, for example element guids.
@@ -242,7 +244,8 @@ class TeamworkCommands:
     def grant_elements(self, elements: list[ElementIdArrayItem], user_id: float) -> SuccessfulExecutionResult:
         """
         Hands over the reservation of elements to another Teamwork user, given by user id,
-        without a dialog. Available from Archicad 27.
+        without a dialog. Fails in a project that is not a Teamwork project. Available from
+        Archicad 27.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.

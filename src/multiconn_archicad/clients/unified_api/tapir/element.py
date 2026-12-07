@@ -80,6 +80,8 @@ from multiconn_archicad.models.tapir.commands import (
     GetElementFieldsResult,
     GetElementPreviewImageParameters,
     GetElementPreviewImageResult,
+    GetElementTableParameters,
+    GetElementTableResult,
     GetElementTypeNamesParameters,
     GetElementTypeNamesResult,
     GetElementsByCriteriaParameters,
@@ -109,6 +111,8 @@ from multiconn_archicad.models.tapir.commands import (
     GetMarkerParametersOfElementsResult,
     GetMarqueeResult,
     GetModelExtentResult,
+    GetModelSummaryParameters,
+    GetModelSummaryResult,
     GetOpeningDefaultParameters,
     GetOpeningDefaultResult,
     GetOpeningDetailsParameters,
@@ -125,6 +129,8 @@ from multiconn_archicad.models.tapir.commands import (
     GetProfileValuesOfElementsResult,
     GetPropertyObjectsOfElementsParameters,
     GetPropertyObjectsOfElementsResult,
+    GetPropertyValueSummaryParameters,
+    GetPropertyValueSummaryResult,
     GetQuantitiesOfElementsParameters,
     GetQuantitiesOfElementsResult,
     GetRailingSegmentPatternsParameters,
@@ -322,6 +328,8 @@ from multiconn_archicad.models.tapir.types import (
     ElementStateType,
     ElementSurfaceQuantities,
     ElementSurfaceTypes,
+    ElementTableFieldColumn,
+    ElementTablePropertyColumn,
     ElementTextureCoordinates,
     ElementTriangulation,
     ElementType,
@@ -372,6 +380,7 @@ from multiconn_archicad.models.tapir.types import (
     PolygonRegularizationData,
     PolylineRegularizationData,
     PropertyCriterion,
+    PropertyIdArrayItem,
     PropertyObjectToolDefault,
     RailingRecreationData,
     RailingSegmentPatternsResult,
@@ -469,9 +478,10 @@ class ElementCommands:
         Captures the current state of the elements of the project and returns a stateId for it,
         so that GetElementChangesSince can later list what was created, modified and deleted
         since. The optional type selects how changes are detected (modification stamps by
-        default, or the 3D model). The state is kept in a file in the temporary folder for the
-        Archicad session only: it is lost when the project is closed or Archicad restarts, and
-        ReleaseElementState frees it earlier.
+        default, or the 3D model, which works only while the 3D window is the current window).
+        The state is kept in a file in the temporary folder for the Archicad session only: it is
+        lost when the project is closed or Archicad restarts, and ReleaseElementState frees it
+        earlier.
 
         Args:
             type (ElementStateType | None)
@@ -742,9 +752,11 @@ class ElementCommands:
                 database that contains it, whichever window is the current one, and the current
                 window stays. The zones among them are deleted before all the others, so an
                 automatic zone deleted together with its bounding elements is gone before its
-                boundary is. Deleting the boundary of an automatic zone without the zone itself
-                can open Archicad's modal 'No closed polygon found around the clicked point'
-                dialog, which blocks the command until someone clicks it in Archicad.
+                boundary is; likewise the cameras are deleted before the other elements, so a
+                Camera Set can be deleted together with its cameras. Deleting the boundary of an
+                automatic zone without the zone itself can open Archicad's modal 'No closed
+                polygon found around the clicked point' dialog, which blocks the command until
+                someone clicks it in Archicad.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: One result for each input
@@ -789,9 +801,11 @@ class ElementCommands:
                 database that contains it, whichever window is the current one, and the current
                 window stays. The zones among them are deleted before all the others, so an
                 automatic zone deleted together with its bounding elements is gone before its
-                boundary is. Deleting the boundary of an automatic zone without the zone itself
-                can open Archicad's modal 'No closed polygon found around the clicked point'
-                dialog, which blocks the command until someone clicks it in Archicad.
+                boundary is; likewise the cameras are deleted before the other elements, so a
+                Camera Set can be deleted together with its cameras. Deleting the boundary of an
+                automatic zone without the zone itself can open Archicad's modal 'No closed
+                polygon found around the clicked point' dialog, which blocks the command until
+                someone clicks it in Archicad.
 
         Returns:
             DeleteElementsResult
@@ -1011,7 +1025,8 @@ class ElementCommands:
         Moves elements vertically by a given offset in meters, like Edit > Move > Elevate. An
         element that cannot be edited (its layer is hidden or locked, it is locked, or it is not
         available in teamwork) gets a failed execution result naming the reason instead of being
-        skipped silently.
+        skipped silently. A hotlink instance is refused with a failed execution result: move,
+        rotate or mirror it with ChangeHotlinkInstances.
 
         Args:
             elements_with_elevations (list[ElementsWithElevation]): The elements with elevation
@@ -1467,7 +1482,9 @@ class ElementCommands:
         Gets the elements hosted by (connected to) the given owner elements, filtered to the
         given element type: for example the Windows or Doors of a Wall, the frames, panels,
         junctions and accessories of a Curtain Wall, the risers, treads and structures of a
-        Stair, or the posts, rails and panels of a Railing.
+        Stair, or the posts, rails and panels of a Railing, or the segments of a Beam or Column.
+        The subelements of a Curtain Wall, Stair, Railing, Beam or Column are the ones
+        GetSubelementsOfHierarchicalElements lists, of the given type.
 
         Args:
             elements (list[ElementIdArrayItem]): The owner (host) elements whose connected
@@ -2000,6 +2017,73 @@ class ElementCommands:
         validated_response = GetElementPreviewImageResult.model_validate(response_dict)
         return validated_response.previewImage
 
+    def get_element_table(
+        self,
+        columns: list[ElementTableFieldColumn | ElementTablePropertyColumn],
+        elements: None | list[ElementIdArrayItem] = None,
+        filters: None | list[ElementFilter] = None,
+        databases: None | list[DatabaseIdArrayItem] = None,
+        filter: ElementTypeFloorLayerFilter | None = None,
+        property_criteria: None | list[PropertyCriterion] = None,
+        offset: None | int = None,
+        limit: None | int = None,
+    ) -> GetElementTableResult:
+        """
+        Returns chosen columns of elements as a compact table: a header, then one row of strings
+        per element (its guid, then each column: Element ID, type, layer, story, renovation
+        status or any property). It reads the given elements, or the elements GetAllElements
+        lists with the same filters, narrowed by type, story, layer and property value like
+        GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an
+        export or an AI assistant gets many elements' data without the per-element objects of
+        GetPropertyValuesOfElements.
+
+        Args:
+            columns (list[ElementTableFieldColumn | ElementTablePropertyColumn]): The columns of
+                the table after the element's guid, in this order, at most 50: a field of every
+                element, or a property.
+            elements (None | list[ElementIdArrayItem]): The elements to list, for example the
+                selection, in this order. Without it the elements of the current database, or of
+                the given databases, are listed as GetAllElements lists them, with the filters.
+            filters (None | list[ElementFilter]): Without elements: list only the elements that
+                pass every filter, as GetAllElements lists them.
+            databases (None | list[DatabaseIdArrayItem]): Without elements: the databases to
+                list, together. Default: the current database. An element in several of them is
+                listed once.
+            filter (ElementTypeFloorLayerFilter | None): List only the elements of these types,
+                home stories and layers. It narrows the given elements too.
+            property_criteria (None | list[PropertyCriterion]): List only the elements that
+                match all of these conditions on property values (as GetElementsByCriteria takes
+                them). It narrows the given elements too.
+            offset (None | int): Skip this many rows: the nextOffset of the previous page.
+                Default: 0.
+            limit (None | int): Return at most this many rows. Default: 500.
+
+        Returns:
+            GetElementTableResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "columns": columns,
+            "elements": elements,
+            "filters": filters,
+            "databases": databases,
+            "filter": filter,
+            "propertyCriteria": property_criteria,
+            "offset": offset,
+            "limit": limit,
+        }
+        validated_params = GetElementTableParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetElementTable",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetElementTableResult.model_validate(response_dict)
+        return validated_response
+
     def get_element_type_names(self, element_types: list[ElementType]) -> list[ElementTypeName | ErrorItem]:
         """
         Gets the localized names of the given element types, as the running Archicad shows them
@@ -2516,20 +2600,21 @@ class ElementCommands:
     ) -> list[ErrorItem | MarkerParametersOfElement]:
         """
         Gets the marker library part and the marker's GDL parameters (name, type, value) of the
-        given Window, Door and Change Marker elements. The marker of an opening is the stamp
-        drawn next to it on the floor plan; its parameters are separate from the opening's own
-        GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change Marker
-        is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud
-        has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker
-        is linked to.
+        given Window, Door, Skylight and Change Marker elements. The marker of an opening is the
+        stamp drawn next to it on the floor plan; its parameters are separate from the opening's
+        own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change
+        Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only
+        a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change
+        Marker is linked to.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
 
         Returns:
             list[ErrorItem | MarkerParametersOfElement]: The marker of each given element, in
-                the order of the input, or an error for an element that is not a window, a door
-                or a change marker, or has no marker (a change marker with only a cloud).
+                the order of the input, or an error for an element that is not a window, a door,
+                a skylight or a change marker, or has no marker (a change marker with only a
+                cloud).
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -2568,7 +2653,9 @@ class ElementCommands:
     def get_model_extent(self) -> BoundingBox3D:
         """
         Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the
-        region Archicad's Fit in Window would show.
+        region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from
+        other windows, such as the floor plan, the command reads it from the 3D model database
+        without changing the visible window, and fails, saying so, when Archicad still refuses.
 
         Returns:
             BoundingBox3D
@@ -2580,6 +2667,71 @@ class ElementCommands:
         """
         response_dict = self._core.post_tapir_command("GetModelExtent")
         validated_response = GetModelExtentResult.model_validate(response_dict)
+        return validated_response
+
+    def get_model_summary(
+        self,
+        filters: None | list[ElementFilter] = None,
+        databases: None | list[DatabaseIdArrayItem] = None,
+        filter: ElementTypeFloorLayerFilter | None = None,
+        property_criteria: None | list[PropertyCriterion] = None,
+        include_classifications: None | bool = None,
+        group_by_properties: None | list[PropertyIdArrayItem] = None,
+    ) -> GetModelSummaryResult:
+        """
+        Returns in one small answer what the current database (or the given databases) holds:
+        the number of elements per type, per home story, per layer and per renovation status,
+        with includeClassifications per classification item, and with groupByProperties per
+        value of the given properties. It counts the elements GetAllElements lists, with the
+        same filters (and, like GetElementsByCriteria, by type, story, layer and property
+        value), so a script, a dashboard or an AI assistant learns the make-up of the model
+        without listing every element.
+
+        Args:
+            filters (None | list[ElementFilter]): Count only the elements that pass every
+                filter, as GetAllElements lists them. Objects that belong to another element
+                (zone stamps, the parts of stairs and railings) are left out unless
+                IncludeSubElemObjects is given.
+            databases (None | list[DatabaseIdArrayItem]): The databases to count, together.
+                Default: the current database (the floor plan when it is in front; in a section
+                or elevation the model elements it shows and its own 2D elements). An element in
+                several of them is counted once.
+            filter (ElementTypeFloorLayerFilter | None): Count only the elements of these types,
+                home stories and layers.
+            property_criteria (None | list[PropertyCriterion]): Count only the elements that
+                match all of these conditions on property values (as GetElementsByCriteria takes
+                them).
+            include_classifications (None | bool): Also count the elements per classification
+                item (byClassification) and those with none (unclassifiedCount). Reads each
+                element's classifications, so it takes longer on a large model. Default: false.
+            group_by_properties (None | list[PropertyIdArrayItem]): Also count the elements per
+                value of these properties, at most 10 (byProperty): the 50 most frequent values
+                of each, the empty values and the elements the property is not available for.
+                Reads each element's values, so it takes longer on a large model.
+                GetPropertyValueSummary gives more values and sample elements.
+
+        Returns:
+            GetModelSummaryResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "filters": filters,
+            "databases": databases,
+            "filter": filter,
+            "propertyCriteria": property_criteria,
+            "includeClassifications": include_classifications,
+            "groupByProperties": group_by_properties,
+        }
+        validated_params = GetModelSummaryParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetModelSummary",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetModelSummaryResult.model_validate(response_dict)
         return validated_response
 
     def get_opening_default(self) -> GetOpeningDefaultResult:
@@ -2745,10 +2897,10 @@ class ElementCommands:
         each hole, in the order GetDetailsOfElements returns them, its coordinate, its index in
         the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID of
         the edge that starts at it. These are the inIndex and nodeId a witness point of
-        CreateAssociativeDimensions needs to attach to a vertex (vertexId) or an edge (edgeId)
-        of the polygon; the IDs are kept when vertices are inserted or deleted, so they cannot
-        be worked out from the order of the points. The output is aligned with the input array
-        of elements.
+        CreateAssociativeDimensions needs to attach to a vertex of the polygon, or with line
+        true to the edge that starts at it (both by the vertexId); the IDs are kept when
+        vertices are inserted or deleted, so they cannot be worked out from the order of the
+        points. The output is aligned with the input array of elements.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -2781,9 +2933,11 @@ class ElementCommands:
         Returns the custom profiles walls, beams and columns use, with the values the element
         gives them: the width and height of the stretched profile and the value of each profile
         modifier, measured on the stretched profile of the element, or on its original profile
-        when Archicad returns the stretched one without modifiers (one per Profile wall, one per
-        Profile segment of a beam or column). Read only: the Archicad API has no function that
-        writes an element's modifier values or stretch.
+        when Archicad returns the stretched one without modifiers, or on the profile attribute
+        when Archicad returns no profile of a beam or column segment, or one without its profile
+        attribute and modifiers (one per Profile wall, one per Profile segment of a beam or
+        column). Read only: the Archicad API has no function that writes an element's modifier
+        values or stretch.
 
         Args:
             elements (list[ElementIdArrayItem])
@@ -2839,6 +2993,76 @@ class ElementCommands:
         )
         validated_response = GetPropertyObjectsOfElementsResult.model_validate(response_dict)
         return validated_response.propertyObjectsOfElements
+
+    def get_property_value_summary(
+        self,
+        properties: list[PropertyIdArrayItem],
+        elements: None | list[ElementIdArrayItem] = None,
+        filters: None | list[ElementFilter] = None,
+        databases: None | list[DatabaseIdArrayItem] = None,
+        filter: ElementTypeFloorLayerFilter | None = None,
+        property_criteria: None | list[PropertyCriterion] = None,
+        min_count: None | int = None,
+        max_values: None | int = None,
+        samples_per_value: None | int = None,
+    ) -> GetPropertyValueSummaryResult:
+        """
+        Returns, per given property, the distinct values of the elements with the number of
+        elements that have each, the number with an empty value and the number for which the
+        property is not available, plus a few sample elements per value. It reads the given
+        elements, or the elements GetAllElements lists with the same filters, narrowed by type,
+        story, layer and property value like GetElementsByCriteria, so finding duplicate IDs
+        (minCount 2), checking a naming scheme or spotting missing values needs one small answer
+        instead of every element's value.
+
+        Args:
+            properties (list[PropertyIdArrayItem]): The properties to summarize, at most 20.
+            elements (None | list[ElementIdArrayItem]): The elements to read, for example the
+                selection. Without it the elements of the current database, or of the given
+                databases, are read as GetAllElements lists them, with the filters.
+            filters (None | list[ElementFilter]): Without elements: read only the elements that
+                pass every filter, as GetAllElements lists them.
+            databases (None | list[DatabaseIdArrayItem]): Without elements: the databases to
+                read, together. Default: the current database. An element in several of them is
+                read once.
+            filter (ElementTypeFloorLayerFilter | None): Read only the elements of these types,
+                home stories and layers. It narrows the given elements too.
+            property_criteria (None | list[PropertyCriterion]): Read only the elements that
+                match all of these conditions on property values (as GetElementsByCriteria takes
+                them). It narrows the given elements too.
+            min_count (None | int): List only the values that at least this many elements have:
+                2 lists only the repeated values, such as duplicate Element IDs. Default: 1.
+            max_values (None | int): List at most this many values per property, the most
+                frequent first (valuesTruncated tells when there were more). Default: 50.
+            samples_per_value (None | int): The number of elements named for each value and for
+                the blanks, so that a few of them can be shown or selected. Default: 3.
+
+        Returns:
+            GetPropertyValueSummaryResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "properties": properties,
+            "elements": elements,
+            "filters": filters,
+            "databases": databases,
+            "filter": filter,
+            "propertyCriteria": property_criteria,
+            "minCount": min_count,
+            "maxValues": max_values,
+            "samplesPerValue": samples_per_value,
+        }
+        validated_params = GetPropertyValueSummaryParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetPropertyValueSummary",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetPropertyValueSummaryResult.model_validate(response_dict)
+        return validated_response
 
     def get_quantities_of_elements(
         self,
@@ -3342,10 +3566,12 @@ class ElementCommands:
         """
         Gets the surface type of every polygon of the 3D model of the given elements, as
         ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their
-        body index, polygon index, polygon id and the numeric API_SurfaceTypeID value. The model
-        is generated with separate components in a temporary sight, so the 3D window is not
-        changed. The output is aligned with the input array of elements. Available from Archicad
-        28.
+        body index, polygon index, polygon id and the numeric API_SurfaceTypeID value; 0 (not
+        specified) for the polygons of a window, door or other GDL-based element, which have no
+        surface type. The model is generated with separate components in a temporary sight, so
+        the 3D window is not changed, and from the floor plan when a section, elevation or other
+        2D window is active. The output is aligned with the input array of elements. Available
+        from Archicad 28.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -3714,7 +3940,8 @@ class ElementCommands:
         Mirrors elements across an axis given by two points on the floor plan, optionally as a
         copy. An element that cannot be edited (its layer is hidden or locked, it is locked, or
         it is not available in teamwork) gets a failed execution result naming the reason
-        instead of being skipped silently.
+        instead of being skipped silently. A hotlink instance is refused with a failed execution
+        result: move, rotate or mirror it with ChangeHotlinkInstances.
 
         Args:
             elements_with_mirror_axes (list[ElementMirrorData]): The elements with mirror axes.
@@ -3745,7 +3972,9 @@ class ElementCommands:
         """
         Moves elements with a given vector. An element that cannot be edited (its layer is
         hidden or locked, it is locked, or it is not available in teamwork) gets a failed
-        execution result naming the reason instead of being skipped silently.
+        execution result naming the reason instead of being skipped silently. A hotlink instance
+        is refused with a failed execution result: move, rotate or mirror it with
+        ChangeHotlinkInstances.
 
         Args:
             elements_with_move_vectors (list[ElementsWithMoveVector]): The elements with move
@@ -3941,11 +4170,12 @@ class ElementCommands:
         toprails, panels and balusters, story visibility, pens, layer, home story and bottom
         offset; it also gets its Element ID, renovation status, classifications, element
         categories, property values, solid element operations and trims, and the old railing is
-        then deleted. Each railing is recreated in its own undo step, and when any step fails
-        nothing is changed for that railing. The result lists what could not be carried over
-        (labels, dimensions, group). Settings given to single segments, nodes or posts of the
-        old railing are not carried over: the new ones are generated from the railing's
-        defaults, as when it is drawn again in Archicad.
+        deleted only once the new one is confirmed to be in the project. Each railing is
+        recreated in two undo steps (create, then delete the old one), and when any step fails
+        the old railing is kept as it was and no new railing is left behind. The result lists
+        what could not be carried over (labels, dimensions, group). Settings given to single
+        segments, nodes or posts of the old railing are not carried over: the new ones are
+        generated from the railing's defaults, as when it is drawn again in Archicad.
 
         Args:
             railings (list[RailingRecreationData]): The railings to recreate on a new reference
@@ -4356,7 +4586,9 @@ class ElementCommands:
         """
         Rotates elements around a reference point. An element that cannot be edited (its layer
         is hidden or locked, it is locked, or it is not available in teamwork) gets a failed
-        execution result naming the reason instead of being skipped silently.
+        execution result naming the reason instead of being skipped silently. A hotlink instance
+        is refused with a failed execution result: move, rotate or mirror it with
+        ChangeHotlinkInstances.
 
         Args:
             elements_with_rotations (list[ElementsWithRotation]): The elements with rotation
@@ -4622,10 +4854,13 @@ class ElementCommands:
         then names the kept value). Other wall, slab, column, beam, stair and object settings
         are written by their Modify commands, and the name, ID and clip polygon of Detail and
         Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or
-        Worksheet marker fail the item, and nothing of it is changed. An element Archicad does
-        not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by
-        you in teamwork) gets a failed execution result naming the reason; a Drawing setting
-        Archicad kept unchanged is named in a failed execution result too.
+        Worksheet marker fail the item, and nothing of it is changed. An element of another
+        database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is
+        changed in its own database, and the front window stays as it is; when Archicad cannot
+        switch to that database, the item fails and nothing of it is changed. An element
+        Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is
+        not reserved by you in teamwork) gets a failed execution result naming the reason; a
+        Drawing setting Archicad kept unchanged is named in a failed execution result too.
 
         Args:
             elements_with_details (list[ElementsWithDetail]): The elements with parameters.
@@ -5166,15 +5401,20 @@ class ElementCommands:
         self, elements_with_marker_library_part: list[ElementsWithMarkerLibraryPartItem]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Changes which library part the marker of the given Window and Door elements uses, given
-        by its name (find the available ones with GetAvailableLibraryParts); only a marker
-        library part for the opening's type is accepted. The marker gets the new library part's
-        default parameters, which SetMarkerParametersOfElements can change afterwards; the
-        opening's own settings are left as they are.
+        Changes which library part the marker of the given Window, Door and Skylight elements
+        uses, given by its name (find the available ones with GetAvailableLibraryParts); only a
+        marker library part for the opening's type is accepted. A Window, Door or Skylight
+        without a marker gets one, with this library part and the other marker settings of the
+        tool's defaults; an error is returned when Archicad does not add it or the marker read
+        back does not use the library part. The marker gets the new library part's default
+        parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own
+        settings are left as they are. An element from a hotlinked module is refused: its marker
+        can only be changed in the module's source file.
 
         Args:
             elements_with_marker_library_part (list[ElementsWithMarkerLibraryPartItem]): The
-                elements with the library part their marker should use.
+                elements with the library part their marker should use. A Window, Door or
+                Skylight without a marker gets one with this library part.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -5200,9 +5440,12 @@ class ElementCommands:
         self, elements_with_marker_parameters: list[ElementWithMarkerParameters]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Sets the given GDL parameters of the marker of the given Window, Door and Change Marker
-        elements (the marker head of a Change Marker). The element's own settings and the other
-        marker parameters are left as they are.
+        Sets the given GDL parameters of the marker of the given Window, Door, Skylight and
+        Change Marker elements (the marker head of a Change Marker). The element's own settings
+        and the other marker parameters are left as they are. The marker of a Skylight is read
+        back, and a value Archicad does not keep gives a failed execution result naming it. An
+        element from a hotlinked module is refused: its marker can only be changed in the
+        module's source file.
 
         Args:
             elements_with_marker_parameters (list[ElementWithMarkerParameters]): The elements

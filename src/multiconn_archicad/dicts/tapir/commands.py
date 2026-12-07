@@ -94,6 +94,9 @@ from .types import (
     AvailableLibraryPart,
     AxonometricProjectionParameters,
     AxonometricProjectionSettings,
+    BatchCommand,
+    BatchCommandFailure,
+    BatchCommandResponse,
     BeamData,
     BeamWithDetails,
     BoundingBox2D,
@@ -104,6 +107,7 @@ from .types import (
     BuildingMaterialAttributeOrError,
     BuildingMaterialData,
     BuildingMaterialPhysicalPropertiesList,
+    BuiltInScriptStartupStatistics,
     CalculatedParametersOfElements,
     CalculationRulePreferences,
     CalculationRulePreferencesUpdate,
@@ -163,6 +167,7 @@ from .types import (
     CreatedProjectInfoFieldsOrErrors,
     CurrentTool,
     CurtainWallAbsoluteBottom,
+    CurtainWallClassModificationData,
     CurtainWallData,
     CurtainWallFrameWithDetails,
     CurtainWallPanelWithDetails,
@@ -315,6 +320,8 @@ from .types import (
     ElementStateType,
     ElementSurfaceQuantities,
     ElementSurfaceTypes,
+    ElementTableFieldColumn,
+    ElementTablePropertyColumn,
     ElementTextureCoordinates,
     ElementTriangulation,
     ElementTrimPair,
@@ -422,6 +429,7 @@ from .types import (
     HotlinkInstanceCreation,
     HotlinkNode,
     HotlinkNodeChange,
+    HotlinkNodeChangeResults,
     HotlinkNodeCreatedOrError,
     HotlinkNodeReference,
     HotlinkOrigin,
@@ -610,6 +618,11 @@ from .types import (
     MissingAttributeSource,
     MissingLibraryPartName,
     Model3DCount,
+    ModelClassificationCount,
+    ModelElementTypeCount,
+    ModelLayerCount,
+    ModelRenovationStatusCount,
+    ModelStoryCount,
     ModelViewOption,
     ModelViewOptionById,
     ModelViewOptionByName,
@@ -642,6 +655,7 @@ from .types import (
     NotificationBubbleScreenPoint,
     ObjectData,
     ObjectWithDetails,
+    OnlineCheckStartupStatistics,
     OpeningData,
     OpeningDefaultFloorPlanParameters,
     OpeningDetails,
@@ -727,6 +741,7 @@ from .types import (
     PropertyValue,
     PropertyValueCheck,
     PropertyValueCheckInput,
+    PropertyValueSummary,
     PropertyValues,
     PropertyValuesOrErrorArray,
     PublisherSet,
@@ -758,8 +773,11 @@ from .types import (
     RoofPlanesOfElements,
     RoofWithDetails,
     ScheduleSummary,
+    SchemaLoadingStatistics,
     ScreenPoint,
     ScreenPointInput,
+    ScriptDownloadComparison,
+    ScriptDownloadStartupStatistics,
     ScriptUIShown,
     Scripts,
     SectionData,
@@ -1071,7 +1089,7 @@ class ChangeHotlinkNodesParameters(TypedDict):
 
 
 class ChangeHotlinkNodesResult(TypedDict):
-    executionResults: ExecutionResults
+    executionResults: HotlinkNodeChangeResults
 
 
 class ChangeLayoutSubsetSettingsParameters(TypedDict):
@@ -1811,6 +1829,7 @@ class CreateLayoutSubsetResult(TypedDict):
 
 class CreateLevelDimensionsParameters(TypedDict):
     levelDimensionsData: list[LevelDimensionData]
+    databaseId: NotRequired[DatabaseId]
 
 
 class CreateLevelDimensionsResult(TypedDict):
@@ -1820,6 +1839,7 @@ class CreateLevelDimensionsResult(TypedDict):
 class CreateLibraryPartFromElementsParameters(TypedDict):
     name: str
     elements: list[ElementIdArrayItem]
+    origin: NotRequired[Coordinate2D]
     parentId: NotRequired[str]
     parentName: NotRequired[str]
     folder: NotRequired[str]
@@ -1839,6 +1859,7 @@ class CreateLibraryPartFromElementsResult(TypedDict):
     index: int
     a: NotRequired[float]
     b: NotRequired[float]
+    origin: NotRequired[Coordinate2D]
 
 
 class CreateLibraryPartParameters(TypedDict):
@@ -2368,6 +2389,7 @@ class DeleteElementsParameters(TypedDict):
 class DeleteElementsResult(TypedDict):
     dryRun: NotRequired[DryRunFlag]
     executionResults: DeletionExecutionResults
+    deletedDependentElements: NotRequired[Elements]
 
 
 class DeleteEmbeddedLibraryItemsParameters(TypedDict):
@@ -2653,6 +2675,20 @@ class ElevateElementsResult(TypedDict):
     executionResults: ExecutionResults
 
 
+class ExecuteCommandsParameters(TypedDict):
+    commands: list[BatchCommand]
+    undoName: NotRequired[str]
+    dryRun: NotRequired[DryRun]
+
+
+class ExecuteCommandsResult(TypedDict):
+    success: bool
+    results: list[BatchCommandResponse]
+    failure: NotRequired[BatchCommandFailure]
+    rolledBack: NotRequired[bool]
+    dryRun: NotRequired[DryRunFlag]
+
+
 class ExportFavoritesParameters(TypedDict):
     path: str
     names: NotRequired[list[str]]
@@ -2714,7 +2750,7 @@ FindModelViewOptionParameters: TypeAlias = ModelViewOptionById | ModelViewOption
 class FindModelViewOptionResult(TypedDict):
     """The model view option combination found."""
     index: int
-    modelViewOptionId: ModelViewOptionId
+    modelViewOptionId: NotRequired[ModelViewOptionId]
     name: str
     flags: int
 
@@ -2823,6 +2859,23 @@ class GetActiveGraphicalOverrideCombinationResult(TypedDict):
     """The graphic override combination applied to the current window. Empty when the current window has no combination applied."""
     combinationId: NotRequired[GraphicOverrideCombinationId]
     name: NotRequired[str]
+
+
+class GetAddOnStartupStatisticsParameters(TypedDict):
+    measureSchemaLoading: NotRequired[bool]
+    runs: NotRequired[int]
+    measureScriptDownload: NotRequired[bool]
+
+
+class GetAddOnStartupStatisticsResult(TypedDict):
+    builtInScripts: NotRequired[BuiltInScriptStartupStatistics]
+    onlineChecks: OnlineCheckStartupStatistics
+    scriptDownload: ScriptDownloadStartupStatistics
+    scriptDownloadComparison: NotRequired[ScriptDownloadComparison]
+    commandCount: int
+    initializeMilliseconds: float
+    commandRegistrationMilliseconds: float
+    schemaLoading: NotRequired[SchemaLoadingStatistics]
 
 
 class GetAddOnVersionResult(TypedDict):
@@ -3660,6 +3713,25 @@ class GetElementSetsOfElementsResult(TypedDict):
     elementSetsOfElements: list[ElementSetsOfElement | ErrorItem]
 
 
+class GetElementTableParameters(TypedDict):
+    columns: list[ElementTableFieldColumn | ElementTablePropertyColumn]
+    elements: NotRequired[Elements]
+    filters: NotRequired[list[ElementFilter]]
+    databases: NotRequired[Databases]
+    filter: NotRequired[ElementTypeFloorLayerFilter]
+    propertyCriteria: NotRequired[list[PropertyCriterion]]
+    offset: NotRequired[int]
+    limit: NotRequired[int]
+
+
+class GetElementTableResult(TypedDict):
+    columns: list[str]
+    rows: list[list[str]]
+    totalRowCount: int
+    nextOffset: NotRequired[int]
+    executionResultForDatabases: NotRequired[list[ExecutionResult]]
+
+
 class GetElementTrimsParameters(TypedDict):
     elements: Elements
 
@@ -4125,6 +4197,10 @@ class GetLast3DDefaultLevelsResult(TypedDict):
     levels: list[float]
 
 
+class GetLastValidEmbeddedLibraryPartNameParameters(TypedDict):
+    name: str
+
+
 class GetLastValidEmbeddedLibraryPartNameResult(TypedDict):
     name: str
     path: str
@@ -4558,6 +4634,27 @@ class GetMissingLibPartNamesResult(TypedDict):
 GetModelExtentResult: TypeAlias = BoundingBox3D
 
 
+class GetModelSummaryParameters(TypedDict):
+    filters: NotRequired[list[ElementFilter]]
+    databases: NotRequired[Databases]
+    filter: NotRequired[ElementTypeFloorLayerFilter]
+    propertyCriteria: NotRequired[list[PropertyCriterion]]
+    includeClassifications: NotRequired[bool]
+    groupByProperties: NotRequired[list[PropertyIdArrayItem]]
+
+
+class GetModelSummaryResult(TypedDict):
+    elementCount: int
+    byType: list[ModelElementTypeCount]
+    byStory: list[ModelStoryCount]
+    byLayer: list[ModelLayerCount]
+    byRenovationStatus: list[ModelRenovationStatusCount]
+    byClassification: NotRequired[list[ModelClassificationCount]]
+    unclassifiedCount: NotRequired[int]
+    byProperty: NotRequired[list[PropertyValueSummary | ErrorItem]]
+    executionResultForDatabases: NotRequired[list[ExecutionResult]]
+
+
 class GetModelViewOptionDetailsParameters(TypedDict):
     modelViewOptions: NotRequired[list[ModelViewOptionDetailsSelector]]
 
@@ -4876,6 +4973,23 @@ class GetPropertyObjectsOfElementsParameters(TypedDict):
 
 class GetPropertyObjectsOfElementsResult(TypedDict):
     propertyObjectsOfElements: list[ElementPropertyObjects | ErrorItem]
+
+
+class GetPropertyValueSummaryParameters(TypedDict):
+    properties: list[PropertyIdArrayItem]
+    elements: NotRequired[Elements]
+    filters: NotRequired[list[ElementFilter]]
+    databases: NotRequired[Databases]
+    filter: NotRequired[ElementTypeFloorLayerFilter]
+    propertyCriteria: NotRequired[list[PropertyCriterion]]
+    minCount: NotRequired[int]
+    maxValues: NotRequired[int]
+    samplesPerValue: NotRequired[int]
+
+
+class GetPropertyValueSummaryResult(TypedDict):
+    propertyValueSummaries: list[PropertyValueSummary | ErrorItem]
+    executionResultForDatabases: NotRequired[list[ExecutionResult]]
 
 
 class GetPropertyValuesOfAttributesParameters(TypedDict):
@@ -5649,6 +5763,14 @@ class ModifyColumnsParameters(TypedDict):
 
 class ModifyColumnsResult(TypedDict):
     executionResults: ExecutionResultsWithWarnings
+
+
+class ModifyCurtainWallClassesParameters(TypedDict):
+    curtainWallsWithClasses: list[CurtainWallClassModificationData]
+
+
+class ModifyCurtainWallClassesResult(TypedDict):
+    executionResults: ExecutionResults
 
 
 class ModifyCurtainWallFramesParameters(TypedDict):
@@ -7890,7 +8012,7 @@ class UpdateHotlinksParameters(TypedDict):
 
 
 class UpdateHotlinksResult(TypedDict):
-    executionResults: ExecutionResults
+    executionResults: HotlinkNodeChangeResults
 
 
 class UpdateLibraryPartSectionsParameters(TypedDict):

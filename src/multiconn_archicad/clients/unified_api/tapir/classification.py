@@ -676,7 +676,8 @@ class ClassificationCommands:
         error then says so. With dryRun true nothing is changed and no undo step is created: the
         response has dryRun set to true, and each item that passes the checks made before
         writing gets wouldChange, with the element's classification in the system now (oldValue)
-        and the one a real run would set (newValue).
+        and the one a real run would set (newValue); an item that would change nothing, because
+        the element already has that classification, gets success without wouldChange.
 
         Args:
             element_classifications (list[ElementClassification]): A list of element
@@ -690,7 +691,10 @@ class ClassificationCommands:
                 wouldChange: oldValue is the element's classificationId in the system now and
                 newValue the one a real run would set, both as GetClassificationsOfElements
                 gives them (without classificationItemId when the element is or would be
-                unclassified in the system). Archicad can still refuse an item that passes them.
+                unclassified in the system). An item whose element already has that
+                classification in the system, so a real run would change nothing, gets only
+                success, without wouldChange. Archicad can still refuse an item that passes
+                them.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -718,7 +722,8 @@ class ClassificationCommands:
         dryRun true nothing is changed and no undo step is created: the response has dryRun set
         to true, and each item that passes the checks made before writing gets wouldChange, with
         the element's classification in the system now (oldValue) and the one a real run would
-        set (newValue).
+        set (newValue); an item that would change nothing, because the element already has that
+        classification, gets success without wouldChange.
 
         Args:
             element_classifications (list[ElementClassification]): A list of element
