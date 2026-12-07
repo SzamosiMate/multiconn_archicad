@@ -1,7 +1,7 @@
-"""GetDetailsOfElements generation: partial models, API adaptation and test fixtures.
+"""GetDetailsOfElements generation: partial models and split Unified API methods.
 
 Shared pipeline stages delegate here; runtime validation lives in
-multiconn_archicad.clients.element_details and has no code-generation dependency.
+multiconn_archicad.clients.unified_api._element_details and has no code-generation dependency.
 """
 
 import ast
@@ -42,7 +42,6 @@ def projected_element_details(source: str, *, typed_dict: bool = False) -> str:
             else "Selected element details; only returned keys are present."
         )
     )
-    required = []
     for field in fields:
         if typed_dict:
             if not (
@@ -50,15 +49,10 @@ def projected_element_details(source: str, *, typed_dict: bool = False) -> str:
             ):
                 field.annotation = ast.Subscript(ast.Name("NotRequired"), field.annotation)
             continue
-        has_default = False
         if isinstance(field.value, ast.Call) and ast.unparse(field.value.func) == "Field":
             call = field.value
             if any(keyword.arg == "default_factory" for keyword in call.keywords):
                 raise ValueError("Review the new DetailsOfElement default factory before projecting it")
-            default = next((kw.value for kw in call.keywords if kw.arg == "default"), None)
-            if call.args:
-                default = call.args[0]
-            has_default = isinstance(default, ast.Constant) and default.value is not Ellipsis
             call.args = []
             call.keywords = [kw for kw in call.keywords if kw.arg != "default"]
             call.keywords.insert(0, ast.keyword("default", ast.Constant(None)))
@@ -66,25 +60,9 @@ def projected_element_details(source: str, *, typed_dict: bool = False) -> str:
             field.value = ast.Constant(None)
         else:
             raise ValueError("Review the new DetailsOfElement field default before projecting it")
-        if not has_default:
-            required.append(ast.unparse(field.target))
         if not _allows_none(field.annotation):
             field.annotation = ast.BinOp(field.annotation, ast.BitOr(), ast.Constant(None))
 
-    if required:
-        # Missing fields are allowed; explicitly returned nulls retain the full
-        # model's non-null contract. Nested validation stays with Pydantic.
-        validator = ast.parse(f"""
-@model_validator(mode="before")
-@classmethod
-def _reject_null_required_values(cls, value: Any) -> Any:
-    if isinstance(value, dict):
-        for name in {tuple(required)!r}:
-            if name in value and value[name] is None:
-                raise ValueError(f"{{name}} cannot be null when returned")
-    return value
-""").body[0]
-        model.body.append(validator)
     return ast.unparse(ast.fix_missing_locations(model))
 
 
@@ -140,17 +118,19 @@ def generate_element_details_method(command_details: dict, build_docstring: Call
             "}",
             "validated_params = GetDetailsOfElementsParameters(**params_dict)",
         ]
-        validator = "validate_projected_element_details_response" if projected else "validate_element_details_response"
-        imports = [f"from multiconn_archicad.clients.element_details import {validator}"]
+        parser = "parse_projected_element_details_response" if projected else "parse_element_details_response"
+        imports = [f"from multiconn_archicad.clients.unified_api._element_details import {parser}"]
         if projected:
             body.append("require_projected_fields(validated_params)")
-            imports.append("from multiconn_archicad.clients.element_details import require_projected_fields")
+            imports.append(
+                "from multiconn_archicad.clients.unified_api._element_details import require_projected_fields"
+            )
         body += [
             "response_dict = self._core.post_tapir_command(",
             '    "GetDetailsOfElements",',
             '    validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),',
             ")",
-            f"return {validator}(response_dict, validated_params)",
+            f"return {parser}(response_dict)",
         ]
         types = {
             "ElementIdArrayItem",
@@ -180,17 +160,3 @@ def generate_element_details_method(command_details: dict, build_docstring: Call
     full, projected = variants
     full["companion_methods"] = [projected]
     return full
-
-
-def prepare_element_details_test_schema(definitions: dict, model_name: str) -> None:
-    """Supply complete headers when generated requests and responses are independent."""
-    if model_name != "GetDetailsOfElementsResult":
-        return
-    # These are full-response fixtures valid for any selected fields, including
-    # automatic identifiers. Real projections have command-specific unit tests.
-    for name, required in (
-        ("DetailsOfElement", ["elementId"]),
-        ("ElementHeaderFromOtherDatabase", ["elementId", "type", "floorIndex", "layerIndex", "drawIndex"]),
-    ):
-        record = definitions[name]
-        record["required"] = list(dict.fromkeys([*record.get("required", []), *required]))

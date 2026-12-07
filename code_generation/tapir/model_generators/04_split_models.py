@@ -21,7 +21,7 @@ def get_header_lines() -> list[str]:
         "from typing import Any, List, Literal, Union, TypeAlias, Annotated, TYPE_CHECKING, overload",
         "from uuid import UUID",
         "from enum import Enum, IntEnum",
-        "from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator",
+        "from pydantic import BaseModel, ConfigDict, Field, RootModel",
         "",
         "from multiconn_archicad.models.base import APIModel",
         "from multiconn_archicad.models.union import UnionModel, bind_variants",
@@ -76,7 +76,7 @@ def remove_unused_imports(content: str) -> str:
         else:
             header = re.sub(r"^from typing import.*\n", "", header, flags=re.MULTILINE)
 
-    pydantic_imports = ["BaseModel", "ConfigDict", "Field", "RootModel", "model_validator"]
+    pydantic_imports = ["BaseModel", "ConfigDict", "Field", "RootModel"]
     used_pydantic = [name for name in pydantic_imports if is_used(name, body)]
 
     if "from pydantic import" in header:

@@ -414,9 +414,9 @@ from multiconn_archicad.models.tapir.types import (
     ZoneReductions,
     ZoneRelationsOfElement,
 )
-from multiconn_archicad.clients.element_details import require_projected_fields
-from multiconn_archicad.clients.element_details import validate_element_details_response
-from multiconn_archicad.clients.element_details import validate_projected_element_details_response
+from multiconn_archicad.clients.unified_api._element_details import parse_element_details_response
+from multiconn_archicad.clients.unified_api._element_details import parse_projected_element_details_response
+from multiconn_archicad.clients.unified_api._element_details import require_projected_fields
 
 if TYPE_CHECKING:
     from multiconn_archicad.clients.core.core_commands import CoreCommands
@@ -1671,7 +1671,7 @@ class ElementCommands:
             "GetDetailsOfElements",
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
-        return validate_element_details_response(response_dict, validated_params)
+        return parse_element_details_response(response_dict)
 
     def get_projected_details_of_elements(
         self,
@@ -1741,7 +1741,7 @@ class ElementCommands:
             "GetDetailsOfElements",
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
-        return validate_projected_element_details_response(response_dict, validated_params)
+        return parse_projected_element_details_response(response_dict)
 
     def get_dimension_data(self, elements: list[Element]) -> list[DimensionData | ErrorItem]:
         """
