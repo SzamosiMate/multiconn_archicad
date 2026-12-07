@@ -144,4 +144,14 @@ there is no separate site for each version.
 
 If publishing fails, open the **Publish documentation** run in GitHub Actions,
 fix the cause, and rerun the failed jobs. A rerun still builds the original
-release tag. Changes to the documentation need a new release to reach the site.
+release tag. You can also manually run **Publish documentation** from `main`
+with an existing published tag to rebuild and deploy that release's site:
+
+```bash
+gh workflow run docs.yml --ref main -f tag=v0.11.1 --repo SzamosiMate/multiconn_archicad
+```
+
+Replace the tag with the published release to deploy. Draft releases are rejected.
+The manual trigger must already be on `main`; the documentation itself is still
+built from the supplied tag. Changes to the documentation need a new release
+to reach the site.

@@ -5,7 +5,7 @@ official API commands, element queries, property workflows, and connection
 management.
 
 [![Latest release](https://img.shields.io/github/v/release/SzamosiMate/multiconn_archicad)](https://github.com/SzamosiMate/multiconn_archicad/releases/latest)
-[![Supported Tapir version](https://img.shields.io/badge/Tapir_Add--On-2.0.2-blue)](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+[![Supported Tapir version](https://img.shields.io/badge/Tapir_Add--On-2.2.0-blue)](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
 [![CI status](https://github.com/SzamosiMate/multiconn_archicad/actions/workflows/test.yml/badge.svg)](https://github.com/SzamosiMate/multiconn_archicad/actions/workflows/test.yml)
 ![License](https://img.shields.io/github/license/SzamosiMate/multiconn_archicad)
 

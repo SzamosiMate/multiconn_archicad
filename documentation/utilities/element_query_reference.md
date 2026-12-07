@@ -223,22 +223,19 @@ a combination or changes project settings.
 
 Discovery captures `GetAttributesByType` headers for reference validation and
 editor choices. Execution reuses discovered layer headers when available and
-reads the built-in `GeneralElemProperties / LayerIndex` Integer property in one
-batch through the normal property-reading utility. Its SDK property GUID is
-`a74b66a1-629a-4807-83ac-5fff0553a3ac`; the official property-name lookup does not
-expose this technical definition on the verified Archicad 27 instances.
-Canonical reads return integer strings, which are parsed exactly with `int()`.
-Per-element API errors, unavailable/undefined values, malformed integer strings,
-and indices missing from the layer catalogue remain evaluation errors, including
-for negative tests. No element-details projection or custom response adapter is
-needed.
+calls `get_projected_details_of_elements()` with only
+`ElementDetailsField.LAYER_INDEX`, using Tapir's field selection.
+This replaces the built-in layer-index property lookup.
+Whole-number layer indices are converted to integers. Per-element API errors,
+missing or fractional indices, and indices missing from the layer catalogue
+remain evaluation errors, including for negative tests.
 
 Combination predicates load all saved combinations and their visible layer
 GUIDs in one batch, shared by every combination predicate in the query. Loading
 all combinations keeps this first implementation independent of query operators;
 combination-name text tests run during evaluation. Layer metadata and whole
 command failures remain query-wide errors. Empty populations validate references
-without reading element properties or combination visibility. Execution uses neither
+without reading element details or combination visibility. Execution uses neither
 `FilterElements.layerIndices` nor `API.GetAttributesIndices` for layer criteria.
 
 The public `LayerAttribute(guid, index, name)` snapshot record and `LayerInfo`,
