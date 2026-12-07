@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import Annotated, Any, List, Literal, TYPE_CHECKING, TypeAlias, overload
 from uuid import UUID
 from enum import Enum, IntEnum
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field
 
 from multiconn_archicad.models.base import APIModel
 from multiconn_archicad.models.union import UnionModel, bind_variants
@@ -31870,15 +31870,6 @@ class ProjectedDetailsOfElement(APIModel):
         default=None,
         description="The unique ID of the tool that created the element. Present only when requested in additionalFields and Archicad reports one for the element.",
     )
-
-    @model_validator(mode="before")
-    @classmethod
-    def _reject_null_required_values(cls, value: Any) -> Any:
-        if isinstance(value, dict):
-            for name in ("type", "id", "floorIndex", "layerIndex", "drawIndex", "details"):
-                if name in value and value[name] is None:
-                    raise ValueError(f"{name} cannot be null when returned")
-        return value
 
 
 ClassificationItemDetails.model_rebuild()

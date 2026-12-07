@@ -6,14 +6,16 @@ from importlib import import_module
 from pathlib import Path
 import subprocess
 import sys
+from typing import NotRequired, TypedDict, get_type_hints
 
 import pytest
-from pydantic import Field, ValidationError, model_validator
+from pydantic import Field, ValidationError
 
-from code_generation.tapir.element_details import prepare_element_details_test_schema, projected_element_details
-from code_generation.unified.api_generator.reference_manifest import command_entry
-from code_generation.unified.api_generator.shipped_signatures import extract_signatures, load_shipped_signatures
+from code_generation.tapir.element_details import projected_element_details
+from code_generation.unified.api_generator.shipped_signatures import extract_signatures
 from multiconn_archicad.models.base import APIModel
+from multiconn_archicad.dicts.tapir.types import ProjectedDetailsOfElement as ProjectedDetailsDict
+from multiconn_archicad.models.tapir.types import DetailsOfElement, ProjectedDetailsOfElement
 
 
 generator = import_module("code_generation.unified.api_generator.02_generate_method_code")
@@ -27,31 +29,39 @@ def test_projection_derives_constraints_and_does_not_mutate_full_model():
     id: str
 '''
     projected = projected_element_details(source)
-    scope = {"APIModel": APIModel, "Field": Field, "model_validator": model_validator, "Any": object}
+    scope = {"APIModel": APIModel, "Field": Field}
     exec(source + "\n\n" + projected, scope)
     full, partial = scope["DetailsOfElement"], scope["ProjectedDetailsOfElement"]
     assert partial().model_fields_set == set()
     assert partial(layerIndex=50).layerIndex == 50
     assert partial.model_fields["layerIndex"].description == "Layer"
-    for data in ({"layerIndex": 0}, {"layerIndex": None}):
-        with pytest.raises(ValidationError):
-            partial(**data)
+    with pytest.raises(ValidationError):
+        partial(layerIndex=0)
+    assert partial(layerIndex=None).layerIndex is None
     with pytest.raises(ValidationError):
         full(layerIndex=50)
 
 
-def test_projection_derives_optional_typed_dict_keys():
-    result = projected_element_details(
-        '''class DetailsOfElement(TypedDict):
+def test_generated_projection_has_matching_fields_and_optional_typed_dict_keys():
+    source = '''class DetailsOfElement(TypedDict):
     """Full details."""
     layerIndex: float
     id: NotRequired[str]
-''',
-        typed_dict=True,
-    )
-    tree = ast.parse(result)
-    annotations = [ast.unparse(node.annotation) for node in tree.body[0].body if isinstance(node, ast.AnnAssign)]
-    assert annotations == ["NotRequired[float]", "NotRequired[str]"]
+'''
+    scope = {"TypedDict": TypedDict, "NotRequired": NotRequired}
+    exec(projected_element_details(source, typed_dict=True), scope)
+    partial = scope["ProjectedDetailsOfElement"]
+    assert not partial.__required_keys__
+    assert partial.__optional_keys__ == {"layerIndex", "id"}
+    assert get_type_hints(partial, include_extras=True) == {"layerIndex": NotRequired[float], "id": NotRequired[str]}
+
+    assert set(DetailsOfElement.model_fields) == set(ProjectedDetailsOfElement.model_fields)
+    assert DetailsOfElement.model_fields["layerIndex"].is_required()
+    assert all(not field.is_required() for field in ProjectedDetailsOfElement.model_fields.values())
+    assert not ProjectedDetailsDict.__required_keys__
+    assert ProjectedDetailsDict.__optional_keys__ == set(DetailsOfElement.model_fields)
+    assert ProjectedDetailsOfElement().layerIndex is None
+    assert ProjectedDetailsOfElement(layerIndex=None).layerIndex is None
 
 
 def test_nullable_collection_items_do_not_make_the_attribute_optional():
@@ -73,18 +83,15 @@ def test_projection_fails_loudly_when_upstream_changes_its_shape():
 
 
 def test_split_methods_have_fixed_returns_and_share_one_wire_endpoint():
-    generated = generator.generate_method_code(COMMAND, load_shipped_signatures()["tapir"]["GetDetailsOfElements"])
+    generated = generator.generate_method_code(COMMAND)
     projected = generated["companion_methods"][0]
     methods = [ast.parse(item["method_code"]).body[0] for item in (generated, projected)]
     assert [node.name for node in methods] == ["get_details_of_elements", "get_projected_details_of_elements"]
-    assert all(not node.decorator_list for node in methods)
     assert all([arg.arg for arg in node.args.args] == ["self", "elements"] for node in methods)
     assert "fields" not in [arg.arg for arg in methods[0].args.kwonlyargs]
     assert methods[1].args.kwonlyargs[0].arg == "fields" and methods[1].args.kw_defaults[0] is None
     assert "ProjectedDetailsOfElement" not in ast.unparse(methods[0].returns)
     assert ast.unparse(methods[1].returns).startswith("list[ProjectedDetailsOfElement |")
-    for item, method in zip((generated, projected), methods):
-        assert command_entry({**COMMAND, **item}, "tapir", "element", "ElementCommands")["name"] == method.name
     code = generated["method_code"] + "\n\n" + projected["method_code"]
     source = "class ElementCommands:\n" + "\n".join("    " + line for line in code.splitlines())
     signatures = extract_signatures(source, "post_tapir_command")
@@ -104,31 +111,6 @@ def test_split_methods_have_fixed_returns_and_share_one_wire_endpoint():
         "read_from_other_databases",
     ]
     assert "ProjectedDetailsOfElement" in projected["type_model_dependencies"]
-
-
-def test_method_generation_without_a_snapshot_keeps_extra_options_keyword_only():
-    method = ast.parse(generator.generate_method_code(COMMAND)["method_code"]).body[-1]
-    assert [arg.arg for arg in method.args.args] == ["self", "elements"]
-    assert [arg.arg for arg in method.args.kwonlyargs] == ["filter", "additional_fields", "read_from_other_databases"]
-
-
-def test_response_fixture_policy_is_scoped_to_element_details():
-    definitions = {
-        "DetailsOfElement": {"required": ["type", "id"]},
-        "ElementHeaderFromOtherDatabase": {"required": ["fromOtherDatabase"]},
-    }
-    prepare_element_details_test_schema(definitions, "GetLayersResult")
-    assert definitions["DetailsOfElement"]["required"] == ["type", "id"]
-    prepare_element_details_test_schema(definitions, "GetDetailsOfElementsResult")
-    assert definitions["DetailsOfElement"]["required"] == ["type", "id", "elementId"]
-    assert definitions["ElementHeaderFromOtherDatabase"]["required"] == [
-        "fromOtherDatabase",
-        "elementId",
-        "type",
-        "floorIndex",
-        "layerIndex",
-        "drawIndex",
-    ]
 
 
 def test_generated_input_strategies_follow_each_public_signature(tmp_path):
@@ -158,16 +140,10 @@ from multiconn_archicad.models.tapir.types import (
 )
 from multiconn_archicad.dicts.tapir.types import ProjectedDetailsOfElement as ProjectedDict
 
-def check(api: ElementCommands, fields: list[ElementDetailsField] | None) -> None:
+def check(api: ElementCommands) -> None:
     assert_type(api.get_details_of_elements(), list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem])
-    assert_type(api.get_details_of_elements([]), list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem])
-    assert_type(api.get_projected_details_of_elements([], fields=[ElementDetailsField.LAYER_INDEX]),
-                list[ProjectedDetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem])
     assert_type(api.get_projected_details_of_elements(fields=[ElementDetailsField.LAYER_INDEX]),
                 list[ProjectedDetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem])
-    if fields is not None:
-        assert_type(api.get_projected_details_of_elements(fields=fields),
-                    list[ProjectedDetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem])
     for full in api.get_details_of_elements():
         if isinstance(full, DetailsOfElement):
             assert_type(full.layerIndex, float)

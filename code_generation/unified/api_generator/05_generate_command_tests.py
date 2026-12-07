@@ -15,7 +15,6 @@ from multiconn_archicad.models.official import commands as official_commands, ty
 
 from code_generation.shared.utils import bound_graphic_override_criteria, camel_to_snake, serialize_test_schema
 from code_generation.tapir.paths import tapir_paths
-from code_generation.tapir.element_details import prepare_element_details_test_schema
 from code_generation.official.paths import official_paths
 from code_generation.unified.api_generator.response_contract import reachable_response_schema
 
@@ -38,7 +37,6 @@ def patch_recursive_schemas(definitions: dict, model_name_to_test: str, source: 
     patched_defs = copy.deepcopy(definitions)
     if source == "tapir":
         bound_graphic_override_criteria(patched_defs)
-        prepare_element_details_test_schema(patched_defs, model_name_to_test)
 
     # Tapir recursive types
     if "Hotlink" in patched_defs and "properties" in patched_defs["Hotlink"]:
