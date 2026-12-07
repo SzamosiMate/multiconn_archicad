@@ -13,6 +13,8 @@ from multiconn_archicad.models.tapir.commands import (
     ConvertImagesResult,
     DeleteGhostRecordsParameters,
     DeleteGhostRecordsResult,
+    ExecuteCommandsParameters,
+    ExecuteCommandsResult,
     Get3DCutawayStatusResult,
     GetAddOnVersionResult,
     GetArcFromUserParameters,
@@ -65,6 +67,7 @@ from multiconn_archicad.models.tapir.commands import (
 from multiconn_archicad.models.tapir.types import (
     ActionCenterCheck,
     AlertType,
+    BatchCommand,
     ContainingDatabase,
     ConvertedImage,
     Coordinate2D,
@@ -77,7 +80,6 @@ from multiconn_archicad.models.tapir.types import (
     FailedExecutionResult,
     ImageConversionInput,
     InputConstraint,
-    NavigatorItemIdArrayItem,
     NotificationBubbleIconInput,
     NotificationBubbleLargeIconInput,
     NotificationBubbleOffsetInput,
@@ -90,6 +92,7 @@ from multiconn_archicad.models.tapir.types import (
     SpecialFolderType,
     SuccessfulExecutionResult,
     TapirCommandDescription,
+    WindowByNavigatorItem,
     WindowToClose,
 )
 
@@ -101,9 +104,7 @@ class ApplicationCommands:
     def __init__(self, core: CoreCommands):
         self._core = core
 
-    def change_window(
-        self, parameters: NavigatorItemIdArrayItem | DatabaseIdAndWindowType
-    ) -> SuccessfulExecutionResult:
+    def change_window(self, parameters: WindowByNavigatorItem | DatabaseIdAndWindowType) -> SuccessfulExecutionResult:
         """
         Changes the current (active) window to the given window. A databaseId on its own is
         enough; the window type is taken from the database. The databaseId of a worksheet or
@@ -113,7 +114,7 @@ class ApplicationCommands:
         Archicad 26); its text cannot be read through the Archicad API.
 
         Args:
-            parameters (NavigatorItemIdArrayItem | DatabaseIdAndWindowType): Union model
+            parameters (WindowByNavigatorItem | DatabaseIdAndWindowType): Union model
                 configuration parameters.
 
         Returns:
@@ -223,6 +224,59 @@ class ApplicationCommands:
         )
         validated_response = DeleteGhostRecordsResult.model_validate(response_dict)
         return validated_response.executionResults
+
+    def execute_commands(
+        self, commands: list[BatchCommand], undo_name: None | str = None, dry_run: None | bool = None
+    ) -> ExecuteCommandsResult:
+        """
+        Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them
+        all back. When one of them fails (an error, an item that was not created, or an
+        execution result with success false), the batch stops and Archicad rolls back everything
+        it did, so a failure never leaves a half-done result; the tool defaults a command
+        changed (for a favoriteName) are put back too. Every command's parameters are checked
+        against its own input schema before anything runs. With dryRun the batch runs and
+        answers as a real run does and is then rolled back the same way, so a script or an AI
+        assistant can show what it would change before it changes anything. Only the element
+        create, modify, move and delete commands, the layer commands and the property and
+        classification commands listed in its schema can run in a batch for now, without a
+        databaseId. Rollback was tested in Archicad 27 and 29 for elements, layers, property
+        groups and values, classifications and navigator items; the classification, property and
+        category defaults a favorite sets are not put back, as when the command runs on its own.
+        Element change notifications may also report elements a rolled-back batch created.
+
+        Args:
+            commands (list[BatchCommand]): The commands to run, in this order, in one undo step.
+                The batch stops at the first one that fails, and Archicad then rolls back
+                everything the batch did.
+            undo_name (None | str): The name of the undo step in Archicad's Edit menu. Default:
+                Execute Commands.
+            dry_run (None | bool): If true, the batch runs every command as a real run does,
+                returns their answers, and then Archicad rolls back everything it did, as after
+                a failed command, and puts the tool defaults back: the answers show what the
+                batch would do, and the project is left unchanged, with no undo step. The
+                elements and attributes the answers name no longer exist afterwards. Default is
+                false.
+
+        Returns:
+            ExecuteCommandsResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "commands": commands,
+            "undoName": undo_name,
+            "dryRun": dry_run,
+        }
+        validated_params = ExecuteCommandsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "ExecuteCommands",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = ExecuteCommandsResult.model_validate(response_dict)
+        return validated_response
 
     def get_3d_cutaway_status(self) -> Get3DCutawayStatusResult:
         """

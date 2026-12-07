@@ -168,38 +168,41 @@ class FavoritesCommands:
         setting_groups: None | list[FavoriteSettingGroup] = None,
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Apply the given favorites to existing elements. Only settings-type parameters are
-        changed - geometry (position, floor, and dimensions such as a Wall's height) is left
-        untouched, so applying a Favorite never moves the target element. A Window or Door keeps
-        its wall, marker and placement, and takes the Favorite's library part and parameters,
-        size included. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of
-        the sub-elements are not applied, because they are inseparable from the Favorite's own
-        geometry. The cross section of a Column or Beam is a Favorite setting and is applied
-        too. By default settings, classifications, categories and properties are all applied;
-        each can be opted out of individually. keepFields lists fields of the target (its ID,
-        layer, an opening's width, height and sill height, a Wall's reference line location,
-        height and top link, a Column's height, top link and cross section width and depth, a
-        Beam's cross section width and height) that are copied back after the Favorite has been
-        applied, so that e.g. only the library part or the wall type changes. settingGroups is
-        the positive list instead: e.g. only FloorPlanAndSection applies just the pens, line
-        types, story visibility and cut and cover fills of a Column or Beam, and nothing else of
-        the Favorite. With favorite instead of favoritesToApply, one Favorite is read once and
+        Apply the given favorites to existing elements. The position and home story of the
+        target are left untouched, so applying a Favorite never moves the target element. The
+        height and top link of a Wall or Column are Favorite settings and are applied like in
+        Archicad, unless keepFields keeps them. A Window or Door keeps its wall, marker and
+        placement, and takes the Favorite's library part and parameters, size included. For the
+        hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are
+        not applied, because they are inseparable from the Favorite's own geometry. The cross
+        section of a Column or Beam is a Favorite setting and is applied too. By default
+        settings, classifications, categories and properties are all applied; each can be opted
+        out of individually. keepFields lists fields of the target (its ID, layer, an opening's
+        width, height and sill height, a Wall's reference line location, height and top link, a
+        Column's height, top link and cross section width and depth, a Beam's cross section
+        width and height) that are copied back after the Favorite has been applied, so that e.g.
+        only the library part or the wall type changes. settingGroups is the positive list
+        instead: e.g. only FloorPlanAndSection applies just the pens, line types, story
+        visibility and cut and cover fills of a Column or Beam, and nothing else of the
+        Favorite. With favorite instead of favoritesToApply, one Favorite is read once and
         applied to the given elements, or to every element of its type that matches the filter.
 
         Args:
             favorites_to_apply (None | list[FavoriteToApply]): The elements and the Favorite to
                 apply to each. Give this or favorite.
             apply_settings (None | bool): Whether to apply the Favorite's settings-type
-                parameters (structure, materials, pens, etc.). Geometry (position, floor, and
-                dimensions such as a Wall's height) is never applied - the element stays on its
-                own home story - except that a Window or Door takes the Favorite's library part
-                and parameters, size included, while keeping its wall, marker and placement. A
-                Stair keeps its own baseline and flight width. For the hierarchical types
-                (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied,
-                because they are inseparable from the Favorite's own geometry. A Dimension's
-                text size, text pen and text frame are not changed (tested in Archicad 28): the
-                dimension creation commands take textHeight, textPen and textFrame for them.
-                Default is true.
+                parameters (structure, materials, pens, etc.). The position and the home story
+                are never applied - the element is not moved and stays on its own home story.
+                The height, top link (relativeTopStory, topOffset) and reference line location
+                of a Wall, and the height and top link of a Column, are settings of the Favorite
+                and are applied; keepFields keeps them. A Window or Door takes the Favorite's
+                library part and parameters, size included, while keeping its wall, marker and
+                placement. A Stair keeps its own baseline and flight width. For the hierarchical
+                types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not
+                applied, because they are inseparable from the Favorite's own geometry. A
+                Dimension's text size, text pen and text frame are not changed (tested in
+                Archicad 28): the dimension creation commands take textHeight, textPen and
+                textFrame for them. Default is true.
             apply_classifications (None | bool): Whether to apply the Favorite's
                 classifications. Default is true.
             apply_categories (None | bool): Whether to apply the Favorite's element categories
@@ -349,13 +352,15 @@ class FavoritesCommands:
     def create_favorite_folder(self, parent_path: list[str], name: str) -> FavoriteFolderDetails:
         """
         Creates a folder in the Favorites palette, in the parent folder given by its path.
-        Returns the new folder. Available from Archicad 29.
+        Returns the new folder. A name a folder in the parent folder already has is refused.
+        Available from Archicad 29.
 
         Args:
             parent_path (list[str]): The path of the folder to create the new folder in, in the
                 format GetFavoriteFolders returns: the folder names from the root down. Empty
                 for the root folder.
-            name (str): The name of the new folder.
+            name (str): The name of the new folder. A name a folder in the parent folder already
+                has is refused with an error, as RenameFavoriteFolder does.
 
         Returns:
             FavoriteFolderDetails

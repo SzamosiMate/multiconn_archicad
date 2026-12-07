@@ -285,7 +285,9 @@ class ElementCreationCommands:
         fill and holes as ModifyBeams, besides the position, shape, slant and cross section;
         settings not given come from the Beam tool defaults or the favorite. Both commands take
         the same segments array, which sets the cross section, taper, length and surfaces of
-        single segments. Not written by either command: the cut fill pens before Archicad 27.
+        single segments, and the same begCut and endCut, the cut at each end of the beam
+        (horizontal, vertical or at a custom angle), which are read back. Not written by either
+        command: the cut fill pens before Archicad 27.
 
         Args:
             beams_data (list[BeamData])
@@ -351,7 +353,9 @@ class ElementCreationCommands:
         cover fill as ModifyColumns, besides the position, size, top link (relativeTopStory,
         topOffset), slant, cross section and veneer; settings not given come from the Column
         tool defaults or the favorite. ModifyColumns writes single column segments (its segments
-        list). Not written by either command: the cut fill pens before Archicad 27.
+        list). Both commands take the same begCut and endCut, the cut at the bottom and at the
+        top of the column (horizontal, vertical or at a custom angle), which are read back. Not
+        written by either command: the cut fill pens before Archicad 27.
 
         Args:
             columns_data (list[ColumnData]): Array of data to create Columns.
@@ -616,19 +620,35 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_level_dimensions(
-        self, level_dimensions_data: list[LevelDimensionData]
+        self, level_dimensions_data: list[LevelDimensionData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Level Dimension elements (the Level Dimension tool) based on the given
         parameters. With a parentElementId the dimension is associative: it shows the height of
         the parent element (Mesh, Slab, Roof ...) at its position and follows the element when
-        it changes. The text box of each text (textBox and secondTextBox, DimensionNote: angle,
-        background and frame with their pens) is read back, and a new dimension that did not
-        keep one fails with the settings named and is deleted again.
+        it changes. With databaseId the dimensions are created in that floor plan, worksheet or
+        detail without changing the front window; a section, elevation, 3D Document or layout
+        (given or active) is refused, as Archicad has no Level Dimensions there. The text box of
+        each text (textBox and secondTextBox, DimensionNote: angle, background and frame with
+        their pens) is read back, and a new dimension that did not keep one fails with the
+        settings named and is deleted again.
 
         Args:
             level_dimensions_data (list[LevelDimensionData]): Array of data to create Level
-                Dimensions (the Level Dimension tool of the floor plan).
+                Dimensions (the Level Dimension tool). They are created in the current database
+                (the floor plan, or the worksheet or detail whose window is active; from the 3D
+                window on the floor plan), or in the one given by databaseId. Archicad has no
+                Level Dimensions in sections, elevations, interior elevations, 3D Documents and
+                layouts: with one of those current or given, nothing is created and the call
+                fails.
+            database_id (DatabaseId | None): Optional database to create the elements in: the
+                floor plan, a worksheet or a detail (see GetDatabases, or the databaseId
+                CreateWorksheets and CreateDetails return). The front window stays as it is: a
+                worksheet or detail whose window was never opened is opened once on Archicad 27
+                and later, and the front window is brought back. Without it the elements are
+                created in the current database. If Archicad cannot switch to it, or it is a
+                database without Level Dimensions (a section, an elevation, a 3D Document, a
+                layout), nothing is created and the call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -640,6 +660,7 @@ class ElementCreationCommands:
         """
         params_dict = {
             "levelDimensionsData": level_dimensions_data,
+            "databaseId": database_id,
         }
         validated_params = CreateLevelDimensionsParameters(**params_dict)
         response_dict = self._core.post_tapir_command(

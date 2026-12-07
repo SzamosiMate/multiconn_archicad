@@ -129,7 +129,8 @@ class AnalyticalCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Adds load cases with their factors to the given structural analysis load combination in
-        one undo step.
+        one undo step. A load case that is already in the combination, or given twice, gets an
+        error item: the Archicad API cannot change its factor.
 
         Args:
             load_combination_id (GuidId): The identifier of the load combination to add the load
@@ -321,7 +322,9 @@ class AnalyticalCommands:
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates analytical point, edge and surface loads from their settings, loaded member part
-        and custom data, as GetAnalyticalLoads returns them, in one undo step. Available from
+        and custom data, as GetAnalyticalLoads returns them, in one undo step. A load on an
+        element that is not a member of the Structural Analytical Model of the current view (run
+        UpdateAnalyticalModel first) is not created and answers an error item. Available from
         Archicad 26.
 
         Args:
@@ -329,7 +332,8 @@ class AnalyticalCommands:
                 AnalyticalSurfaceLoadData]): The loads to create, as GetAnalyticalLoads returns
                 them without their geometry. Each is created from the defaults of its tool. An
                 edge load needs the curve and a surface load the contour it is applied on, in
-                customData.
+                customData; it is stored with the load only on a CustomEdge or CustomSurface
+                part, as a load on any other part follows the member's own edge or surface.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.

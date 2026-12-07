@@ -15,6 +15,24 @@ HELPERS = [
 ]
 
 
+def test_definition_rename_updates_nested_references_and_rejects_stale_targets():
+    definitions = {"Old": {"type": "string"}, "User": {"anyOf": [{"$ref": "#/$defs/Old"}]}}
+    schema_patching.rename_definition(definitions, "Old", "New")
+    assert definitions == {"New": {"type": "string"}, "User": {"anyOf": [{"$ref": "#/$defs/New"}]}}
+    original = deepcopy(definitions)
+    with pytest.raises(KeyError, match="Missing schema definition"):
+        schema_patching.rename_definition(definitions, "Old", "New")
+    with pytest.raises(ValueError, match="already exists"):
+        schema_patching.rename_definition(definitions, "New", "User")
+    assert definitions == original
+
+
+def test_definition_rename_preserves_reference_shaped_literal_data():
+    definitions = {"Old": {"type": "string"}, "User": {"const": {"$ref": "#/$defs/Old"}}}
+    schema_patching.rename_definition(definitions, "Old", "New")
+    assert definitions["User"]["const"] == {"$ref": "#/$defs/Old"}
+
+
 def test_mapping_items_property_is_distinct_from_array_items():
     definitions = {
         "Mapping": {

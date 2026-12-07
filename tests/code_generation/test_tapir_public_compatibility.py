@@ -1,6 +1,7 @@
 """Public names and wire keys that must survive model regeneration."""
 
 import pytest
+from pydantic import ValidationError
 from typeguard import TypeCheckError, check_type
 
 from multiconn_archicad.dicts.tapir import types as wire
@@ -24,3 +25,39 @@ def test_released_names_retain_existing_imports():
     assert wire.GraphicOverrideRuleDetails is wire.GraphicOverrideRule
     assert wire.MarkerGDLParameterDetails is wire.StoredGDLParameter
     assert models.Level is models.RoofLevel
+
+
+def test_renovation_status_contracts_and_line_enum_alias_remain_distinct():
+    assert models.DrawingPrimitiveRenovationStatus is models.RenovationStatusOrUndefined
+    assert wire.DrawingPrimitiveRenovationStatus == wire.RenovationStatusOrUndefined
+    assert models.LineType is models.LineTypeKind
+    assert wire.LineType == wire.LineTypeKind
+    assert {item.value for item in models.RenovationStatus} == {"Existing", "New", "Demolished"}
+    assert models.RenovationStatusOrUndefined.UNDEFINED.value == "Undefined"
+    with pytest.raises(ValidationError):
+        models.RenovationStatusName(status="Undefined", name="Undefined")
+
+
+@pytest.mark.parametrize("component", [-0.01, 1.01])
+def test_released_rgb_bounds_reject_out_of_range_components(component):
+    with pytest.raises(ValidationError):
+        models.ColorRGB(red=component, green=0.5, blue=0.5)
+
+
+def test_inline_selector_reuse_accepts_existing_public_model_instances():
+    target = models.ClassificationVisibilityToolDefault(elementType="Wall")
+    from multiconn_archicad.models.tapir.commands import (
+        GetClassificationItemVisibilityParameters,
+        GetLibraryPartScriptsParameters,
+    )
+
+    parameters = GetClassificationItemVisibilityParameters(targets=[target], classificationItemIds=[])
+    assert parameters.targets[0] is target
+    query = models.LibraryPartScriptQueryByName(libraryPartName="Example.gsm")
+    assert GetLibraryPartScriptsParameters(libraryParts=[query]).libraryParts[0] is query
+
+
+def test_curtain_wall_class_reuses_existing_complete_frame_contour():
+    contour = models.FrameContour(a1=0.03, a2=0.03, b1=0.02, b2=0.02)
+    frame = models.CurtainWallFrameClass(classIndex=4, className="Custom", frameContour=contour)
+    assert frame.frameContour is contour

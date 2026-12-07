@@ -97,6 +97,9 @@ from .types import (
     AvailableLibraryPart,
     AxonometricProjectionParameters,
     AxonometricProjectionSettings,
+    BatchCommand,
+    BatchCommandFailure,
+    BatchCommandResponse,
     BeamData,
     BeamRelations,
     BeamSegmentRelations,
@@ -109,6 +112,7 @@ from .types import (
     BuildingMaterialAttributeField,
     BuildingMaterialData,
     BuildingMaterialPhysicalPropertiesArrayItem,
+    BuiltInScriptStartupStatistics,
     CalculatedParametersOfElements,
     CalculationRulePreferences,
     CalculationRulePreferencesUpdate,
@@ -168,6 +172,7 @@ from .types import (
     CreatedProjectInfoField,
     CurrentTool,
     CurtainWallAbsoluteBottom,
+    CurtainWallClassModificationData,
     CurtainWallData,
     CurtainWallFrameWithDetails,
     CurtainWallPanelWithDetails,
@@ -322,6 +327,8 @@ from .types import (
     ElementStateType,
     ElementSurfaceQuantities,
     ElementSurfaceTypes,
+    ElementTableFieldColumn,
+    ElementTablePropertyColumn,
     ElementTextureCoordinates,
     ElementTriangulation,
     ElementTrimPair,
@@ -429,6 +436,7 @@ from .types import (
     HotlinkInstanceCreation,
     HotlinkNode,
     HotlinkNodeChange,
+    HotlinkNodeChanged,
     HotlinkNodeCreated,
     HotlinkNodeReference,
     HotlinkOrigin,
@@ -560,7 +568,6 @@ from .types import (
     LineAttributeField,
     LineData,
     LineElementData,
-    LineType,
     LinkedPropertyObjectsByElement,
     LinkedPropertyObjectsByToolDefault,
     LockableObjectSetStatus,
@@ -631,6 +638,11 @@ from .types import (
     MissingLibraryPartName,
     Mode,
     Model3DCount,
+    ModelClassificationCount,
+    ModelElementTypeCount,
+    ModelLayerCount,
+    ModelRenovationStatusCount,
+    ModelStoryCount,
     ModelViewOption,
     ModelViewOptionById,
     ModelViewOptionByName,
@@ -665,6 +677,7 @@ from .types import (
     ObjectData,
     ObjectType,
     ObjectWithDetails,
+    OnlineCheckStartupStatistics,
     OpeningData,
     OpeningDefaultFloorPlanParameters,
     OpeningDetails,
@@ -752,6 +765,7 @@ from .types import (
     PropertyValueCheck,
     PropertyValueCheckInput,
     PropertyValueErrorItem,
+    PropertyValueSummary,
     PropertyValuesArrayItem,
     PublisherSet,
     RadialDimensionData,
@@ -783,8 +797,11 @@ from .types import (
     RoofPlanesOfElements,
     RoofWithDetails,
     ScheduleSummary,
+    SchemaLoadingStatistics,
     ScreenPoint,
     ScreenPointInput,
+    ScriptDownloadComparison,
+    ScriptDownloadStartupStatistics,
     ScriptUIShown,
     Scripts,
     SectionData,
@@ -884,6 +901,7 @@ from .types import (
     WallRelations,
     WallThicknessDimensionData,
     WallWithDetails,
+    WindowByNavigatorItem,
     WindowData,
     WindowRecreationData,
     WindowToClose,
@@ -951,7 +969,7 @@ class AddFilesToEmbeddedLibraryParameters(APIModel):
     )
     overwriteExisting: bool | None = Field(
         None,
-        description="Optional. When true, an embedded library item already existing on an outputPath is deleted first, so the newly added file replaces the loaded library part. By default false: the existing loaded part stays in use. Requires Archicad 27 or newer.",
+        description="Optional. When true, an embedded library item already existing on an outputPath is deleted first, so the newly added file replaces the loaded library part. By default false: a file whose outputPath already holds an item is refused with an error, and the existing item stays in use. Replacing requires Archicad 27 or newer.",
     )
 
 
@@ -1076,7 +1094,7 @@ class ApplyFavoritesToElementsParameters(APIModel):
     )
     applySettings: bool | None = Field(
         None,
-        description="Whether to apply the Favorite's settings-type parameters (structure, materials, pens, etc.). Geometry (position, floor, and dimensions such as a Wall's height) is never applied - the element stays on its own home story - except that a Window or Door takes the Favorite's library part and parameters, size included, while keeping its wall, marker and placement. A Stair keeps its own baseline and flight width. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. A Dimension's text size, text pen and text frame are not changed (tested in Archicad 28): the dimension creation commands take textHeight, textPen and textFrame for them. Default is true.",
+        description="Whether to apply the Favorite's settings-type parameters (structure, materials, pens, etc.). The position and the home story are never applied - the element is not moved and stays on its own home story. The height, top link (relativeTopStory, topOffset) and reference line location of a Wall, and the height and top link of a Column, are settings of the Favorite and are applied; keepFields keeps them. A Window or Door takes the Favorite's library part and parameters, size included, while keeping its wall, marker and placement. A Stair keeps its own baseline and flight width. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. A Dimension's text size, text pen and text frame are not changed (tested in Archicad 28): the dimension creation commands take textHeight, textPen and textFrame for them. Default is true.",
     )
     applyClassifications: bool | None = Field(
         None,
@@ -1226,13 +1244,14 @@ class ChangeHotlinkInstancesResult(APIModel):
 class ChangeHotlinkNodesParameters(APIModel):
     hotlinkNodes: list[HotlinkNodeChange] = Field(
         ...,
-        description="The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.",
+        description="The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks to re-read the content from the new file, giving it the hotlinkNodeId each result returns: Archicad may give a relinked node a new id, and the id given then no longer has the placed instances.",
     )
 
 
 class ChangeHotlinkNodesResult(APIModel):
-    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
-        ..., description="A list of execution results."
+    executionResults: list[HotlinkNodeChanged | FailedExecutionResult] = Field(
+        ...,
+        description="One result per requested node, in order: success with the id the node has afterwards, or why it failed.",
     )
 
 
@@ -1290,7 +1309,7 @@ class ChangeTextContentResult(APIModel):
     )
 
 
-ChangeWindowParameters: TypeAlias = NavigatorItemIdArrayItem | DatabaseIdAndWindowType
+ChangeWindowParameters: TypeAlias = WindowByNavigatorItem | DatabaseIdAndWindowType
 
 
 ChangeWindowResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -1325,7 +1344,8 @@ class CheckPropertyValuesResult(APIModel):
 
 class CloneProjectMapItemToViewMapParameters(APIModel):
     viewsData: list[ViewCloneData] = Field(
-        ..., description="Array of views to clone from the Project Map to the View Map."
+        ...,
+        description="Array of Project Map items to clone to the View Map: viewpoints, which give views, or folders, which give clone folders.",
     )
 
 
@@ -1622,7 +1642,7 @@ class CreateAnalyticalLoadGroupsResult(APIModel):
 class CreateAnalyticalLoadsParameters(APIModel):
     loads: list[AnalyticalPointLoadData | AnalyticalEdgeLoadData | AnalyticalSurfaceLoadData] = Field(
         ...,
-        description="The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData.",
+        description="The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData; it is stored with the load only on a CustomEdge or CustomSurface part, as a load on any other part follows the member's own edge or surface.",
     )
 
 
@@ -1964,7 +1984,11 @@ class CreateFavoriteFolderParameters(APIModel):
         ...,
         description="The path of the folder to create the new folder in, in the format GetFavoriteFolders returns: the folder names from the root down. Empty for the root folder.",
     )
-    name: str = Field(..., description="The name of the new folder.", min_length=1)
+    name: str = Field(
+        ...,
+        description="The name of the new folder. A name a folder in the parent folder already has is refused with an error, as RenameFavoriteFolder does.",
+        min_length=1,
+    )
 
 
 class CreateFavoriteFolderResult(APIModel):
@@ -2305,7 +2329,11 @@ class CreateLayoutSubsetResult(APIModel):
 class CreateLevelDimensionsParameters(APIModel):
     levelDimensionsData: list[LevelDimensionData] = Field(
         ...,
-        description="Array of data to create Level Dimensions (the Level Dimension tool of the floor plan).",
+        description="Array of data to create Level Dimensions (the Level Dimension tool). They are created in the current database (the floor plan, or the worksheet or detail whose window is active; from the 3D window on the floor plan), or in the one given by databaseId. Archicad has no Level Dimensions in sections, elevations, interior elevations, 3D Documents and layouts: with one of those current or given, nothing is created and the call fails.",
+    )
+    databaseId: DatabaseId | None = Field(
+        None,
+        description="Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails.",
     )
 
 
@@ -2321,8 +2349,12 @@ class CreateLibraryPartFromElementsParameters(APIModel):
     )
     elements: list[ElementIdArrayItem] = Field(
         ...,
-        description="The 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D symbol of the new library part. They keep their plan coordinates, so the project origin becomes the origin of the symbol. The elements themselves are not changed.",
+        description="The 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots) whose copies make up the 2D symbol of the new library part. The copies are moved so that the origin (by default the bottom left corner of the elements' bounding box) becomes the origin of the symbol, as Save Selection as Object does. The elements themselves are not changed.",
         min_length=1,
+    )
+    origin: Coordinate2D | None = Field(
+        None,
+        description='Optional. The point of the plan, in plan coordinates, that becomes the origin of the 2D symbol: the insertion point of an object placed from it. By default the bottom left corner of the bounding box of the elements. Give {"x": 0, "y": 0} to keep the plan coordinates, as earlier versions of this command did.',
     )
     parentId: str | None = Field(
         None,
@@ -2378,6 +2410,10 @@ class CreateLibraryPartFromElementsResult(APIModel):
     b: float | None = Field(
         None,
         description="The default B (Y size) of the library part, the depth of its 2D symbol.",
+    )
+    origin: Coordinate2D | None = Field(
+        None,
+        description="The point of the plan, in plan coordinates, that became the origin of the 2D symbol: an object placed there covers the elements.",
     )
 
 
@@ -3107,7 +3143,7 @@ class DeleteElementSetsResult(APIModel):
 class DeleteElementsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(
         ...,
-        description="The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad.",
+        description="The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is; likewise the cameras are deleted before the other elements, so a Camera Set can be deleted together with its cameras. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad.",
     )
     dryRun: bool | None = Field(
         None,
@@ -3123,6 +3159,10 @@ class DeleteElementsResult(APIModel):
     executionResults: list[SuccessfulExecutionResult | WouldDeleteExecutionResult | FailedExecutionResult] = Field(
         ...,
         description="One result for each input element, in the order of the input. On a dry run an element that passes every check made before deleting (it exists, its layer is not locked, it is editable) gets wouldDelete; Archicad can still refuse an element that passes them.",
+    )
+    deletedDependentElements: list[ElementIdArrayItem] | None = Field(
+        None,
+        description="The elements that were not in the input but Archicad deleted together with the input elements, because they belong to one of them: the railings associated with the edge of a deleted slab, roof, wall or stair (their nodes read isStatic false in GetDetailsOfElements), the doors, windows and openings of a deleted wall or slab, and the skylights of a deleted roof. Only these element types are looked for. Given only when Archicad deleted such an element, so never on a dry run, which deletes nothing.",
     )
 
 
@@ -3600,6 +3640,42 @@ class ElevateElementsResult(APIModel):
     )
 
 
+class ExecuteCommandsParameters(APIModel):
+    commands: list[BatchCommand] = Field(
+        ...,
+        description="The commands to run, in this order, in one undo step. The batch stops at the first one that fails, and Archicad then rolls back everything the batch did.",
+        min_length=1,
+    )
+    undoName: str | None = Field(
+        None,
+        description="The name of the undo step in Archicad's Edit menu. Default: Execute Commands.",
+    )
+    dryRun: bool | None = Field(
+        None,
+        description="If true, the batch runs every command as a real run does, returns their answers, and then Archicad rolls back everything it did, as after a failed command, and puts the tool defaults back: the answers show what the batch would do, and the project is left unchanged, with no undo step. The elements and attributes the answers name no longer exist afterwards. Default is false.",
+    )
+
+
+class ExecuteCommandsResult(APIModel):
+    success: bool = Field(
+        ...,
+        description="True when every command ran without an error: their changes are kept, as one undo step (on a dry run: every command would succeed, and the changes were rolled back). False when the batch was refused before anything ran, or a command failed and Archicad rolled back everything the batch did.",
+    )
+    results: list[BatchCommandResponse] = Field(
+        ...,
+        description="One item per command that ran, in order, up to and including the one that failed. After a rollback the elements and attributes these answers name no longer exist.",
+    )
+    failure: BatchCommandFailure | None = None
+    rolledBack: bool | None = Field(
+        None,
+        description="When success is false, or on a dry run: true when commands had run and Archicad rolled back everything they did (and the tool defaults were put back), false when nothing ran.",
+    )
+    dryRun: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+    )
+
+
 class ExportFavoritesParameters(APIModel):
     path: str = Field(
         ...,
@@ -3712,7 +3788,10 @@ class FindLibraryPartsResult(APIModel):
 class FindModelViewOptionResult(APIModel):
     """The model view option combination found."""
     index: int = Field(..., description="The index of the model view option combination.")
-    modelViewOptionId: ModelViewOptionId
+    modelViewOptionId: ModelViewOptionId | None = Field(
+        None,
+        description="The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name or index then.",
+    )
     name: str = Field(..., description="The name of the model view option combination.")
     flags: int = Field(
         ...,
@@ -3872,6 +3951,40 @@ class GetActiveGraphicalOverrideCombinationResult(APIModel):
         None,
         description="The name of the graphic override combination. Missing when the combination cannot be read, e.g. it was deleted.",
     )
+
+
+class GetAddOnStartupStatisticsParameters(APIModel):
+    measureSchemaLoading: bool | None = Field(
+        None,
+        description="Also measures how long Archicad takes to read the input schemas of every command, written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. Takes a few seconds. Default: false.",
+    )
+    runs: int | None = Field(
+        None,
+        description="How many times each measurement of measureSchemaLoading is repeated; the fastest run is returned. Default: 3.",
+        ge=1,
+        le=10,
+    )
+    measureScriptDownload: bool | None = Field(
+        None,
+        description="Also downloads the palette's script repositories twice, into a scratch folder that is deleted afterwards, and returns as scriptDownloadComparison what each sent and got and how long Archicad waited for it: as builds before #3390 downloaded them, on Archicad's main thread at every start and Reload, every file; and as builds since #3395 do at the next start, on a thread of their own, only what changed; then writes the built-in scripts out from the add-on as it does now, with no request. Needs GitHub and takes as long as the downloads; Archicad waits for the command. Default: false.",
+    )
+
+
+class GetAddOnStartupStatisticsResult(APIModel):
+    builtInScripts: BuiltInScriptStartupStatistics | None = None
+    onlineChecks: OnlineCheckStartupStatistics
+    scriptDownload: ScriptDownloadStartupStatistics
+    scriptDownloadComparison: ScriptDownloadComparison | None = None
+    commandCount: int = Field(..., description="The number of commands Tapir registered.")
+    initializeMilliseconds: float = Field(
+        ...,
+        description="How long the add-on's Initialize took while Archicad started: the registration of the commands, the menus and the palette.",
+    )
+    commandRegistrationMilliseconds: float = Field(
+        ...,
+        description="The part of initializeMilliseconds spent registering the commands, during which Archicad reads the schemas of each.",
+    )
+    schemaLoading: SchemaLoadingStatistics | None = None
 
 
 class GetAddOnVersionResult(APIModel):
@@ -5196,6 +5309,60 @@ class GetElementSetsOfElementsResult(APIModel):
     )
 
 
+class GetElementTableParameters(APIModel):
+    columns: list[ElementTableFieldColumn | ElementTablePropertyColumn] = Field(
+        ...,
+        description="The columns of the table after the element's guid, in this order, at most 50: a field of every element, or a property.",
+        max_length=50,
+        min_length=1,
+    )
+    elements: list[ElementIdArrayItem] | None = Field(
+        None,
+        description="The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters.",
+    )
+    filters: list[ElementFilter] | None = Field(
+        None,
+        description="Without elements: list only the elements that pass every filter, as GetAllElements lists them.",
+        min_length=1,
+    )
+    databases: list[DatabaseIdArrayItem] | None = Field(
+        None,
+        description="Without elements: the databases to list, together. Default: the current database. An element in several of them is listed once.",
+    )
+    filter: ElementTypeFloorLayerFilter | None = Field(
+        None,
+        description="List only the elements of these types, home stories and layers. It narrows the given elements too.",
+    )
+    propertyCriteria: list[PropertyCriterion] | None = Field(
+        None,
+        description="List only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+        min_length=1,
+    )
+    offset: int | None = Field(
+        None,
+        description="Skip this many rows: the nextOffset of the previous page. Default: 0.",
+        ge=0,
+    )
+    limit: int | None = Field(None, description="Return at most this many rows. Default: 500.", ge=1, le=5000)
+
+
+class GetElementTableResult(APIModel):
+    columns: list[str] = Field(
+        ...,
+        description="The header of the table: guid, then the field name or the property's name of each given column.",
+    )
+    rows: list[list[str]] = Field(
+        ...,
+        description="One row per element of this page: its guid, then the value of each column as a string, in the order of columns. A value is empty when the element has none or the property is not available for it.",
+    )
+    totalRowCount: int = Field(..., description="The number of listed elements, on every page.")
+    nextOffset: int | None = Field(None, description="Only when more rows follow: the offset of the next page.")
+    executionResultForDatabases: list[SuccessfulExecutionResult | FailedExecutionResult] | None = Field(
+        None,
+        description="Only with databases: whether each database could be read, in the order given.",
+    )
+
+
 class GetElementTrimsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
 
@@ -5726,7 +5893,7 @@ class GetHotlinkProxyElementTableResult(APIModel):
 class GetHotlinkSourceStatusParameters(APIModel):
     hotlinks: list[HotlinkSourceReference] = Field(
         ...,
-        description="The source files of hotlinks of the project, for example the location of each node GetHotlinks returns.",
+        description="The source files of hotlinks of the project: the location of each node GetHotlinks returns. Archicad tells the status only of these; any other path, an existing file or not, gets an error item saying it is not the source of a hotlink of this project.",
     )
 
 
@@ -5913,12 +6080,23 @@ class GetLast3DDefaultLevelsResult(APIModel):
     )
 
 
+class GetLastValidEmbeddedLibraryPartNameParameters(APIModel):
+    name: str = Field(
+        ...,
+        description="The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own.",
+        min_length=1,
+    )
+
+
 class GetLastValidEmbeddedLibraryPartNameResult(APIModel):
     name: str = Field(
         ...,
-        description="The name of the last valid library part of the embedded library.",
+        description="The library part name that was looked up, as given in the input.",
     )
-    path: str = Field(..., description="The path of the file of that library part.")
+    path: str = Field(
+        ...,
+        description="The path of the last valid embedded library part of that name.",
+    )
 
 
 class GetLayerCombinationsParameters(APIModel):
@@ -6052,7 +6230,7 @@ class GetLibraryPartCustomSectionResult(APIModel):
     exists: bool = Field(..., description="Whether the library part has this custom section.")
     dataVersion: int | None = Field(
         None,
-        description="The data version stored with the section. Left out when the section does not exist.",
+        description="The data version Archicad reports for the section; Archicad does not store one for a custom section, so it is 0. Left out when the section does not exist.",
     )
     data: str | None = Field(
         None,
@@ -6557,7 +6735,7 @@ class GetMarkerParametersOfElementsParameters(APIModel):
 class GetMarkerParametersOfElementsResult(APIModel):
     markerParametersOfElements: list[MarkerParametersOfElement | ErrorItem] = Field(
         ...,
-        description="The marker of each given element, in the order of the input, or an error for an element that is not a window, a door or a change marker, or has no marker (a change marker with only a cloud).",
+        description="The marker of each given element, in the order of the input, or an error for an element that is not a window, a door, a skylight or a change marker, or has no marker (a change marker with only a cloud).",
     )
 
 
@@ -6652,6 +6830,70 @@ class GetMissingLibPartNamesResult(APIModel):
 
 
 GetModelExtentResult: TypeAlias = BoundingBox3D
+
+
+class GetModelSummaryParameters(APIModel):
+    filters: list[ElementFilter] | None = Field(
+        None,
+        description="Count only the elements that pass every filter, as GetAllElements lists them. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless IncludeSubElemObjects is given.",
+        min_length=1,
+    )
+    databases: list[DatabaseIdArrayItem] | None = Field(
+        None,
+        description="The databases to count, together. Default: the current database (the floor plan when it is in front; in a section or elevation the model elements it shows and its own 2D elements). An element in several of them is counted once.",
+    )
+    filter: ElementTypeFloorLayerFilter | None = Field(
+        None,
+        description="Count only the elements of these types, home stories and layers.",
+    )
+    propertyCriteria: list[PropertyCriterion] | None = Field(
+        None,
+        description="Count only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them).",
+        min_length=1,
+    )
+    includeClassifications: bool | None = Field(
+        None,
+        description="Also count the elements per classification item (byClassification) and those with none (unclassifiedCount). Reads each element's classifications, so it takes longer on a large model. Default: false.",
+    )
+    groupByProperties: list[PropertyIdArrayItem] | None = Field(
+        None,
+        description="Also count the elements per value of these properties, at most 10 (byProperty): the 50 most frequent values of each, the empty values and the elements the property is not available for. Reads each element's values, so it takes longer on a large model. GetPropertyValueSummary gives more values and sample elements.",
+        max_length=10,
+        min_length=1,
+    )
+
+
+class GetModelSummaryResult(APIModel):
+    elementCount: int = Field(..., description="The number of elements counted.")
+    byType: list[ModelElementTypeCount] = Field(
+        ..., description="The number of elements of each type, the most frequent first."
+    )
+    byStory: list[ModelStoryCount] = Field(
+        ...,
+        description="The number of elements per home story, by floor index from the lowest.",
+    )
+    byLayer: list[ModelLayerCount] = Field(
+        ..., description="The number of elements on each layer, the most used first."
+    )
+    byRenovationStatus: list[ModelRenovationStatusCount] = Field(
+        ..., description="The number of elements per renovation status."
+    )
+    byClassification: list[ModelClassificationCount] | None = Field(
+        None,
+        description="Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.",
+    )
+    unclassifiedCount: int | None = Field(
+        None,
+        description="Only with includeClassifications: the number of elements classified in no system.",
+    )
+    byProperty: list[PropertyValueSummary | ErrorItem] | None = Field(
+        None,
+        description="Only with groupByProperties: the counts per value of each given property, in the order given, or an error when the property does not exist.",
+    )
+    executionResultForDatabases: list[SuccessfulExecutionResult | FailedExecutionResult] | None = Field(
+        None,
+        description="Only with databases: whether each database could be counted, in the order given.",
+    )
 
 
 class GetModelViewOptionDetailsParameters(APIModel):
@@ -7153,6 +7395,65 @@ class GetPropertyObjectsOfElementsResult(APIModel):
     propertyObjectsOfElements: list[ElementPropertyObjects | ErrorItem] = Field(
         ...,
         description="The property objects of each element, aligned with the input array of elements, or an error.",
+    )
+
+
+class GetPropertyValueSummaryParameters(APIModel):
+    properties: list[PropertyIdArrayItem] = Field(
+        ...,
+        description="The properties to summarize, at most 20.",
+        max_length=20,
+        min_length=1,
+    )
+    elements: list[ElementIdArrayItem] | None = Field(
+        None,
+        description="The elements to read, for example the selection. Without it the elements of the current database, or of the given databases, are read as GetAllElements lists them, with the filters.",
+    )
+    filters: list[ElementFilter] | None = Field(
+        None,
+        description="Without elements: read only the elements that pass every filter, as GetAllElements lists them.",
+        min_length=1,
+    )
+    databases: list[DatabaseIdArrayItem] | None = Field(
+        None,
+        description="Without elements: the databases to read, together. Default: the current database. An element in several of them is read once.",
+    )
+    filter: ElementTypeFloorLayerFilter | None = Field(
+        None,
+        description="Read only the elements of these types, home stories and layers. It narrows the given elements too.",
+    )
+    propertyCriteria: list[PropertyCriterion] | None = Field(
+        None,
+        description="Read only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+        min_length=1,
+    )
+    minCount: int | None = Field(
+        None,
+        description="List only the values that at least this many elements have: 2 lists only the repeated values, such as duplicate Element IDs. Default: 1.",
+        ge=1,
+    )
+    maxValues: int | None = Field(
+        None,
+        description="List at most this many values per property, the most frequent first (valuesTruncated tells when there were more). Default: 50.",
+        ge=1,
+        le=1000,
+    )
+    samplesPerValue: int | None = Field(
+        None,
+        description="The number of elements named for each value and for the blanks, so that a few of them can be shown or selected. Default: 3.",
+        ge=0,
+        le=20,
+    )
+
+
+class GetPropertyValueSummaryResult(APIModel):
+    propertyValueSummaries: list[PropertyValueSummary | ErrorItem] = Field(
+        ...,
+        description="One summary per given property, in the order given, or an error when the property does not exist.",
+    )
+    executionResultForDatabases: list[SuccessfulExecutionResult | FailedExecutionResult] | None = Field(
+        None,
+        description="Only with databases: whether each database could be read, in the order given.",
     )
 
 
@@ -8440,6 +8741,19 @@ class ModifyColumnsResult(APIModel):
     )
 
 
+class ModifyCurtainWallClassesParameters(APIModel):
+    curtainWallsWithClasses: list[CurtainWallClassModificationData] = Field(
+        ...,
+        description="Curtain Walls whose class defaults to edit, with the classes to change. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall. Only the given classes and fields are changed. The frames and panels of a changed class take its new values; frames and panels whose settings were customized apart from their class are left as they are.",
+    )
+
+
+class ModifyCurtainWallClassesResult(APIModel):
+    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
+        ..., description="A list of execution results."
+    )
+
+
 class ModifyCurtainWallFramesParameters(APIModel):
     framesWithDetails: list[CurtainWallFrameWithDetails] = Field(
         ...,
@@ -8642,7 +8956,7 @@ class ModifyLabelsResult(APIModel):
 class ModifyLampsParameters(APIModel):
     lampsWithDetails: list[LampWithDetails] = Field(
         ...,
-        description="Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is.",
+        description="Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
     )
 
 
@@ -8832,7 +9146,7 @@ class ModifyMorphsResult(APIModel):
 class ModifyObjectsParameters(APIModel):
     objectsWithDetails: list[ObjectWithDetails] = Field(
         ...,
-        description="Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is.",
+        description="Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
     )
 
 
@@ -9043,7 +9357,7 @@ class ModifyStoryResult(APIModel):
 class ModifyTextsParameters(APIModel):
     textsWithDetails: list[TextsWithDetail] = Field(
         ...,
-        description="Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, or a run-level style field (pen, font, faces, height, effects) rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is.",
+        description="Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, a run-level style field (pen, font, faces, height, effects), or the justification or spacing, which Archicad reads from the paragraphs, rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run and paragraph; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is. A style field Archicad does not apply (it reads back unchanged, e.g. a text frame field) fails the item, naming the field; a spacing outside -10.0 to -1.0 and a textFrameShape other than Rectangle are refused.",
     )
 
 
@@ -9191,7 +9505,7 @@ class MoveNavigatorItemParameters(APIModel):
     navigatorItemIdToMove: NavigatorItemId
     parentNavigatorItemId: NavigatorItemId = Field(
         ...,
-        description="The new parent of the item. It can be the item's current parent, to change the order of the items in it.",
+        description="The new parent of the item. It can be the item's current parent, to change the order of the items in it. The View Map root (navigatorItemTree.navigatorItemId of GetNavigatorItemTree, the hidden item above the project folder at the top of the View Map) is refused for an item that is in a folder, because Archicad leaves an item moved from a folder onto it (a view, a clone folder or a folder) impossible to move or delete afterwards. Move items into the project folder or another folder instead.",
     )
     previousNavigatorItemId: NavigatorItemId | None = Field(
         None,
@@ -9252,7 +9566,10 @@ OpenLibraryPartInEditorResult: TypeAlias = SuccessfulExecutionResult | FailedExe
 
 
 class OpenProjectParameters(APIModel):
-    projectFilePath: str = Field(..., description="The target project file to open.")
+    projectFilePath: str = Field(
+        ...,
+        description="The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer.",
+    )
 
 
 OpenProjectResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -9528,7 +9845,7 @@ RebuildCurrentDatabaseResult: TypeAlias = SuccessfulExecutionResult | FailedExec
 class RebuildMEPRoutingElementsParameters(APIModel):
     routingElements: list[MEPRoutingElementRebuildData] = Field(
         ...,
-        description="The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.",
+        description="The routing elements to rebuild. Each is deleted and placed again. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over (their Solid Element Operation links are). Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid.",
     )
 
 
@@ -10036,7 +10353,7 @@ class RenameNavigatorItemParameters(APIModel):
     )
     newId: str | None = Field(
         None,
-        description="The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item it is the custom ID of the navigator item (customUiId becomes true).",
+        description="The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item (of its database, for an independent detail or worksheet); on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true).",
     )
     customName: bool | None = Field(
         None,
@@ -10321,7 +10638,7 @@ class SaveCurrentWindowAsImageResult(APIModel):
 class SaveProjectAsArchiveParameters(APIModel):
     archiveFilePath: str = Field(
         ...,
-        description="Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. The archive becomes the open project, as Save As does.",
+        description="Absolute path of the .pla archive to write. An existing file is overwritten, unless overwrite is false. A Teamwork project stays open as the shared project (tried in Archicad 27); whether a solo project switches to the archive, as Save As does, is not checked.",
     )
     overwrite: bool | None = Field(
         None,
@@ -10329,7 +10646,7 @@ class SaveProjectAsArchiveParameters(APIModel):
     )
     includeLibraryParts: bool | None = Field(
         None,
-        description="Optional, true by default. Whether the library parts the project uses go into the archive, which makes the archive usable as a linked library of another project.",
+        description="Optional, true by default. Whether the full library goes into the archive, which makes the archive usable as a linked library of another project. With false the archive is much smaller, and in Archicad 27 it still held every library part placed in the project.",
     )
     includeProperties: bool | None = Field(
         None,
@@ -10723,7 +11040,7 @@ class SetClassificationsOfElementsResult(APIModel):
     )
     executionResults: list[SuccessfulExecutionResult | WouldChangeExecutionResult | FailedExecutionResult] = Field(
         ...,
-        description="One result for each item of elementClassifications, in the order of the input. On a dry run an item that passes every check made before writing (the classification item and its system exist, the element's classification in that system can be read) gets wouldChange: oldValue is the element's classificationId in the system now and newValue the one a real run would set, both as GetClassificationsOfElements gives them (without classificationItemId when the element is or would be unclassified in the system). Archicad can still refuse an item that passes them.",
+        description="One result for each item of elementClassifications, in the order of the input. On a dry run an item that passes every check made before writing (the classification item and its system exist, the element's classification in that system can be read) gets wouldChange: oldValue is the element's classificationId in the system now and newValue the one a real run would set, both as GetClassificationsOfElements gives them (without classificationItemId when the element is or would be unclassified in the system). An item whose element already has that classification in the system, so a real run would change nothing, gets only success, without wouldChange. Archicad can still refuse an item that passes them.",
     )
 
 
@@ -11236,7 +11553,7 @@ class SetLibraryPartCustomSectionParameters(APIModel):
     )
     dataVersion: int | None = Field(
         None,
-        description="Optional. The data version stored with the section. By default 0. Only used with data.",
+        description="Optional. Only 0 is accepted (the default): Archicad does not store a data version for a custom section, so any other value is refused with an error and nothing is changed. Store a version inside the data instead.",
         ge=-32768,
         le=32767,
     )
@@ -11388,7 +11705,8 @@ class SetMEPRoutingParametersResult(APIModel):
 
 class SetMarkerLibraryPartOfElementsParameters(APIModel):
     elementsWithMarkerLibraryPart: list[ElementsWithMarkerLibraryPartItem] = Field(
-        ..., description="The elements with the library part their marker should use."
+        ...,
+        description="The elements with the library part their marker should use. A Window, Door or Skylight without a marker gets one with this library part.",
     )
 
 
@@ -12067,7 +12385,7 @@ class StoreModulDataResult(APIModel):
 class StoreViewSettingsParameters(APIModel):
     action: Action = Field(
         ...,
-        description="Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused.",
+        description="Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused. Restore does not bring back the zoom or the Partial Structure Display of the window.",
     )
 
 
@@ -12226,13 +12544,14 @@ class UpdateFavoritesFromElementsResult(APIModel):
 class UpdateHotlinksParameters(APIModel):
     hotlinkNodes: list[HotlinkNodeReference] = Field(
         ...,
-        description="The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.",
+        description="The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does. Each result gives the id the node has afterwards, which after a relink may be a new one.",
     )
 
 
 class UpdateHotlinksResult(APIModel):
-    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
-        ..., description="A list of execution results."
+    executionResults: list[HotlinkNodeChanged | FailedExecutionResult] = Field(
+        ...,
+        description="One result per requested node, in order: success with the id the node has afterwards, or why it failed.",
     )
 
 

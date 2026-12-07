@@ -1,6 +1,8 @@
 from copy import deepcopy
 from typing import Any, Optional
 
+from code_generation.shared.schema_comparison import schema_role
+
 
 def _get_target_from_path(
     defs: dict[str, Any], parent_name: str, path: list[str]
@@ -205,6 +207,28 @@ def replace_union_variant_with_ref(defs: dict[str, Any], parent_name: str, path:
         variants[index]["description"] = branch["description"]
 
 
+def rename_definition(defs: dict[str, Any], old_name: str, new_name: str):
+    """Rename a released definition and all local references, rejecting stale targets."""
+    if old_name not in defs:
+        raise KeyError(f"Missing schema definition {old_name!r} to rename.")
+    _require_new_definition(defs, new_name)
+    defs[new_name] = defs.pop(old_name)
+
+    def update(value, role="map"):
+        if role == "data":
+            return
+        if isinstance(value, dict):
+            if role == "schema" and value.get("$ref") == f"#/$defs/{old_name}":
+                value["$ref"] = f"#/$defs/{new_name}"
+            for key, child in value.items():
+                update(child, "schema" if role == "map" else schema_role(key))
+        elif isinstance(value, list):
+            for child in value:
+                update(child, role)
+
+    update(defs)
+
+
 def apply_permanent_patches(master_defs: dict[str, Any]):
     """
     Established creation/modification item naming is Permanent.
@@ -339,6 +363,7 @@ def apply_permanent_patches(master_defs: dict[str, Any]):
         "ModifyStairsParameters": ("stairsWithDetails", "StairWithDetails"),
         "ModifyAssociativeDimensionsParameters": ("dimensionsWithDetails", "AssociativeDimensionWithDetails"),
         "ModifyCurtainWallFramesParameters": ("framesWithDetails", "CurtainWallFrameWithDetails"),
+        "ModifyCurtainWallClassesParameters": ("curtainWallsWithClasses", "CurtainWallClassModificationData"),
     }
 
     for parent_model, (field_name, new_model_name) in element_modification_datatypes.items():
@@ -419,6 +444,64 @@ def apply_breaking_source_review_patches(master_defs: dict[str, Any]):
 def apply_temporary_patches(master_defs: dict[str, Any]):
     """Named extractions and shared contracts pending released upstream adoption."""
     print("Applying temporary schema patches (pending upstream named definitions and sharing)...")
+
+    # Preserve the existing three-value client enum beside the new drawing/readback contract.
+    rename_definition(master_defs, "RenovationStatus", "RenovationStatusOrUndefined")
+
+    # Name distinct selector branches without weakening their unions.
+    extract_union_variant(master_defs, "NavigatorItemIdOrDatabaseIdAndWindowType", [], 0, "WindowByNavigatorItem")
+    replace_union_variant_with_ref(master_defs, "GetClassificationItemVisibilityParameters", ["targets", "items"], 0, "ElementIdArrayItem")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "GetClassificationItemVisibilityParameters", ["targets", "items"], 1, "ClassificationVisibilityToolDefault")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "GetClassificationItemVisibilityParameters", ["targets", "items"], 2, "AttributeIdArrayItem")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "GetHotlinkDesignOptionTablesParameters", ["hotlinks", "items"], 0, "HotlinkDesignOptionsByNode")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "GetHotlinkDesignOptionTablesParameters", ["hotlinks", "items"], 1, "HotlinkDesignOptionsByElement")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "GetLibraryPartScriptsParameters", ["libraryParts", "items"], 0, "LibraryPartScriptQueryByName")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "GetLibraryPartScriptsParameters", ["libraryParts", "items"], 1, "LibraryPartScriptQueryByElement")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "GetLinkedPropertyObjectsOfElementsParameters", ["elements", "items"], 0, "ElementIdArrayItem")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "GetLinkedPropertyObjectsOfElementsParameters", ["elements", "items"], 1, "PropertyObjectToolDefault")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "SetLinkedPropertyObjectsOfElementsParameters", ["elementsWithLinkedPropertyObjects", "items"], 0, "LinkedPropertyObjectsByElement")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "SetLinkedPropertyObjectsOfElementsParameters", ["elementsWithLinkedPropertyObjects", "items"], 1, "LinkedPropertyObjectsByToolDefault")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "CreateAnalyticalLoadsParameters", ["loads", "items"], 0, "AnalyticalPointLoadData")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "CreateAnalyticalLoadsParameters", ["loads", "items"], 1, "AnalyticalEdgeLoadData")  # fmt: skip
+    replace_union_variant_with_ref(master_defs, "CreateAnalyticalLoadsParameters", ["loads", "items"], 2, "AnalyticalSurfaceLoadData")  # fmt: skip
+
+    # Give new table, batch and aggregate records domain-specific names.
+    extract_union_variant(master_defs, "GetElementTableParameters", ["columns", "items"], 0, "ElementTableFieldColumn")  # fmt: skip
+    extract_union_variant(master_defs, "GetElementTableParameters", ["columns", "items"], 1, "ElementTablePropertyColumn")  # fmt: skip
+    extract_inline_enum(master_defs, "ElementTableFieldColumn", ["field"], "ElementTableField")
+    extract_inline_schema(master_defs, "ExecuteCommandsParameters", ["commands", "items"], "BatchCommand")
+    extract_inline_enum(master_defs, "BatchCommand", ["command"], "BatchCommandName")
+    extract_inline_schema(master_defs, "ExecuteCommandsResult", ["results", "items"], "BatchCommandResponse")
+    extract_inline_schema(master_defs, "ExecuteCommandsResult", ["failure"], "BatchCommandFailure")
+    extract_inline_schema(master_defs, "PropertyValueSummary", ["blank"], "PropertyValueBlankSummary")
+    extract_inline_schema(master_defs, "PropertyValueSummary", ["values", "items"], "PropertyValueCount")
+    extract_inline_schema(master_defs, "GetModelSummaryResult", ["byType", "items"], "ModelElementTypeCount")
+    extract_inline_schema(master_defs, "GetModelSummaryResult", ["byStory", "items"], "ModelStoryCount")
+    extract_inline_schema(master_defs, "GetModelSummaryResult", ["byLayer", "items"], "ModelLayerCount")
+    extract_inline_schema(master_defs, "GetModelSummaryResult", ["byRenovationStatus", "items"], "ModelRenovationStatusCount")  # fmt: skip
+    extract_inline_schema(master_defs, "GetModelSummaryResult", ["byClassification", "items"], "ModelClassificationCount")  # fmt: skip
+
+    # Keep startup measurements distinct from each other and from unrelated generic records.
+    extract_inline_schema(master_defs, "GetAddOnStartupStatisticsResult", ["builtInScripts"], "BuiltInScriptStartupStatistics")  # fmt: skip
+    extract_inline_schema(master_defs, "GetAddOnStartupStatisticsResult", ["onlineChecks"], "OnlineCheckStartupStatistics")  # fmt: skip
+    extract_inline_enum(master_defs, "OnlineCheckStartupStatistics", ["setting"], "OnlineCheckSchedule")
+    extract_inline_schema(master_defs, "GetAddOnStartupStatisticsResult", ["scriptDownload"], "ScriptDownloadStartupStatistics")  # fmt: skip
+    extract_inline_schema(master_defs, "ScriptDownloadStartupStatistics", ["last"], "ScriptDownloadStatistics")
+    extract_inline_schema(master_defs, "GetAddOnStartupStatisticsResult", ["scriptDownloadComparison"], "ScriptDownloadComparison")  # fmt: skip
+    extract_inline_schema(master_defs, "ScriptDownloadComparison", ["before3390"], "ScriptDownloadMeasurement")  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "ScriptDownloadComparison", ["after3395"], "ScriptDownloadMeasurement", preserve_description=True)  # fmt: skip
+    extract_inline_schema(master_defs, "ScriptDownloadComparison", ["builtInScripts"], "BuiltInScriptWriteMeasurement")  # fmt: skip
+    extract_inline_schema(master_defs, "GetAddOnStartupStatisticsResult", ["schemaLoading"], "SchemaLoadingStatistics")  # fmt: skip
+    extract_inline_schema(master_defs, "SchemaLoadingStatistics", ["full"], "SchemaLoadingMeasurement")
+    replace_inline_schema_with_ref(master_defs, "SchemaLoadingStatistics", ["compact"], "SchemaLoadingMeasurement", preserve_description=True)  # fmt: skip
+
+    # Class readbacks are complete; class updates have optional fields and nonnegative bounds.
+    extract_inline_schema(master_defs, "CurtainWallFrameDetails", ["frameContour"], "FrameContour")
+    replace_inline_schema_with_ref(master_defs, "CurtainWallFrameClass", ["frameContour"], "FrameContour", preserve_description=True)  # fmt: skip
+    extract_inline_schema(master_defs, "CurtainWallClassModificationData", ["frameClasses", "items"], "CurtainWallFrameClassUpdate")  # fmt: skip
+    extract_inline_schema(master_defs, "CurtainWallClassModificationData", ["panelClasses", "items"], "CurtainWallPanelClassUpdate")  # fmt: skip
+    extract_inline_schema(master_defs, "CurtainWallFrameClassUpdate", ["frameContour"], "CurtainWallClassFrameContourUpdate")  # fmt: skip
+    extract_inline_enum(master_defs, "BeamEndCut", ["cutType"], "BeamEndCutType")
 
     extract_union_variant(master_defs, "GetMarkerParametersOfElementsResult", ["markerParametersOfElements", "items"], 0, "MarkerParametersOfElement")  # fmt: skip
     extract_inline_schema(master_defs, "SetMarkerParametersOfElementsParameters", ["elementsWithMarkerParameters", "items"], "ElementWithMarkerParameters")  # fmt: skip
@@ -539,8 +622,6 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
 
     # Scalar/enum names retain their domain instead of exposing generic helper names.
     extract_inline_enum(master_defs, "OpeningSymbolParameter", ["type"], "OpeningSymbolParameterType")
-
-    replace_inline_schema_with_ref(master_defs, "GetModelViewOptionDetailsParameters", ["modelViewOptions", "items", "modelViewOptionId"], "ModelViewOptionId", preserve_description=True)  # fmt: skip
 
     # Name distinct request and readback shapes
     extract_inline_enum(master_defs, "AssociativeDimensionData", ["appearance"], "DimensionAppearance")

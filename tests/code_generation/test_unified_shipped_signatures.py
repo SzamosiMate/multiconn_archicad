@@ -67,6 +67,29 @@ def test_generator_preserves_shipped_order_and_keyword_only_arguments():
         assert [arg.arg for arg in signature.kwonlyargs] == ["overwrite"]
 
 
+def test_library_part_creation_keeps_shipped_positional_order_before_new_origin():
+    generator = import_module("code_generation.unified.api_generator.02_generate_method_code")
+    command = {"name": "CreateLibraryPartFromElements", "source": "tapir", "description": "Create a library part."}
+    shipped = load_shipped_signatures()["tapir"][command["name"]]
+    generated = generator.generate_method_code(command, shipped)
+    signature = ast.parse(generated["method_code"]).body[0].args
+    assert [arg.arg for arg in signature.args] == [
+        "self",
+        "name",
+        "elements",
+        "parent_id",
+        "parent_name",
+        "folder",
+        "library_folder",
+        "overwrite",
+        "placeable",
+        "scripts",
+        "comment",
+        "keywords",
+    ]
+    assert [arg.arg for arg in signature.kwonlyargs] == ["origin"]
+
+
 def test_legacy_module_file_positional_call_binds_elements():
     core = MagicMock()
     core.post_tapir_command.return_value = {"success": True}

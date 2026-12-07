@@ -387,8 +387,8 @@ class NavigatorCommands:
         Clones Project Map viewpoints into a specified View Map folder.
 
         Args:
-            views_data (list[ViewCloneData]): Array of views to clone from the Project Map to
-                the View Map.
+            views_data (list[ViewCloneData]): Array of Project Map items to clone to the View
+                Map: viewpoints, which give views, or folders, which give clone folders.
 
         Returns:
             list[ErrorItem | NavigatorItemIdArrayItem]
@@ -1741,7 +1741,10 @@ class NavigatorCommands:
         databases: None | list[DatabaseIdArrayItem] = None,
     ) -> list[ErrorItem | ViewTransformations]:
         """
-        Get zoom and rotation of 2D views
+        Get the zoom and rotation of 2D windows. For a View Map view that saves its zoom (as
+        SetViewRotation makes it do) it returns the zoom and rotation the view is saved with,
+        like GetViewSettings; for any other navigator item, and for databases, the current zoom
+        and rotation of the database behind it.
 
         Args:
             navigator_item_ids (None | list[NavigatorItemIdArrayItem]): A list of navigator item
@@ -1918,9 +1921,10 @@ class NavigatorCommands:
         """
         Changes the name and the reference ID of Section and Elevation elements, which the
         Project Map and the markers show, and moves their section line (startCoordinate,
-        endCoordinate) and depth line (depth, only with the horizontal range Limited, which
-        SetSectionsAndElevationsDetails sets). GetDetailsOfElements reads them back as name,
-        idStr, startCoordinate, endCoordinate and depth.
+        endCoordinate, which move the ends of a staggered line along its first and last segment,
+        or every point with mainCoordinates) and depth line (depth, only with the horizontal
+        range Limited, which SetSectionsAndElevationsDetails sets). GetDetailsOfElements reads
+        them back as name, idStr, startCoordinate, endCoordinate and depth.
 
         Args:
             sections_with_details (list[SectionsWithDetail])
@@ -1959,7 +1963,12 @@ class NavigatorCommands:
         Args:
             navigator_item_id_to_move (NavigatorItemId)
             parent_navigator_item_id (NavigatorItemId): The new parent of the item. It can be
-                the item's current parent, to change the order of the items in it.
+                the item's current parent, to change the order of the items in it. The View Map
+                root (navigatorItemTree.navigatorItemId of GetNavigatorItemTree, the hidden item
+                above the project folder at the top of the View Map) is refused for an item that
+                is in a folder, because Archicad leaves an item moved from a folder onto it (a
+                view, a clone folder or a folder) impossible to move or delete afterwards. Move
+                items into the project folder or another folder instead.
             previous_navigator_item_id (NavigatorItemId | None): Optional child of
                 parentNavigatorItemId that the item is placed right after. Without it an item
                 moved within its own parent goes to the end of it.
@@ -2043,12 +2052,17 @@ class NavigatorCommands:
         a layout and the custom ID of any other item. For a Project Map section, elevation,
         detail or worksheet the name and ID of the element behind the viewpoint are changed, for
         an interior elevation those of the segment the item stands for; the change is undone
-        when the item does not show the new name. The name and ID of other Project Map items
-        (stories, schedules, ...) cannot be changed. A publisher set cannot be renamed
-        (Archicad's API only reads publisher sets), so a new name or ID for the root item of a
-        publisher set is refused. Fails when Archicad refuses the change or does not apply the
-        new name or ID. With customName false the item drops its custom name and follows its
-        Project Map source again.
+        when the item does not show the new name. An independent detail or worksheet (one
+        without a marker, e.g. made with CreateDetails or CreateWorksheets) gets the new name
+        and ID as the name and reference ID of its database, as GetDatabases lists them. A
+        folder of the Project Map (Archicad 30) is renamed like a View Map folder, and its clone
+        folders in the View Map follow; Archicad keeps the ID of a folder but does not show it
+        in the Navigator. The name and ID of other Project Map items (stories, schedules, ...)
+        cannot be changed. A publisher set cannot be renamed (Archicad's API only reads
+        publisher sets), so a new name or ID for the root item of a publisher set is refused.
+        Fails when Archicad refuses the change or does not apply the new name or ID. With
+        customName false the item drops its custom name and follows its Project Map source
+        again.
 
         Args:
             navigator_item_id (NavigatorItemId)
@@ -2057,8 +2071,9 @@ class NavigatorCommands:
             new_id (None | str): The new ID of the item. On a layout it is the custom layout
                 number (customLayoutNumbering is switched on); on a Project Map section,
                 elevation, interior elevation, detail or worksheet it is the reference ID of the
-                element behind the item; on any other item it is the custom ID of the navigator
-                item (customUiId becomes true).
+                element behind the item (of its database, for an independent detail or
+                worksheet); on any other item, a Project Map folder (Archicad 30) included, it
+                is the custom ID of the navigator item (customUiId becomes true).
             custom_name (None | bool): Set to false to drop the custom name of the item, so that
                 it follows the name of its Project Map source again. Cannot be combined with
                 newName.
@@ -2584,9 +2599,9 @@ class NavigatorCommands:
         the common marker's visibility, pen, font and sizes, and for each segment, chosen by its
         index in GetDetailsOfElements' segments, its name, reference ID and the segment settings
         of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep
-        their viewpoints. A bad segment entry changes nothing on that element, and a change
-        Archicad does not keep (read back after the change) fails the item with the fields it
-        did not apply.
+        their viewpoints. A bad segment entry changes nothing on that element, a change Archicad
+        refuses fails the item with the fields that were asked for, and a change Archicad does
+        not keep (read back after the change) fails the item with the fields it did not apply.
 
         Args:
             interior_elevations_with_details (list[InteriorElevationWithDetails])
@@ -2891,11 +2906,16 @@ class NavigatorCommands:
         """
         Stores the current view settings (action Store) and puts them back later (action
         Restore), for example before and after a script that changes the view. The two must be
-        called in pairs and cannot be stacked. Restoring may rebuild the view.
+        called in pairs and cannot be stacked. Restoring may rebuild the view. Archicad does not
+        document which settings it stores, and Restore does not bring back the zoom or the
+        Partial Structure Display of the window (seen in Archicad 29): a script that changes
+        them reads them first (GetView2DTransformations, GetStructureDisplay) and sets them back
+        itself (SetZoom, SetStructureDisplay).
 
         Args:
             action (Action): Store saves the current view settings, Restore puts the stored ones
-                back. Call them in pairs: a second Store before a Restore is refused.
+                back. Call them in pairs: a second Store before a Restore is refused. Restore
+                does not bring back the zoom or the Partial Structure Display of the window.
 
         Returns:
             SuccessfulExecutionResult

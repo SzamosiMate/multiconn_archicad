@@ -61,7 +61,7 @@ def fix_refs_recursive(data: Any) -> Any:
 
 
 def normalize_numeric_bounds(data: Any, role: str = "schema") -> Any:
-    """Translate released Draft 4 boolean bounds to the master schema's 2019-09 dialect."""
+    """Normalize released strict-bound spellings for the master schema and model generator."""
     if role == "data":
         return data
     if isinstance(data, list):
@@ -83,6 +83,29 @@ def normalize_numeric_bounds(data: Any, role: str = "schema") -> Any:
                 if isinstance(bound, bool) or not isinstance(bound, (int, float)):
                     raise ValueError(f"Boolean {exclusive} requires a numeric {inclusive}: {data!r}")
                 result[exclusive] = bound
+        # Released 2.2.0 expresses strict limits as inclusive bounds with
+        # excluded endpoints. Code generators do not preserve `not`.
+        excluded = result.get("not")
+        if isinstance(excluded, dict) and set(excluded) == {"enum"}:
+            values = excluded["enum"]
+            endpoints = [("minimum", "exclusiveMinimum"), ("maximum", "exclusiveMaximum")]
+            if (
+                isinstance(values, list)
+                and values
+                and all(
+                    isinstance(value, (int, float))
+                    and not isinstance(value, bool)
+                    and any(
+                        inclusive in result and result[inclusive] == value and exclusive not in result
+                        for inclusive, exclusive in endpoints
+                    )
+                    for value in values
+                )
+            ):
+                for inclusive, exclusive in endpoints:
+                    if inclusive in result and result[inclusive] in values:
+                        result[exclusive] = result.pop(inclusive)
+                del result["not"]
     return result
 
 

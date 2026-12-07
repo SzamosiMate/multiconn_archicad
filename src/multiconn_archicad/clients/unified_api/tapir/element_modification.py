@@ -14,6 +14,8 @@ from multiconn_archicad.models.tapir.commands import (
     ModifyBeamsResult,
     ModifyColumnsParameters,
     ModifyColumnsResult,
+    ModifyCurtainWallClassesParameters,
+    ModifyCurtainWallClassesResult,
     ModifyCurtainWallFramesParameters,
     ModifyCurtainWallFramesResult,
     ModifyCurtainWallPanelsParameters,
@@ -70,6 +72,7 @@ from multiconn_archicad.models.tapir.types import (
     AssociativeDimensionWithDetails,
     BeamWithDetails,
     ColumnWithDetails,
+    CurtainWallClassModificationData,
     CurtainWallFrameWithDetails,
     CurtainWallPanelWithDetails,
     CurtainWallWithDetails,
@@ -170,9 +173,14 @@ class ElementModificationCommands:
         witness point. witnessPointTexts sets the text of single witness points: the measured
         value or a custom text (which can contain the measured value), superscript, the text
         position and the reset to the automatic text position; GetDetailsOfElements reads them
-        back with the same keys. The dimension is read back, and a setting Archicad did not keep
-        fails the item. Not written: the witness points, the dimension line position and
-        direction (use MoveElements).
+        back with the same keys. witnessPointCoordinates moves single static witness points (not
+        attached to an element), while the other points of the chain stay. The dimension is read
+        back, and a setting Archicad did not keep fails the item. Archicad does not keep
+        (#3422): staticDimension, which follows the witness points (static when they are all
+        coordinates); layeredElementDimensions; textPlacement.advanced without the Centered
+        method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad
+        places itself. Not written: the witness points attached to elements, the dimension line
+        position and direction (use MoveElements).
 
         Args:
             dimensions_with_details (list[AssociativeDimensionWithDetails]): The linear
@@ -209,17 +217,19 @@ class ElementModificationCommands:
         (with an optional floorIndex), and the same segments array, which changes the cross
         section, taper, length and the left, top, right, bottom, ends and extrusion surfaces of
         single segments (the surfaces in the shape GetDetailsOfElements returns them) and leaves
-        the others as they are. Also writes the floor plan display settings GetDetailsOfElements
-        reads, under the same names: story visibility, display option, view depth, uncut and
-        overhead projection modes, whether the contour lines and the reference axis are shown,
-        and the pens and line types of the cut contour, uncut, overhead, hidden and reference
-        lines; each is read back after the change, and one Archicad did not take fails the item.
-        verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased are read back
-        too: one Archicad did not apply (a curve height on a beam that is not VerticallyCurved,
-        HorizontallyCurved without a non-zero arcAngle, the two cross section flags on a beam
-        with a custom profile) leaves the item a success with a warning naming the field, the
-        value sent and read back and the condition. Not written: the cut fill pens before
-        Archicad 27.
+        the others as they are, and the same begCut and endCut, the cut at each end of the beam
+        (horizontal, vertical or at a custom angle), read back after the change: one Archicad
+        did not keep fails the item. Also writes the floor plan display settings
+        GetDetailsOfElements reads, under the same names: story visibility, display option, view
+        depth, uncut and overhead projection modes, whether the contour lines and the reference
+        axis are shown, and the pens and line types of the cut contour, uncut, overhead, hidden
+        and reference lines; each is read back after the change, and one Archicad did not take
+        fails the item. verticalCurveHeight, beamShape, isWidthAndHeightLinked and circleBased
+        are read back too: one Archicad did not apply (a curve height on a beam that is not
+        VerticallyCurved, HorizontallyCurved without a non-zero arcAngle, the two cross section
+        flags on a beam with a custom profile) leaves the item a success with a warning naming
+        the field, the value sent and read back and the condition. Not written: the cut fill
+        pens before Archicad 27.
 
         Args:
             beams_with_details (list[BeamWithDetails])
@@ -250,18 +260,20 @@ class ElementModificationCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]:
         """
         Modifies Column elements based on the given parameters. CreateColumns takes the same cut
-        fill pens and cover fill. Also writes the floor plan display settings
-        GetDetailsOfElements reads, under the same names: story visibility, display option, view
-        depth, and the pens and line types of the contour, veneer, uncut, overhead and hidden
-        lines, and the core symbol pen; each is read back after the change, and one Archicad did
-        not take fails the item. The segments list writes a given column segment in the shape
-        GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer, cross section,
-        taper and length. A column Archicad does not let you edit (its layer is hidden or
-        locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution
-        result naming the reason. isFlipped, which Archicad does not apply to a column, and a
-        slantAngle above pi/2, which Archicad stores as pi/2, leave the item a success with a
-        warning naming the field, the value sent and read back and the reason. Not written: the
-        cut fill pens before Archicad 27.
+        fill pens and cover fill, and the same begCut and endCut, the cut at the bottom and at
+        the top of the column (horizontal, vertical or at a custom angle), read back after the
+        change: one Archicad did not keep fails the item. Also writes the floor plan display
+        settings GetDetailsOfElements reads, under the same names: story visibility, display
+        option, view depth, and the pens and line types of the contour, veneer, uncut, overhead
+        and hidden lines, and the core symbol pen; each is read back after the change, and one
+        Archicad did not take fails the item. The segments list writes a given column segment in
+        the shape GetDetailsOfElements returns it: its extrusion and ends surfaces, veneer,
+        cross section, taper and length. A column Archicad does not let you edit (its layer is
+        hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed
+        execution result naming the reason. isFlipped, which Archicad does not apply to a
+        column, and a slantAngle above pi/2, which Archicad stores as pi/2, leave the item a
+        success with a warning naming the field, the value sent and read back and the reason.
+        Not written: the cut fill pens before Archicad 27.
 
         Args:
             columns_with_details (list[ColumnWithDetails])
@@ -285,6 +297,45 @@ class ElementModificationCommands:
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
         validated_response = ModifyColumnsResult.model_validate(response_dict)
+        return validated_response.executionResults
+
+    def modify_curtain_wall_classes(
+        self, curtain_walls_with_classes: list[CurtainWallClassModificationData]
+    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+        """
+        Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or
+        className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of
+        0.03), and the thickness and the outer, inner and edge surfaces of a panel class. The
+        frames and panels of the class take the new values. Written through the class memo of
+        the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements
+        lists the classes of a curtain wall.
+
+        Args:
+            curtain_walls_with_classes (list[CurtainWallClassModificationData]): Curtain Walls
+                whose class defaults to edit, with the classes to change. GetDetailsOfElements
+                lists the frameClasses and panelClasses of a curtain wall. Only the given
+                classes and fields are changed. The frames and panels of a changed class take
+                its new values; frames and panels whose settings were customized apart from
+                their class are left as they are.
+
+        Returns:
+            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
+                results.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "curtainWallsWithClasses": curtain_walls_with_classes,
+        }
+        validated_params = ModifyCurtainWallClassesParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "ModifyCurtainWallClasses",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = ModifyCurtainWallClassesResult.model_validate(response_dict)
         return validated_response.executionResults
 
     def modify_curtain_wall_frames(
@@ -526,7 +577,10 @@ class ElementModificationCommands:
         Args:
             lamps_with_details (list[LampWithDetails]): Array of elements to modify, with the
                 fields to change. Only provided fields are changed; omitted fields are left as-
-                is.
+                is. The element is read back: a field of 'visibility' or
+                'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's
+                result fail and is named in it with the value read back (e.g. 'showAllBelow'
+                true with 'showAllAbove' false, #3417); the other details given are applied.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -558,7 +612,10 @@ class ElementModificationCommands:
         keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide
         with associated element), with the same keys, and the static level, the Static checkbox
         (staticLevel) and the owner element (parentElementId, or ownerElementId as
-        GetDetailsOfElements reads it, which does not change the Static checkbox).
+        GetDetailsOfElements reads it, which does not change the Static checkbox). Archicad does
+        not make an associative level dimension static through the API: level and staticLevel
+        true fail for one with an owner element that is not static yet, before anything is
+        changed; customText shows a fixed value on it instead.
 
         Args:
             level_dimensions_with_details (list[LevelDimensionsWithDetail]): The Level
@@ -652,7 +709,10 @@ class ElementModificationCommands:
         Args:
             objects_with_details (list[ObjectWithDetails]): Array of elements to modify, with
                 the fields to change. Only provided fields are changed; omitted fields are left
-                as-is.
+                as-is. The element is read back: a field of 'visibility' or
+                'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's
+                result fail and is named in it with the value read back (e.g. 'showAllBelow'
+                true with 'showAllAbove' false, #3417); the other details given are applied.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1137,12 +1197,15 @@ class ElementModificationCommands:
         Args:
             texts_with_details (list[TextsWithDetail]): Array of Text elements to modify, with
                 the fields to change. Only provided fields are changed; omitted fields are left
-                as-is. A change of the text, the runs, or a run-level style field (pen, font,
-                faces, height, effects) rebuilds the content (one paragraph per line, as
+                as-is. A change of the text, the runs, a run-level style field (pen, font,
+                faces, height, effects), or the justification or spacing, which Archicad reads
+                from the paragraphs, rebuilds the content (one paragraph per line, as
                 SetDetailsOfElements does), and on a multi-run text applies that style to every
-                run; a text that wraps keeps its wrap width through the rebuild unless the same
-                item gives a width. The other style fields and a width leave the content as it
-                is.
+                run and paragraph; a text that wraps keeps its wrap width through the rebuild
+                unless the same item gives a width. The other style fields and a width leave the
+                content as it is. A style field Archicad does not apply (it reads back
+                unchanged, e.g. a text frame field) fails the item, naming the field; a spacing
+                outside -10.0 to -1.0 and a textFrameShape other than Rectangle are refused.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
