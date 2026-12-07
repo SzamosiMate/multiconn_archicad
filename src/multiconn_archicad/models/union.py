@@ -44,6 +44,7 @@ class UnionModel(APIModel, metaclass=_UnionMeta):
     def _validate_required_alternatives(cls, values: Any, handler: Any) -> Any:
         # A wrap validator also checks already-built helper instances. Pydantic's
         # default instance shortcut would otherwise bypass family invariants.
+        values = cls._adapt_model_input(values)
         if cls._conditional_groups:
             if isinstance(values, BaseModel):
                 supplied = {

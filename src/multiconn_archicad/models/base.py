@@ -1,5 +1,5 @@
 from typing import Any, Literal, get_origin
-from pydantic import BaseModel, ConfigDict, model_serializer
+from pydantic import BaseModel, ConfigDict, model_serializer, model_validator
 from pydantic_core import PydanticUndefined
 from .config import _Registry
 
@@ -22,6 +22,28 @@ class APIModel(*_bases):
     """A custom base model for the Unified API"""
 
     model_config = ConfigDict(**_merged_config)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _adapt_model_input(cls, value: Any) -> Any:
+        """Validate foreign record models by field data, without serializing them.
+
+        Keep native instances on Pydantic's normal path. Each nested APIModel
+        applies this rule itself, so containers and recursion stay Pydantic's
+        responsibility. RootModel represents a value rather than a record.
+        """
+        if not isinstance(value, BaseModel) or isinstance(value, cls) or value.__pydantic_root_model__:
+            return value
+        data = dict(value.model_extra or {})
+        for name, field in type(value).model_fields.items():
+            if name not in value.__dict__:
+                # model_construct can leave required fields genuinely missing.
+                continue
+            key = field.serialization_alias or field.alias or name
+            if key in data:
+                raise ValueError(f"Ambiguous model input key: {key!r}")
+            data[key] = value.__dict__[name]
+        return data
 
     @model_serializer(mode="wrap")
     # A return annotation replaces the model's serialization JSON Schema with

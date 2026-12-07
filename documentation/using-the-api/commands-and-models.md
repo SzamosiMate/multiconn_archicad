@@ -89,6 +89,25 @@ returned data before giving it to your script.
 This catches data-shape and type problems. A valid record still needs meaningful
 project-specific values; validation cannot decide which project you intended to edit.
 
+## Reuse a record when its model class changes
+
+At runtime, a model field can also receive a different Pydantic `BaseModel`
+whose field data validates under the current API contract. This works for whole
+record parameters and records inside lists, unions and dictionary values.
+For example, `change_window()` still accepts a `NavigatorItemIdArrayItem` after
+its navigator branch expands to `WindowByNavigatorItem`.
+
+MultiConn reads stored field values using their wire aliases, including defaults
+and `None`, then applies the receiving model's validation. Source serializers and
+dump exclusions do not control this conversion. Required fields, bounds and union
+rules still apply; compatible current instances keep normal Pydantic behavior.
+Generated annotations continue to describe the current models for editor support.
+
+This does not restore renamed imports, enum identities, old constructors or old
+response shapes. Arbitrary objects and `RootModel` wrappers are not adapted as
+records. For the precise contract and historical examples, see the
+[input compatibility policy](../../code_generation/documentation/input-model-compatibility.md).
+
 ## Use the matching model namespace
 
 Official models live under `multiconn_archicad.models.official`; Tapir models
