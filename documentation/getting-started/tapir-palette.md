@@ -76,3 +76,22 @@ Inline metadata lists Python dependencies, not the Tapir Add-On itself or any
 project files the script needs. Include those requirements when sharing a tool.
 For repeatable distribution, test with a specific package version and pin
 `multiconn_archicad` to that version in the dependency block.
+
+## Record what a script sends
+
+A Tapir with the palette's **Record** button records every Tapir command Archicad
+is sent while it is on, and saves the recording as a Python script. Archicad
+tells Tapir nothing of official commands (`API.*`), so MultiConn Archicad reports
+each official command it sends, with Archicad's answer, while Tapir records.
+Scripts, applications and the Tapir MCP server built on this library are then
+recorded in full.
+
+Reporting costs one extra request per official command while Tapir records, and
+otherwise a short status question at most every two seconds. It never changes
+what a command returns or raises. To turn it off for every connection:
+
+```python
+from multiconn_archicad.clients.core.core_commands import CoreCommands
+
+CoreCommands.report_to_recorder = False
+```

@@ -5,6 +5,7 @@ import httpx
 import logging
 import asyncio
 
+from multiconn_archicad.clients.core.recorder_report import RecorderReporter
 from multiconn_archicad.constants import DEFAULT_HOST
 from multiconn_archicad.errors import (
     CommandTimeoutError,
@@ -30,13 +31,18 @@ log = logging.getLogger(__name__)
 class CoreCommands:
     """Raw commands for one endpoint, discovered by listening port when omitted."""
 
+    # While the Tapir palette records, report each official command to it, so a script saved from
+    # the recording sends it too (see recorder_report). Set to False to report nothing.
+    report_to_recorder: bool = True
+
     def __init__(self, port: int | None = None, host: str | None = None):
         port, host = self.resolve_connection_params(port, host)
         self.port: Port = port
         self.url: str = f"{host}:{port}"
+        self._recorder = RecorderReporter()
 
     def __repr__(self) -> str:
-        attrs = ", ".join(f"{k}={v!r}" for k, v in vars(self).items())
+        attrs = ", ".join(f"{k}={v!r}" for k, v in vars(self).items() if not k.startswith("_"))
         return f"{self.__class__.__name__}({attrs})"
 
     def __str__(self) -> str:
@@ -63,6 +69,7 @@ class CoreCommands:
         log.debug(f"command: {command} parameters:\n {json.dumps(parameters, indent=4)}")
 
         response = self._post_command(payload, timeout)
+        self._report_to_recorder(command, parameters, response)
 
         if response.get("succeeded"):
             response = response.get("result", {})
@@ -116,6 +123,14 @@ class CoreCommands:
     ) -> dict[str, Any]:
         """Asynchronous wrapper for post_tapir_command."""
         return await asyncio.to_thread(self.post_tapir_command, command, parameters, timeout)
+
+    def _report_to_recorder(self, command: str, parameters: dict | None, response: dict[str, Any]) -> None:
+        if not self.report_to_recorder or command == "API.ExecuteAddOnCommand":
+            return
+        recorder = self.__dict__.get("_recorder")
+        if recorder is None:
+            recorder = self.__dict__.setdefault("_recorder", RecorderReporter())
+        recorder.report(self._post_command, command, parameters, response)
 
     def _post_command(self, payload: dict, timeout: float | int | None) -> dict[str, Any]:
         command_name = payload.get("command")
