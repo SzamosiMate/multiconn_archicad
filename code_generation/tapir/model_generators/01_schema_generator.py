@@ -1,3 +1,4 @@
+from functools import cache
 import json
 import re
 import pathlib
@@ -22,11 +23,12 @@ def apply_fixes(content: str) -> str:
     return content
 
 
+@cache
 def fetch_file_content(url: str) -> str:
     """Fetches the content of a file from a URL."""
     print(f"Fetching data from {url}...")
     try:
-        with urllib.request.urlopen(url) as response:
+        with urllib.request.urlopen(url, timeout=30) as response:
             if response.status == 200:
                 return apply_fixes(response.read().decode("utf-8"))
             else:

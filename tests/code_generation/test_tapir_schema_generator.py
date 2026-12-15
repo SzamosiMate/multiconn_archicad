@@ -66,3 +66,22 @@ def test_normalizes_both_excluded_endpoints():
     assert result == {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180}
     for value in [-1, 0, 90, 180, 181]:
         assert Draft201909Validator(schema).is_valid(value) == Draft201909Validator(result).is_valid(value)
+
+
+def test_release_fetch_reuses_only_successful_responses_by_url(monkeypatch):
+    from unittest.mock import MagicMock
+
+    generator = importlib.import_module("code_generation.tapir.model_generators.01_schema_generator")
+    response = MagicMock()
+    response.__enter__.return_value = response
+    response.status = 200
+    response.read.side_effect = [b"first", b"second"]
+    fetch = MagicMock(side_effect=[TimeoutError(), response, response])
+    monkeypatch.setattr(generator.urllib.request, "urlopen", fetch)
+    with pytest.raises(TimeoutError):
+        generator.fetch_file_content("https://example.test/1/schema")
+    assert generator.fetch_file_content("https://example.test/1/schema") == "first"
+    assert generator.fetch_file_content("https://example.test/1/schema") == "first"
+    assert generator.fetch_file_content("https://example.test/2/schema") == "second"
+    assert fetch.call_count == 3
+    assert all(call.kwargs["timeout"] > 0 for call in fetch.call_args_list)
