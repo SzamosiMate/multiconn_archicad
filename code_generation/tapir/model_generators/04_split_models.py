@@ -76,7 +76,7 @@ def remove_unused_imports(content: str) -> str:
         else:
             header = re.sub(r"^from typing import.*\n", "", header, flags=re.MULTILINE)
 
-    pydantic_imports = ["BaseModel", "ConfigDict", "Field", "RootModel"]
+    pydantic_imports = ["BaseModel", "ConfigDict", "Field", "RootModel", "model_validator"]
     used_pydantic = [name for name in pydantic_imports if is_used(name, body)]
 
     if "from pydantic import" in header:
