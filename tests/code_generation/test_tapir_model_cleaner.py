@@ -93,3 +93,25 @@ Date: TypeAlias = Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
         TypeAdapter(namespace["Identifier"]).validate_python("invalid")
     with pytest.raises(ValidationError):
         TypeAdapter(namespace["Date"]).validate_python("invalid")
+
+
+def test_nonempty_record_rejects_omitted_values_but_accepts_false(monkeypatch, tmp_path):
+    schema = tmp_path / "schema.json"
+    schema.write_text(
+        '{"$defs":{"Change":{"type":"object","minProperties":1,"additionalProperties":false,'
+        '"properties":{"enabled":{"type":"boolean"}}}}}'
+    )
+    monkeypatch.setattr(cleaner.tapir_paths, "MASTER_SCHEMA_OUTPUT", schema)
+    source = "class Change(APIModel):\n    enabled: bool | None = None\n"
+    splitter = importlib.import_module("code_generation.tapir.model_generators.04_split_models")
+    cleaned = cleaner.restore_nonempty_records(source)
+    split = splitter.remove_unused_imports("\n".join(splitter.get_header_lines()) + "\n\n" + cleaned)
+    for code in (cleaner.assemble_final_file(cleaned), split):
+        namespace = {}
+        exec(code, namespace)
+        change = namespace["Change"]
+        with pytest.raises(ValidationError, match="At least one field"):
+            change()
+        with pytest.raises(ValidationError, match="At least one field"):
+            change(enabled=None)
+        assert change(enabled=False).enabled is False

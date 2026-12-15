@@ -18,6 +18,7 @@ def main():
     content = fix_root_model_unions_to_type_alias(content)
     content = restore_collapsed_named_unions(content)
     content = restore_open_object_configs(content)
+    content = restore_nonempty_records(content)
     content = configure_conditional_objects(content)
     content = remove_guid_pattern(content)
     content = remove_redundant_model_configs(content)
@@ -124,6 +125,42 @@ def restore_collapsed_named_unions(content: str) -> str:
     else:
         print("    - No collapsed named union aliases needed restoring.")
     return content
+
+
+def restore_nonempty_records(content: str) -> str:
+    """Reject empty closed records when all properties are optional and None is omitted on the wire."""
+    definitions = json.loads(tapir_paths.MASTER_SCHEMA_OUTPUT.read_text(encoding="utf-8"))["$defs"]
+    targets = {
+        name
+        for name, schema in definitions.items()
+        if schema.get("type") == "object"
+        and schema.get("minProperties") == 1
+        and schema.get("additionalProperties") is False
+        and not schema.get("required")
+        and schema.get("properties")
+        and not any(key in schema for key in ("oneOf", "anyOf", "allOf", "$ref"))
+    }
+    lines = content.splitlines(keepends=True)
+    for node in reversed(ast.parse(content).body):
+        if not isinstance(node, ast.ClassDef) or node.name not in targets:
+            continue
+        fields = {field.target.id for field in node.body if isinstance(field, ast.AnnAssign)}
+        if len(fields) != len(definitions[node.name]["properties"]):
+            raise ValueError(f"Review nonempty record fields for {node.name}")
+        targets.remove(node.name)
+        lines.insert(
+            node.end_lineno,
+            """
+    @model_validator(mode="after")
+    def _require_nonempty_record(self):
+        if not any(getattr(self, name) is not None for name in type(self).model_fields):
+            raise ValueError("At least one field must be supplied")
+        return self
+""",
+        )
+    if targets:
+        raise ValueError(f"Missing nonempty record models: {sorted(targets)}")
+    return "".join(lines)
 
 
 def restore_open_object_configs(content: str) -> str:
@@ -396,6 +433,8 @@ def assemble_final_file(content: str) -> str:
     body = re.sub(r"^(from|import).*\n", "", body, flags=re.MULTILINE)
 
     pydantic_import = "from pydantic import Field"
+    if "@model_validator(" in body:
+        pydantic_import += ", model_validator"
     if re.search(r"\bConfigDict\b", body):
         pydantic_import += ", ConfigDict"
     if re.search(r"\bRootModel\b", body):
