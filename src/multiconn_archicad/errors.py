@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from multiconn_archicad.utilities.results import BatchResultBase
@@ -10,6 +10,15 @@ class MulticonnArchicadError(Exception):
 
 
 # --- Errors that happen during communication with the API ---
+
+
+class TapirCommandCancelled(MulticonnArchicadError):
+    """Tapir stopped a read early. The complete raw add-on response is available in partial_response."""
+
+    def __init__(self, command: str, partial_response: dict[str, Any]):
+        super().__init__(f"{command} was cancelled before completion.")
+        self.command = command
+        self.partial_response = partial_response
 
 
 class APIErrorBase(MulticonnArchicadError):

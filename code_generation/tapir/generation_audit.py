@@ -30,6 +30,7 @@ GENERATED_PYTHON_FILES = (
     tapir_paths.FINAL_TYPED_DICT_TYPES,
     tapir_paths.FINAL_TYPED_DICT_COMMANDS,
     tapir_paths.FINAL_LITERAL_COMMANDS,
+    tapir_paths.FINAL_CANCELLABLE_COMMANDS,
     tapir_paths.GENERATED_TESTS_OUTPUT,
 )
 

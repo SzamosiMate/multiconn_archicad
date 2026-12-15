@@ -5,6 +5,7 @@ import httpx
 import logging
 import asyncio
 
+from multiconn_archicad.clients.core._cancellable_commands import CANCELLABLE_TAPIR_COMMANDS
 from multiconn_archicad.constants import DEFAULT_HOST
 from multiconn_archicad.errors import (
     CommandTimeoutError,
@@ -13,6 +14,7 @@ from multiconn_archicad.errors import (
     RequestError,
     StandardAPIError,
     StandardCommandUnavailable,
+    TapirCommandCancelled,
     TapirCommandError,
     AddOnCommandUnavailable,
 )
@@ -103,6 +105,8 @@ class CoreCommands:
                 message=response.get("error", {}).get("message", "no message"),
                 code=response.get("error", {}).get("code", None),
             )
+        if command in CANCELLABLE_TAPIR_COMMANDS and response.get("cancelled") is True:
+            raise TapirCommandCancelled(command, response)
         return response
 
     async def post_command_async(

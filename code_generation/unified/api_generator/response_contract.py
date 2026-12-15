@@ -6,6 +6,7 @@ from operator import or_
 from types import UnionType
 from typing import Any, Union, get_args, get_origin
 
+from code_generation.tapir.cancellation import has_cancelled_flag
 from multiconn_archicad.models.tapir import types as tapir_types
 
 
@@ -57,9 +58,12 @@ def reachable_response_schema(schema: dict, definitions: dict, source: str) -> d
             if not result[keyword]:
                 return None
 
+        properties = result.get("properties", {})
+        # Core raises on partial reads. A completed response omits the true-only flag.
+        if has_cancelled_flag(result):
+            properties["cancelled"] = False
         # Some responses model failure with an optional field instead of a union.
         # A truthy root error never gets past post_tapir_command, including dry runs.
-        properties = result.get("properties", {})
         if "error" in properties and "error" not in result.get("required", []):
             properties["error"] = {"type": "null"}
         return result

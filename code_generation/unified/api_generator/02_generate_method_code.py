@@ -11,6 +11,7 @@ from code_generation.tapir.element_details import generate_element_details_metho
 from code_generation.unified.api_generator.response_contract import reachable_response_type
 from code_generation.unified.api_generator.shipped_signatures import ShippedMethod, load_shipped_signatures
 
+from multiconn_archicad.clients.core._cancellable_commands import CANCELLABLE_TAPIR_COMMANDS
 from multiconn_archicad.models.official import commands as official_commands
 from multiconn_archicad.models.official import types as official_types
 from multiconn_archicad.models.tapir import commands as tapir_commands
@@ -237,6 +238,11 @@ def _generate_standard_method(
         dependencies["types"].discard(result_model_name)
         response_type_hint = get_clean_type_hint(response_model, dependencies)
 
+    cancellable = command_details["source"] == "tapir" and command_name in CANCELLABLE_TAPIR_COMMANDS
+    # Core consumes the cancellation flag before a completed response reaches the wrapper.
+    fields = getattr(result_model, "model_fields", {})
+    if cancellable:
+        fields = {name: field for name, field in fields.items() if name != "cancelled"}
     if legacy_return:
         if legacy_return == EXECUTION_RESULTS_RETURN:
             final_return_type_hint = legacy_return
@@ -252,12 +258,8 @@ def _generate_standard_method(
         # Check if the result model is just a wrapper for a single field (alias)
         if inspect.isclass(result_model) and hasattr(result_model, "model_fields") and not result_model.model_fields:
             final_return_type_hint = "None"
-        elif (
-            inspect.isclass(result_model)
-            and hasattr(result_model, "model_fields")
-            and len(result_model.model_fields) == 1
-        ):
-            field_name, field_info = list(result_model.model_fields.items())[0]
+        elif len(fields) == 1:
+            field_name, field_info = next(iter(fields.items()))
             alias_property_name = field_name
             final_return_type_hint = get_clean_type_hint(field_info.annotation, dependencies)
             return_doc_info = (final_return_type_hint, field_info.description)
@@ -271,6 +273,8 @@ def _generate_standard_method(
     description = command_details["description"]
     if dry_run is True:
         description = f"Preview this command without applying its changes. {description}"
+    if cancellable:
+        description += " On cancellation, TapirCommandCancelled.partial_response contains the raw add-on response."
     docstring = _build_docstring(description, param_docs, return_doc_info)
 
     body = _build_body(

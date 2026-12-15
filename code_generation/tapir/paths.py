@@ -37,6 +37,7 @@ class TapirApiPaths:
     CLEANED_TYPED_DICTS = TEMP_MODELS_DIR / "typed_dicts.py"
 
     # --- Final Library File Outputs ---
+    FINAL_CANCELLABLE_COMMANDS = FINAL_CORE_DIR / "_cancellable_commands.py"
     FINAL_LITERAL_COMMANDS = FINAL_CORE_DIR / "literal_commands.py"
     FINAL_PYDANTIC_TYPES = FINAL_MODELS_DIR / "types.py"
     FINAL_PYDANTIC_COMMANDS = FINAL_MODELS_DIR / "commands.py"
@@ -78,6 +79,7 @@ class TapirApiPaths:
             self.CLEANED_PYDANTIC_MODELS,
             self.CLEANED_TYPED_DICTS,
             self.FINAL_LITERAL_COMMANDS,
+            self.FINAL_CANCELLABLE_COMMANDS,
             self.FINAL_PYDANTIC_TYPES,
             self.FINAL_PYDANTIC_COMMANDS,
             self.FINAL_TYPED_DICT_TYPES,
