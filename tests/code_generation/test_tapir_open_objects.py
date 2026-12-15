@@ -90,3 +90,14 @@ def test_unconstrained_empty_pydantic_objects_preserve_data(tmp_path, monkeypatc
     data = {"outline": [{"x": 1.0}], "name": "boundary"}
     assert namespace["Open"].model_validate(data).model_dump() == data
     assert namespace["Closed"].model_validate(data).model_dump() == {}
+
+
+def test_numbered_upstream_names_do_not_mask_generated_collisions():
+    from code_generation.tapir import generation_audit
+
+    tree = ast.parse("class SettingsAC25: pass\nclass Post1: pass")
+    findings = generation_audit.audit_generated_names(
+        {generation_audit.tapir_paths.FINAL_PYDANTIC_TYPES: tree}, frozenset({"SettingsAC25", "Post"})
+    )
+    assert len(findings) == 1
+    assert findings[0].message.startswith("Post1:")
