@@ -25,6 +25,7 @@ if TYPE_CHECKING:
         RequestError,
         StandardAPIError,
         StandardCommandUnavailable,
+        TapirCommandCancelled,
         TapirCommandError,
     )
     from multiconn_archicad.orchestration.basic_types import (
@@ -89,6 +90,7 @@ __all__ = [
     "InvalidResponseFormatError",
     "StandardAPIError",
     "StandardCommandUnavailable",
+    "TapirCommandCancelled",
     "TapirCommandError",
     "AddOnCommandUnavailable",
     "ProjectAlreadyOpenError",
@@ -155,6 +157,7 @@ _LAZY_IMPORTS: dict[str, str] = {
     "ArchicadAPIError": ".errors",
     "StandardAPIError": ".errors",
     "StandardCommandUnavailable": ".errors",
+    "TapirCommandCancelled": ".errors",
     "TapirCommandError": ".errors",
     "AddOnCommandUnavailable": ".errors",
     "ProjectAlreadyOpenError": ".errors",

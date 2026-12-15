@@ -69,6 +69,7 @@ def projected_element_details(source: str, *, typed_dict: bool = False) -> str:
 def generate_element_details_method(command_details: dict, build_docstring: Callable[..., str]) -> dict:
     """Render two ordinary companion methods; no overloads or method AST rewriting."""
     # Model generation also imports this module, before the final models exist.
+    from multiconn_archicad.clients.core._cancellable_commands import CANCELLABLE_TAPIR_COMMANDS
     from multiconn_archicad.models.tapir.commands import GetDetailsOfElementsParameters, GetDetailsOfElementsResult
 
     parameters = [
@@ -80,7 +81,13 @@ def generate_element_details_method(command_details: dict, build_docstring: Call
     ]
     if set(GetDetailsOfElementsParameters.model_fields) != {name for name, _ in parameters}:
         raise ValueError("Review the changed GetDetailsOfElements parameters before generating its two methods")
-    if set(GetDetailsOfElementsResult.model_fields) != {"detailsOfElements"}:
+    cancellable = "GetDetailsOfElements" in CANCELLABLE_TAPIR_COMMANDS
+    # Older result models have only the row list. Core consumes the optional
+    # cancellation flag before either details parser sees the response.
+    fields = set(GetDetailsOfElementsResult.model_fields)
+    if cancellable:
+        fields.discard("cancelled")
+    if fields != {"detailsOfElements"}:
         raise ValueError("Review the changed GetDetailsOfElements result before generating its two methods")
     variants = []
     for projected in (False, True):
@@ -109,6 +116,8 @@ def generate_element_details_method(command_details: dict, build_docstring: Call
             "an empty elements list returns no details. Use get_projected_details_of_elements to select response fields."
         )
         description += " Per-element errors and other-database headers remain separate result models in input order."
+        if cancellable:
+            description += " On cancellation, TapirCommandCancelled.partial_response contains the raw add-on response."
         doc = build_docstring(
             description, param_docs, (returns, GetDetailsOfElementsResult.model_fields["detailsOfElements"].description)
         )

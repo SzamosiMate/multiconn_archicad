@@ -5,6 +5,7 @@ import pathlib
 import urllib.request
 from typing import Any, Dict, List
 
+from code_generation.tapir.cancellation import write_cancellable_commands
 from code_generation.tapir.paths import tapir_paths
 from code_generation.official.official_commands import OFFICIAL_ADDON_COMMANDS
 from code_generation.shared.schema_comparison import schema_role
@@ -251,6 +252,7 @@ def main():
 
     tapir_command_names = sorted([cmd["name"] for cmd in structured_command_details])
     generate_literal_commands_file(tapir_command_names, tapir_paths.FINAL_LITERAL_COMMANDS)
+    write_cancellable_commands(tapir_command_names, master_defs, tapir_paths.FINAL_CANCELLABLE_COMMANDS)
     print(f"Generated literal commands at: {tapir_paths.FINAL_LITERAL_COMMANDS}")
 
 
