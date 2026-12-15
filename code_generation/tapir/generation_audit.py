@@ -20,8 +20,6 @@ class Finding:
     message: str
 
 
-ALLOWED_NUMBERED_NAMES: set[str] = set()
-
 GENERATED_PYTHON_FILES = (
     tapir_paths.RAW_PYDANTIC_MODELS,
     tapir_paths.CLEANED_PYDANTIC_MODELS,
@@ -164,7 +162,7 @@ def audit_python_files(paths: Iterable[Path]) -> tuple[list[Finding], dict[Path,
     return findings, trees
 
 
-def audit_generated_names(trees: dict[Path, ast.Module]) -> list[Finding]:
+def audit_generated_names(trees: dict[Path, ast.Module], upstream_names: frozenset[str] = frozenset()) -> list[Finding]:
     locations: dict[str, list[str]] = {}
     for path in PUBLIC_MODEL_FILES:
         tree = trees.get(path)
@@ -176,7 +174,7 @@ def audit_generated_names(trees: dict[Path, ast.Module]) -> list[Finding]:
     findings: list[Finding] = []
     for name, name_locations in sorted(locations.items()):
         reasons = []
-        if re.search(r"\d+$", name) and name not in ALLOWED_NUMBERED_NAMES:
+        if re.search(r"\d+$", name) and name not in upstream_names:
             reasons.append("ends in a generator-style numeric suffix")
         if name.endswith("Datum"):
             reasons.append("uses the generator singularization 'Datum'")
@@ -200,7 +198,14 @@ def run_audit() -> list[Finding]:
     findings.extend(audit_numeric_bounds(schema))
     python_findings, trees = audit_python_files(GENERATED_PYTHON_FILES)
     findings.extend(python_findings)
-    findings.extend(audit_generated_names(trees))
+    # Only names present before local patching are known to come from Tapir.
+    raw_path = tapir_paths.UNPATCHED_SCHEMA_OUTPUT
+    try:
+        upstream_names = frozenset(json.loads(raw_path.read_text(encoding="utf-8"))["$defs"])
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as error:
+        findings.append(Finding("invalid-unpatched-schema", str(raw_path), str(error)))
+        upstream_names = frozenset()
+    findings.extend(audit_generated_names(trees, upstream_names))
     result = subprocess.run(
         [sys.executable, "-m", "code_generation.shared.default_policy_audit", "--provider", "tapir"],
         capture_output=True,
