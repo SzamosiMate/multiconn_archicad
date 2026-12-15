@@ -194,8 +194,8 @@ from multiconn_archicad.models.tapir.types import (
     ElevationData,
     ErrorItem,
     FailedExecutionResult,
-    Filter3DSettingsUpdate,
-    GridSettingsUpdate,
+    Filter3DSettings,
+    GridSettings,
     InteriorElevationData,
     InteriorElevationWithDetails,
     LayoutData,
@@ -537,9 +537,11 @@ class NavigatorCommands:
         """
         Creates perspective cameras, each added at the end of the path of the given Camera Set,
         from the camera and target positions (with their heights) and optionally the view cone,
-        roll angle, two-point perspective, sun (by angles or by date and time) and pen; the rest
-        comes from the Camera tool defaults. Returns their element ids, which GetCameras lists.
-        Delete them with DeleteElements.
+        roll angle, two-point perspective, sun (by angles or by date and time), pen and the
+        frames the animation waits at the camera; the rest comes from the Camera tool defaults,
+        and Archicad computes the Bezier direction of the path at the camera, which GetCameras
+        reads. Returns their element ids, which GetCameras lists. Delete them with
+        DeleteElements.
 
         Args:
             cameras (list[CameraData]): The perspective cameras to create. Each is added at the
@@ -683,7 +685,10 @@ class NavigatorCommands:
         """
         Creates Interior Elevation elements on the floor plan. Every consecutive pair of the
         given points becomes one segment, each with its own viewpoint - feed it the corner
-        points of a room to get an interior elevation of that room.
+        points of a room to get an interior elevation of that room. depth sets how far each
+        segment looks and horizontalOffset how far its depth line lies beyond its edge; the
+        depth lines are read back, and an offset Archicad did not apply fails the item and
+        deletes the new interior elevation.
 
         Args:
             interior_elevations_data (list[InteriorElevationData]): Array of data to create
@@ -1043,7 +1048,8 @@ class NavigatorCommands:
                 Project Map or the View Map.
 
         Returns:
-            Document3DSettings
+            Document3DSettings: The settings of the 3D Document, with the field names of
+                API_DocumentFrom3DType.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -1256,12 +1262,13 @@ class NavigatorCommands:
     def get_cameras(self) -> list[CameraSet]:
         """
         Gets the Camera Sets (camera paths) of the project with their name, whether the set is
-        the active one, its current camera, and its cameras in path order. Each camera has its
-        element id, whether it is active in the path, its pen, and its perspective: camera and
-        target position, distance, azimuth, view cone, roll angle, two-point perspective and
-        sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective
-        there shows its view in the 3D window. Archicad cameras are always perspective; they
-        have no name of their own.
+        the active one, the first and last camera its animation shows, its current camera, and
+        its cameras in path order. Each camera has its element id, whether it is active in the
+        path, its pen, the frames the animation waits at it, the Bezier direction of the path at
+        it, and its perspective: camera and target position, distance, azimuth, view cone, roll
+        angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so
+        passing a camera's perspective there shows its view in the 3D window. Archicad cameras
+        are always perspective; they have no name of their own.
 
         Returns:
             list[CameraSet]: The Camera Sets (camera paths) of the project, each with its
@@ -1851,9 +1858,10 @@ class NavigatorCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes perspective cameras: the camera and target positions (with their heights), view
-        cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen.
-        Values not given are kept; each camera keeps its element id, its Camera Set and its
-        place in the path. View cone and roll angle are in the units GetCameras returns them.
+        cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and
+        the frames the animation waits at the camera. Values not given are kept; each camera
+        keeps its element id, its Camera Set and its place in the path. View cone and roll angle
+        are in the units GetCameras returns them.
 
         Args:
             cameras (list[CameraModificationData]): The perspective cameras to change, each with
@@ -1890,7 +1898,9 @@ class NavigatorCommands:
         places it at the center of the clip polygon's bounding box when the marker is created),
         the viewpoint the marker refers to, and the marker symbol's other settings, which are
         parameters of the library part placed as the marker (markerId in GetDetailsOfElements).
-        A value Archicad did not apply gets a failed execution result.
+        A value Archicad did not apply gets a failed execution result, and everything the item
+        changed is put back as it was and read back; the boundary pen is refused, as Archicad
+        reads the marker symbol's pen as the marker's pen.
 
         Args:
             detail_markers_with_details (list[DetailMarkersWithDetail])
@@ -2252,14 +2262,15 @@ class NavigatorCommands:
         validated_response = Set3DDocumentSettingsResult.model_validate(response_dict)
         return validated_response.settings
 
-    def set_3d_filter_and_cut_settings(self, settings: Filter3DSettingsUpdate, rebuild: None | bool = None) -> None:
+    def set_3d_filter_and_cut_settings(self, settings: Filter3DSettings, rebuild: None | bool = None) -> None:
         """
         Changes the 'Filter and Cut Elements in 3D' settings of the 3D window; only the given
         fields and the listed element types change. Returns the settings read back after the
         change. Available from Archicad 27.
 
         Args:
-            settings (Filter3DSettingsUpdate)
+            settings (Filter3DSettings): The settings to change, in the form
+                Get3DFilterAndCutSettings returns. Only the given keys are changed.
             rebuild (None | bool): If true, Archicad drops the partial conversion data, so the
                 next rebuild of the 3D window is a full one. Default: false.
 
@@ -2323,8 +2334,11 @@ class NavigatorCommands:
         """
         Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its
         projection; the values not given are kept. Returns the settings read back after the
-        change. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the
-        change, e.g. before SaveCurrentWindowAsImage.
+        change, and an error naming each given value Archicad did not keep. Archicad resets the
+        zoom of a resized window after the command has answered (Archicad 25 to 30), so a call
+        that changes the size and gives a zoom is refused without changing anything: set the
+        zoom in a call of its own after the resize. Archicad may need a rebuild of the 3D window
+        (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage.
 
         Args:
             h_size (None | int): The horizontal size of the 3D window in pixels.
@@ -2567,14 +2581,16 @@ class NavigatorCommands:
         validated_response = TypeAdapter(SuccessfulExecutionResult).validate_python(response_dict)
         return validated_response
 
-    def set_grid_settings(self, settings: GridSettingsUpdate) -> None:
+    def set_grid_settings(self, settings: GridSettings) -> None:
         """
         Changes the grid and snap grid settings of the database of the current window; only the
         given fields change. Returns the settings read back after the change. Available from
         Archicad 27.
 
         Args:
-            settings (GridSettingsUpdate)
+            settings (GridSettings): The grid settings to change, in the form GetGridSettings
+                returns. Only the given keys are changed; a color may give only some of its
+                components.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -2602,6 +2618,10 @@ class NavigatorCommands:
         their viewpoints. A bad segment entry changes nothing on that element, a change Archicad
         refuses fails the item with the fields that were asked for, and a change Archicad does
         not keep (read back after the change) fails the item with the fields it did not apply.
+        Archicad writes a segment's settings onto the other segments of an interior elevation
+        too, and does not keep the common marker's pen, font, sizes or visibility: such a change
+        fails the item, names the fields and segments, and the interior elevation is put back as
+        it was.
 
         Args:
             interior_elevations_with_details (list[InteriorElevationWithDetails])
@@ -2692,8 +2712,11 @@ class NavigatorCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Sets settings of the given Section and Elevation elements: pens, line types, horizontal
-        and vertical range, model effects, story handles and markers. The name and the reference
-        ID are changed with ModifySections.
+        and vertical range, model effects, story handles and markers, and the marker reference
+        (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link
+        to a viewpoint, view or drawing is refused, as Archicad does not keep one written
+        through its API, and a change Archicad does not keep fails the item). The name and the
+        reference ID are changed with ModifySections.
 
         Args:
             elements_with_details (list[SectionOrElevationDetailsUpdate])

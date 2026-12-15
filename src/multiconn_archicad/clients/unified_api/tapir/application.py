@@ -13,10 +13,13 @@ from multiconn_archicad.models.tapir.commands import (
     ConvertImagesResult,
     DeleteGhostRecordsParameters,
     DeleteGhostRecordsResult,
+    ExecuteAppCommandParameters,
     ExecuteCommandsParameters,
     ExecuteCommandsResult,
     Get3DCutawayStatusResult,
     GetAddOnVersionResult,
+    GetAppCommandsParameters,
+    GetAppCommandsResult,
     GetArcFromUserParameters,
     GetArcFromUserResult,
     GetArchicadLicenseInfoResult,
@@ -67,6 +70,8 @@ from multiconn_archicad.models.tapir.commands import (
 from multiconn_archicad.models.tapir.types import (
     ActionCenterCheck,
     AlertType,
+    AppCommand,
+    AppCommandId,
     BatchCommand,
     ContainingDatabase,
     ConvertedImage,
@@ -135,9 +140,11 @@ class ApplicationCommands:
 
     def close_windows(self, windows: list[WindowToClose]) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Closes the windows of the given databases (for example layouts, sections or details
-        opened earlier with ChangeWindow), with one execution result per window; a window
-        Archicad cannot close gets a failed result. Requires Archicad 27 or later.
+        Closes the windows of the given databases, with one execution result per window. The
+        Archicad API only closes the text and drawing windows an add-on opened itself, so the
+        floor plan, 3D, section, elevation, detail, worksheet, layout and other Archicad windows
+        (also those opened with ChangeWindow) get a failed result that says so; close those in
+        Archicad. Requires Archicad 27 or later.
 
         Args:
             windows (list[WindowToClose]): The windows to close.
@@ -225,6 +232,46 @@ class ApplicationCommands:
         validated_response = DeleteGhostRecordsResult.model_validate(response_dict)
         return validated_response.executionResults
 
+    def execute_app_command(self, app_command_id: AppCommandId, text: None | str = None) -> SuccessfulExecutionResult:
+        """
+        Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its
+        menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs
+        it after answering, so the next call sees its result. Given the menu text GetAppCommands
+        returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still
+        the same, so an Undo can't take back another script's step. A command that is not
+        enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is
+        refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask
+        whether to save, Close Tab while the Floor Plan is current (its tab is the project
+        window) and any command while a dialog is open: a modal dialog would stop Archicad
+        answering any call until someone closes it.
+
+        Args:
+            app_command_id (AppCommandId)
+            text (None | str): Run the command only if its menu text is exactly this now, as
+                GetAppCommands returned it, e.g. 'Undo Create Morph'. An Undo given the text of
+                the step it should take back is refused when another script or the user has made
+                a step since. Default: any text.
+
+        Returns:
+            SuccessfulExecutionResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "appCommandId": app_command_id,
+            "text": text,
+        }
+        validated_params = ExecuteAppCommandParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "ExecuteAppCommand",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = TypeAdapter(SuccessfulExecutionResult).validate_python(response_dict)
+        return validated_response
+
     def execute_commands(
         self, commands: list[BatchCommand], undo_name: None | str = None, dry_run: None | bool = None
     ) -> ExecuteCommandsResult:
@@ -234,15 +281,20 @@ class ApplicationCommands:
         execution result with success false), the batch stops and Archicad rolls back everything
         it did, so a failure never leaves a half-done result; the tool defaults a command
         changed (for a favoriteName) are put back too. Every command's parameters are checked
-        against its own input schema before anything runs. With dryRun the batch runs and
-        answers as a real run does and is then rolled back the same way, so a script or an AI
-        assistant can show what it would change before it changes anything. Only the element
-        create, modify, move and delete commands, the layer commands and the property and
-        classification commands listed in its schema can run in a batch for now, without a
-        databaseId. Rollback was tested in Archicad 27 and 29 for elements, layers, property
-        groups and values, classifications and navigator items; the classification, property and
-        category defaults a favorite sets are not put back, as when the command runs on its own.
-        Element change notifications may also report elements a rolled-back batch created.
+        against its own input schema before anything runs, except a command that uses resultOf:
+        its parameters are checked when it runs, once the values it refers to are filled in, and
+        a failure then rolls the batch back. With dryRun the batch runs and answers as a real
+        run does and is then rolled back the same way, so a script or an AI assistant can show
+        what it would change before it changes anything. A command's parameters can use a value
+        from the answer of an earlier command of the same batch with resultOf, e.g. a door in
+        the wall the first command created. Only the element create, modify, move and delete
+        commands, the layer commands and the property and classification commands listed in its
+        schema can run in a batch for now, without a databaseId; CreateDoors and CreateWindows
+        only while the floor plan is the current database. Rollback was tested in Archicad 27
+        and 29 for elements, layers, property groups and values, classifications and navigator
+        items; the classification, property and category defaults a favorite sets are not put
+        back, as when the command runs on its own. Element change notifications may also report
+        elements a rolled-back batch created.
 
         Args:
             commands (list[BatchCommand]): The commands to run, in this order, in one undo step.
@@ -310,6 +362,38 @@ class ApplicationCommands:
         response_dict = self._core.post_tapir_command("GetAddOnVersion")
         validated_response = GetAddOnVersionResult.model_validate(response_dict)
         return validated_response.version
+
+    def get_app_commands(self, text: None | str = None) -> list[AppCommand]:
+        """
+        Lists Archicad's menu commands (its command table, the commands of add-ons included)
+        with their id, menu text, category, whether they are enabled or ticked now and whether
+        they open a dialog, optionally only those whose text contains a given text.
+        ExecuteAppCommand runs one by its id.
+
+        Args:
+            text (None | str): Only the commands whose menu text contains this text, ignoring
+                case, e.g. 'Undo' or 'Close'. The texts are in the language of Archicad.
+                Default: every command.
+
+        Returns:
+            list[AppCommand]: The commands of Archicad's command table (the menu items, the
+                commands of add-ons included) that have a menu text, sorted by their text.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "text": text,
+        }
+        validated_params = GetAppCommandsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetAppCommands",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetAppCommandsResult.model_validate(response_dict)
+        return validated_response.appCommands
 
     def get_arc_from_user(
         self,

@@ -1,41 +1,58 @@
 # Active Tapir schema refinements
 
-Client target: **Tapir 2.2.0**. Active classification updated **2026-12-07**. The executable calls live in [schema_patching.py](../shared/schema_patching.py); released adoption is recorded in [the 2.2.0 generation report](reports/codegen/tapir-2.2.0.md). This queue contains unresolved work and proposals awaiting release adoption, not retired-patch history.
+Client target: **Tapir 3.0.0**. Active classification updated **2026-12-14**. The executable calls live in [schema_patching.py](../shared/schema_patching.py); released adoption is recorded in [the 3.0.0 generation report](reports/codegen/tapir-3.0.0.md). This queue contains unresolved work and proposals awaiting release adoption, not retired-patch history.
 
-**Inventory:** 131 Permanent client-policy operations; 293 ordinary Temporary operations; two reference-validation-gated Temporary operations; seven Breaking source-review operations. Required-only union naming remains Permanent and is not an upstream backlog.
+**Inventory:** 131 Permanent client-policy operations; 41 ordinary Temporary operations; two reference-validation-gated Temporary operations; seven Breaking source-review operations. Required-only union naming remains Permanent and is not an upstream backlog.
 
 ## Temporary — gated on native reference validation
 
-[Tapir #2520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2520) must merge before publishing the operations in `apply_ref_validation_gated_patches`. Gate the bare-reference alternatives of unions written inline in command input schemas, as reverted by [#3211](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3211). Trace through local enclosing-record extractions and include dependent operations. Ordinary input definition extractions and unions inside existing shared definitions remain eligible.
+[Tapir #2520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2520) merged on 2026-12-02. The user deferred publishing the operations in `apply_ref_validation_gated_patches`. Verify native regression cases for the bare-reference alternatives of unions written inline in command input schemas, as reverted by [#3211](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3211). Trace through local enclosing-record extractions and include dependent operations. Ordinary input definition extractions and unions inside existing shared definitions remain eligible.
 
 | Original input path | Local transformation | Status / removal condition |
 | --- | --- | --- |
-| `SetMarkerParametersOfElementsParameters/elementsWithMarkerParameters/items/markerParameters/items/oneOf/0` | Name `MarkerParameterUpdateByName` after the ordinary `MarkerParameterUpdate` producer | Excluded from this batch. Reconsider upstream only after #2520 merges and relevant union regression cases are verified; retire only after equivalent released definitions and references ship. |
+| `SetMarkerParametersOfElementsParameters/elementsWithMarkerParameters/items/markerParameters/items/oneOf/0` | Name `MarkerParameterUpdateByName` after the ordinary `MarkerParameterUpdate` producer | Excluded from this batch. Reconsider after the relevant union regression cases are verified and the user resumes this work; retire only after equivalent released definitions and references ship. |
 | Same path, branch `1` | Name `MarkerParameterUpdateByIndex` | Same gate and release condition. |
 
 Local generation still runs the gated stage before Permanent conditional naming, preserving all client models and names. The seven acceptance corrections keep their existing classification. The [single run record](reports/upstream-patches/upstream-refinements-2.0.2-2026-11-30.md) distinguishes the reported AC30 crash/workaround from the unproven causal connection to malformed references.
 
 ## Ordinary Temporary proposals
 
-The user combined inventory tasks 5, 6 and 7 into the last batch. Exact names, consumers, branch heads, joint validation, prospective aliases and Claude evidence live in the [single run record](reports/upstream-patches/upstream-refinements-2.0.2-2026-11-30.md).
+### Additional PR coverage — 2026-12-13
 
-| Batch | Definitions / status | Original consumers and retirement scope |
-| --- | --- | --- |
-| Openings, markers and GDL | 31; [draft #3217](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3217) | Marker result items and Favorite marker settings; opening detail/default/floor-plan/symbol/transform readbacks and partial updates; shared GDL user-global and library-parameter records. Keep complete/default/partial floor-plan contracts distinct and GDL helpers shared. The two input union alternatives above stay inline. |
-| Dimensions and annotation | 21; [draft #3218](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3218) | DimensionData/DimensionDetails witness forms, CoordinateWitnessPoint content/form, DimensionMarker and DimensionNote enums, level/angle/radial detail and write enums, and shared creation/modification helpers. Preserve narrower write enums and Unknown readback values; retain WitnessForm and other existing client identities through aliases when names differ. |
-| Views, grids and images | 30; [draft #3219](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3219) | Grid read/default parameters and creation settings; ViewOptions/ModelViewOptions and GDL options; projection, sun/place, text, graphical-override and image records. Grid settings and 3D-filter settings share equivalent read/update contracts. Preserve source defaults and helper reuse. |
-| Stair settings and railings | 39; [draft #3220](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3220) | StairData/StairWithDetails tread/riser/structure settings and shared scalar fields; railing pattern readbacks, segment/node updates, pattern models and connection/end enums. Preserve current panel symbolId and original constraints; retain client names through aliases to neutral shared settings and domain-specific enums. |
-| Preferences, records and 3D settings | 31; [draft #3221](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3221) | GetProjectPreferencesResult and SetProjectPreferencesParameters calculationRules/imagingAndCalculation/layouts/legacy pages and read-only dataSafety; DuplicateAttributes input/success records; GetZoneStampOfDefaults category; BeamDetails/BeamWithDetails beamShape; Get/Set3DDocumentSettings settings. Preserve complete/partial pages and separate AC25 window3DFilter from AC26–30 filterAndCutSettings. |
+Both PRs were open on 2026-12-13. Continue to check their **entire diffs** and exclude duplicate proposals for all definitions and consumer-reference changes they cover, including overlap with Permanent local naming patches:
+
+- [#4042 — Input schemas: the oneOf choices of five commands refer to their definitions again](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4042): selector references in `GetClassificationItemVisibility`, `GetHotlinkDesignOptionTables`, `GetLibraryPartScripts`, `GetLinkedPropertyObjectsOfElements` and `SetLinkedPropertyObjectsOfElements`.
+- [#4044 — Input schemas: shared definitions instead of inline copies for 11 commands](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4044): shared `WindowDoorCreationData`, `WindowDoorModificationData`, `DetailWorksheetMarkerCreationData` and `ViewpointCreationData`, plus reuse of `ElementIdArrayItem` and `CurtainWallFrameContourUpdate` and all affected consumers. Preserve existing client names through aliases when adopting released equivalents.
+
+Verify their current status and final scope before proposing work; merged changes remain covered while awaiting release adoption. Neither PR coverage nor source merge alone authorizes removing local patches.
+
+### Tapir 3.0.0 candidates
+
+The tagged documentation now supplies the 269 operations tracked under #3217–3221 and #4076–4077. See the [2.2.0 review](reports/upstream-patches/upstream-refinements-2.2.0-2026-12-13.md) and [2.0.2 review](reports/upstream-patches/upstream-refinements-2.0.2-2026-11-30.md) for proposal provenance.
+
+The 17 new ordinary operations in [schema_patching.py](../shared/schema_patching.py) remain local pending equivalent released definitions and references. Keep names through aliases if the released names differ.
+
+- Name curtain wall segment defaults, segment type, junction placement and member category, both section marker enums and the progress ring cancellation source (7). Keep the stair SegmentType alias separate.
+- Share the post read model between default and placed railing nodes and reuse the partial node post update on default nodes (3). Keep the required read position and the nonempty update constraint distinct.
+- Reference the corresponding read enums from rail connection and end changes (7). Check both baseConnection consumers and all accepted values before retirement.
 
 For every proposal, retire each corresponding ordinary Temporary producer and consumer only after fetched released documentation supplies equivalent definitions and all references, preserving fields, types, bounds, requiredness, additional properties, enums and union branches. A source merge alone is insufficient. Compatibility aliases belong to later release adoption.
 
 ## Deferred ordinary Temporary work
 
-- `GetPolygonVertexIdsOfElementsResult/polygonVertexIdsOfElements/items/oneOf/0`, nested `contours/items` and `points/items`: three extractions (`ElementPolygonVertexIds`, `PolygonVertexIdContour`, `PolygonVertexId`) remain unsubmitted while [#3172](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3172) edits vertex/edge descriptions in the same source literal. Reassess after that proposal settles. This is a separate merge-overlap deferral, not the #2520 gate.
+The user deferred the following 12 ordinary operations and the two marker selectors above. Keep each until released schemas and aliases are verified.
+
+- `ModifyCurtainWallClasses.curtainWallsWithClasses[].frameClasses[]` and `panelClasses[]` await #4044 to avoid editing the same input block. Its nested contour replacement needs a `CurtainWallClassFrameContourUpdate` compatibility alias to `CurtainWallFrameContourUpdate` on adoption.
+- `NavigatorItemIdOrDatabaseIdAndWindowType.anyOf[0]` must preserve the extra ignored fields. `GetElementTable.columns.items.oneOf[0,1]` and the field enum await input-union evidence. Check `PropertyIdArrayItem` reuse and the `ElementTablePropertyColumn` alias.
+- `CreateAnalyticalLoads.loads.items.oneOf[0,1,2]` was made inline again by #4056. Keep the three local references pending native validation and retain layerIndex on adoption.
+- `CreateGraphicalOverrideRule.surfaceRGB` needs a separate acceptance decision. The bounded ColorRGB rejects values the execution path clamps.
+- Keep the four-value `RenovationStatus` rename and three-value `RenovationStatusName.status` extraction until both client identities can be preserved.
 
 ## Breaking source review
 
 Seven `require_object_type` corrections remain necessary for `ElementClassificationItemArray`, `LibPartDetails`, `PropertyValuesArrayItem`, `HotlinkDesignOptionsByNode`, `HotlinkDesignOptionsByElement`, `LibraryPartTypeDetails` and `LibraryPartSubtypeCheck`. They add object types to closed records with required fields. Keep them separate from equivalent naming/refinement PRs and retire only when the corresponding typed records ship in released documentation.
+
+- **2026-12-13 — deferred object-type follow-up:** Per the user's decision, exclude the missing `type: object` corrections for `HotlinkDesignOptionsByNode` and `HotlinkDesignOptionsByElement` from the current schema-refinement PRs, including [#4042](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4042) and [#4044](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4044). Do not request these corrections in their reviews or add them to those PRs. Prepare the separate upstream fix only after #4042 merges. Keep both local corrections active pending verified release adoption.
 
 ## Other source-review questions
 

@@ -56,6 +56,8 @@ from .types import (
     AngleDimensionRecreationData,
     AngleDimensionWithDetails,
     AngleUnitFormat,
+    AppCommand,
+    AppCommandId,
     ArcData,
     AssociativeDimensionData,
     AssociativeDimensionOnSectionData,
@@ -120,6 +122,7 @@ from .types import (
     CameraSet,
     CameraSetData,
     CameraSetModificationData,
+    CancelledFlag,
     ChangeExecutionResults,
     ChangeMarkerData,
     ChangeMarkerWithDetails,
@@ -380,14 +383,14 @@ from .types import (
     FillAttributeField,
     FillAttributeOrError,
     FillData,
-    Filter3DSettingsUpdate,
+    Filter3DSettings,
     FloorPlanCutPlanePreferences,
     FloorPlanCutPlanePreferencesUpdate,
     FontDetails,
     FoundLibraryPart,
     GDLDate,
     GDLParameterList,
-    GDLUserGlobal,
+    GDLParameterValue,
     GraphicOverrideCombinationData,
     GraphicOverrideCombinationDetails,
     GraphicOverrideCombinationId,
@@ -410,7 +413,7 @@ from .types import (
     GridElementData,
     GridElementDetails,
     GridParameterDetails,
-    GridSettingsUpdate,
+    GridSettings,
     GroupIdArrayItem,
     GroupIdOrError,
     GroupUserDataResult,
@@ -681,7 +684,6 @@ from .types import (
     PenTarget,
     PerspectiveProjectionParameters,
     PerspectiveProjectionSettings,
-    PhotoRenderFormat,
     PickableAttributeType,
     PictureData,
     PictureWithDetails,
@@ -700,6 +702,7 @@ from .types import (
     ProfileAttributeField,
     ProfileAttributeOrError,
     ProfileData,
+    ProgressRingCancellationSource,
     ProjectAttributes,
     ProjectDataKey,
     ProjectDataName,
@@ -2675,6 +2678,14 @@ class ElevateElementsResult(TypedDict):
     executionResults: ExecutionResults
 
 
+class ExecuteAppCommandParameters(TypedDict):
+    appCommandId: AppCommandId
+    text: NotRequired[str]
+
+
+ExecuteAppCommandResult: TypeAlias = ExecutionResult
+
+
 class ExecuteCommandsParameters(TypedDict):
     commands: list[BatchCommand]
     undoName: NotRequired[str]
@@ -2722,6 +2733,7 @@ class FilterElementsParameters(TypedDict):
 
 class FilterElementsResult(TypedDict):
     elements: Elements
+    cancelled: NotRequired[CancelledFlag]
 
 
 class FindDimensionStandardParameters(TypedDict):
@@ -2782,6 +2794,7 @@ class Get2DBoundingBoxesParameters(TypedDict):
 
 class Get2DBoundingBoxesResult(TypedDict):
     boundingBoxes2D: BoundingBoxes2D
+    cancelled: NotRequired[CancelledFlag]
 
 
 class Get3DBoundingBoxesParameters(TypedDict):
@@ -2790,6 +2803,7 @@ class Get3DBoundingBoxesParameters(TypedDict):
 
 class Get3DBoundingBoxesResult(TypedDict):
     boundingBoxes3D: BoundingBoxes3D
+    cancelled: NotRequired[CancelledFlag]
 
 
 class Get3DCutPlanesResult(TypedDict):
@@ -3070,6 +3084,14 @@ class GetAnalyticalVisibilitySettingsResult(TypedDict):
     visibilitySettings: AnalyticalVisibilitySettings
 
 
+class GetAppCommandsParameters(TypedDict):
+    text: NotRequired[str]
+
+
+class GetAppCommandsResult(TypedDict):
+    appCommands: list[AppCommand]
+
+
 class GetArcFromUserParameters(TypedDict):
     centerPrompt: NotRequired[str]
     startPrompt: NotRequired[str]
@@ -3300,6 +3322,7 @@ class GetClassificationsOfElementsParameters(TypedDict):
 
 class GetClassificationsOfElementsResult(TypedDict):
     elementClassifications: ElementClassificationsOrErrors
+    cancelled: NotRequired[CancelledFlag]
 
 
 class GetClassificationsOfToolDefaultsParameters(TypedDict):
@@ -3515,6 +3538,7 @@ class GetDetailsOfElementsParameters(TypedDict):
 
 class GetDetailsOfElementsResult(TypedDict):
     detailsOfElements: list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]
+    cancelled: NotRequired[CancelledFlag]
 
 
 class GetDialogAutoCloseResult(TypedDict):
@@ -3937,10 +3961,12 @@ class GetGDLParametersOfElementsParameters(TypedDict):
 
 class GetGDLParametersOfElementsResult(TypedDict):
     gdlParametersOfElements: list[GDLParameterList]
+    cancelled: NotRequired[CancelledFlag]
 
 
 class GetGDLParametersOfLibraryPartsParameters(TypedDict):
     libraryParts: list[LibraryPartGDLParameterQuery]
+    parameterNames: NotRequired[list[str]]
 
 
 class GetGDLParametersOfLibraryPartsResult(TypedDict):
@@ -3948,7 +3974,7 @@ class GetGDLParametersOfLibraryPartsResult(TypedDict):
 
 
 class GetGDLUserGlobalsResult(TypedDict):
-    globals: list[GDLUserGlobal]
+    globals: list[GDLParameterValue]
 
 
 class GetGeoLocationResult(TypedDict):
@@ -4087,6 +4113,10 @@ class GetHotlinkSourceStatusParameters(TypedDict):
 
 class GetHotlinkSourceStatusResult(TypedDict):
     hotlinkSourceStatuses: list[HotlinkSourceStatusResult | ErrorItem]
+
+
+class GetHotlinksParameters(TypedDict):
+    sourceLocation: NotRequired[str]
 
 
 class GetHotlinksResult(TypedDict):
@@ -5029,6 +5059,7 @@ class GetPropertyValuesOfElementsParameters(TypedDict):
 
 class GetPropertyValuesOfElementsResult(TypedDict):
     propertyValuesForElements: PropertyValuesOrErrorArray
+    cancelled: NotRequired[CancelledFlag]
 
 
 class GetPublisherSetsResult(TypedDict):
@@ -6294,7 +6325,7 @@ class OpenSettingsDialogResult(TypedDict):
 class PhotoRenderParameters(TypedDict):
     imageFilePath: str
     overwrite: NotRequired[bool]
-    format: NotRequired[PhotoRenderFormat]
+    format: NotRequired[ImageFormat]
     sceneName: NotRequired[str]
     width: NotRequired[int]
     height: NotRequired[int]
@@ -7006,7 +7037,7 @@ class Set3DDocumentSettingsResult(TypedDict):
 
 
 class Set3DFilterAndCutSettingsParameters(TypedDict):
-    settings: Filter3DSettingsUpdate
+    settings: Filter3DSettings
     rebuild: NotRequired[bool]
 
 
@@ -7350,7 +7381,7 @@ class SetGraphicOverrideRuleOrderResult(TypedDict):
 
 
 class SetGridSettingsParameters(TypedDict):
-    settings: GridSettingsUpdate
+    settings: GridSettings
 
 
 class SetHotlinkDesignOptionTablesParameters(TypedDict):
@@ -7852,6 +7883,18 @@ class ShowNotificationBubbleResult(TypedDict):
     redrawCountLimit: NotRequired[int]
 
 
+class ShowScriptProgressParameters(TypedDict):
+    text: NotRequired[str]
+    done: NotRequired[int]
+    total: NotRequired[int]
+    end: NotRequired[bool]
+
+
+class ShowScriptProgressResult(TypedDict):
+    shown: bool
+    stopRequested: bool
+
+
 class ShowScriptUIParameters(TypedDict):
     htmlContent: str
     width: NotRequired[int]
@@ -7909,6 +7952,20 @@ TeamworkReceiveResult: TypeAlias = ExecutionResult
 
 
 TeamworkSendResult: TypeAlias = ExecutionResult
+
+
+class TestProgressRingParameters(TypedDict):
+    steps: NotRequired[int]
+    stepMilliseconds: NotRequired[int]
+    countable: NotRequired[bool]
+    showProgress: NotRequired[bool]
+
+
+class TestProgressRingResult(TypedDict):
+    stepsCompleted: int
+    cancelled: bool
+    cancelledBy: ProgressRingCancellationSource
+    paletteShown: bool
 
 
 class TransferMEPSettingsParameters(TypedDict):

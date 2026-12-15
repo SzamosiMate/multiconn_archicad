@@ -27,6 +27,8 @@ from multiconn_archicad.models.tapir.commands import (
     PickZoneStampOrLabelFileResult,
     ShowIFCExportSettingsParameters,
     ShowIFCExportSettingsResult,
+    ShowScriptProgressParameters,
+    ShowScriptProgressResult,
     ShowScriptUIParameters,
 )
 from multiconn_archicad.models.tapir.types import (
@@ -402,6 +404,50 @@ class ScriptUiCommands:
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
         validated_response = ShowIFCExportSettingsResult.model_validate(response_dict)
+        return validated_response
+
+    def show_script_progress(
+        self, text: None | str = None, done: None | int = None, total: None | int = None, end: None | bool = None
+    ) -> ShowScriptProgressResult:
+        """
+        Shows a script's progress in the Tapir Palette between its commands: a ring with the
+        percentage of done out of total (spinning without a total) over the Run button, the
+        given text in place of the script pop-up, and a red Stop button over the star. It
+        answers stopRequested once the user clicks Stop, so the script can stop at a safe point;
+        end puts the palette's buttons back. Nothing is shown while the palette is closed. A
+        long Tapir command the script runs shows its own progress in the same ring and gives it
+        back.
+
+        Args:
+            text (None | str): What the script is doing, shown in place of the script pop-up,
+                e.g. 'Numbering doors' or 'Check 12 of 35: walls'.
+            done (None | int): How many of total are done. Accepted for older scripts; the
+                palette shows a spinner, no count.
+            total (None | int): How many steps there are. Accepted for older scripts; the
+                palette shows a spinner, no count.
+            end (None | bool): true: the script is done; the palette puts its buttons back. The
+                progress also goes away when a script the palette started ends. Default: false.
+
+        Returns:
+            ShowScriptProgressResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "text": text,
+            "done": done,
+            "total": total,
+            "end": end,
+        }
+        validated_params = ShowScriptProgressParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "ShowScriptProgress",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = ShowScriptProgressResult.model_validate(response_dict)
         return validated_response
 
     def show_script_ui(

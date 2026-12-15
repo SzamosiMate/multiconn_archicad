@@ -737,17 +737,21 @@ class ElementCommands:
         """
         Deletes elements, each in the database that contains it (the floor plan, a section, a
         worksheet, a layout, ...), whichever window is the current one; the current window
-        stays. The zones of the call are deleted before all the other elements, so an automatic
-        zone deleted together with its bounding walls is gone before its boundary is; deleting
-        the boundary of an automatic zone without the zone itself can open Archicad's modal 'No
-        closed polygon found' dialog, which blocks the command until someone clicks it in
-        Archicad. Returns an execution result for each input element: an element that could not
-        be deleted (for example because its layer is locked) or a guid that is not in the
-        project gets a failed execution result instead of being skipped silently, and does not
-        stop the other elements from being deleted. With dryRun true nothing is deleted and no
-        undo step is created: the response has dryRun set to true, and each element that passes
-        the checks made before deleting gets wouldDelete, so a script can preview a deletion
-        before making it.
+        stays. An element the renovation filter of the current window hides (a New element on an
+        existing-state plan), which Archicad would silently keep, is deleted under another of
+        the project's renovation filters that shows it, and the window gets its own filter back;
+        with none that shows it, or in a section, elevation or 3D document that does not rebuild
+        itself, it gets a failed execution result that says so. The zones of the call are
+        deleted before all the other elements, so an automatic zone deleted together with its
+        bounding walls is gone before its boundary is; deleting the boundary of an automatic
+        zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog,
+        which blocks the command until someone clicks it in Archicad. Returns an execution
+        result for each input element: an element that could not be deleted (for example because
+        its layer is locked) or a guid that is not in the project gets a failed execution result
+        instead of being skipped silently, and does not stop the other elements from being
+        deleted. With dryRun true nothing is deleted and no undo step is created: the response
+        has dryRun set to true, and each element that passes the checks made before deleting
+        gets wouldDelete, so a script can preview a deletion before making it.
 
         Args:
             elements (list[ElementIdArrayItem]): The elements to delete, of any database (the
@@ -786,17 +790,22 @@ class ElementCommands:
         """
         Preview this command without applying its changes. Deletes elements, each in the
         database that contains it (the floor plan, a section, a worksheet, a layout, ...),
-        whichever window is the current one; the current window stays. The zones of the call are
-        deleted before all the other elements, so an automatic zone deleted together with its
-        bounding walls is gone before its boundary is; deleting the boundary of an automatic
-        zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog,
-        which blocks the command until someone clicks it in Archicad. Returns an execution
-        result for each input element: an element that could not be deleted (for example because
-        its layer is locked) or a guid that is not in the project gets a failed execution result
-        instead of being skipped silently, and does not stop the other elements from being
-        deleted. With dryRun true nothing is deleted and no undo step is created: the response
-        has dryRun set to true, and each element that passes the checks made before deleting
-        gets wouldDelete, so a script can preview a deletion before making it.
+        whichever window is the current one; the current window stays. An element the renovation
+        filter of the current window hides (a New element on an existing-state plan), which
+        Archicad would silently keep, is deleted under another of the project's renovation
+        filters that shows it, and the window gets its own filter back; with none that shows it,
+        or in a section, elevation or 3D document that does not rebuild itself, it gets a failed
+        execution result that says so. The zones of the call are deleted before all the other
+        elements, so an automatic zone deleted together with its bounding walls is gone before
+        its boundary is; deleting the boundary of an automatic zone without the zone itself can
+        open Archicad's modal 'No closed polygon found' dialog, which blocks the command until
+        someone clicks it in Archicad. Returns an execution result for each input element: an
+        element that could not be deleted (for example because its layer is locked) or a guid
+        that is not in the project gets a failed execution result instead of being skipped
+        silently, and does not stop the other elements from being deleted. With dryRun true
+        nothing is deleted and no undo step is created: the response has dryRun set to true, and
+        each element that passes the checks made before deleting gets wouldDelete, so a script
+        can preview a deletion before making it.
 
         Args:
             elements (list[ElementIdArrayItem]): The elements to delete, of any database (the
@@ -1070,7 +1079,8 @@ class ElementCommands:
         Keeps the elements that match all the given criteria: Archicad's flag filters (filters),
         layer (layerIndices), home story (floorIndices), element type (elementTypes) and hotlink
         (fromHotlink, hotlinkIds). Within one criterion any of the listed values matches; an
-        omitted criterion does not filter.
+        omitted criterion does not filter. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -1155,7 +1165,8 @@ class ElementCommands:
         Drawing ...) as well as for model elements; a Text's box covers its drawn lines, a
         Drawing's box its frame with the title. The current window does not need to show the
         element. The output is the array of the bounding boxes respective to the input array of
-        elements.
+        elements. On cancellation, TapirCommandCancelled.partial_response contains the raw add-
+        on response.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -1187,7 +1198,8 @@ class ElementCommands:
         instead of a bounding box. Walls, Slabs, Roofs, Zones and Stairs are measured on their
         3D model, so the box of a Wall includes its connections to other walls. The current
         window does not need to show the element: it works with a layout or a section open as
-        well.
+        well. On cancellation, TapirCommandCancelled.partial_response contains the raw add-on
+        response.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -1275,7 +1287,9 @@ class ElementCommands:
         and railings) are left out unless the IncludeSubElemObjects filter is given. Without
         databases it lists the current database: in a section or elevation window the model
         elements that the window shows (and its own 2D elements); pass the floor plan's database
-        (GetDatabases) to list every model element.
+        (GetDatabases) to list every model element. MEP elements are listed too, which the
+        built-in API.GetAllElements leaves out. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             filters (None | list[ElementFilter])
@@ -1450,7 +1464,15 @@ class ElementCommands:
         settings: CollisionCheckSettings | None = None,
     ) -> list[Collision]:
         """
-        Detect collisions between the given two groups of elements.
+        Detect collisions between the given two groups of elements. The answer is the same from
+        any window: it is computed in the floor plan under the first renovation filter of the
+        project that shows every given element (with wall joins and priority-based cuts, which
+        Archicad leaves out on a Layout and under a filter that hides one of the elements), and
+        every window keeps its renovation filter; it fails when no filter of the project shows
+        every element. With a Layout, Worksheet or Detail in front, or a section, elevation or
+        3D document that is not Auto-rebuild Model, the plan's filter can't be changed (Archicad
+        opens a modal warning), so the answer is the plan's under its own filter, and the
+        command fails when that filter hides one of the elements.
 
         Args:
             elements_group_1 (list[ElementIdArrayItem]): A list of elements.
@@ -1625,7 +1647,8 @@ class ElementCommands:
         Gets complete element details. When elements is omitted, all elements matching the
         optional filter are queried; an empty elements list returns no details. Use
         get_projected_details_of_elements to select response fields. Per-element errors and
-        other-database headers remain separate result models in input order.
+        other-database headers remain separate result models in input order. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             elements (None | list[ElementIdArrayItem]): Optional list of elements to get details
@@ -1687,7 +1710,8 @@ class ElementCommands:
         data. fields is required and must be nonempty. With elements omitted, matching elements
         always include elementId. Unreturned attributes are None; use model_fields_set or
         model_dump(exclude_unset=True) to inspect returned fields. Per-element errors and other-
-        database headers remain separate result models in input order.
+        database headers remain separate result models in input order. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             elements (None | list[ElementIdArrayItem]): Optional list of elements to get details
@@ -1783,11 +1807,13 @@ class ElementCommands:
         Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches
         and texts. Texts are returned with their content, the text as Archicad displays it (for
         example the lines of a zone stamp with their values filled in), which each element's
-        texts list also collects in drawing order; polylines are returned without their
-        vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall
-        ends with one for each Window and Door in it, while Windows and Doors give no primitives
-        of their own. The floor plan must be the current database. The output is aligned with
-        the input array of elements.
+        texts list also collects in drawing order. When Archicad draws a zone without its stamp
+        (Archicad 29 and 30 do), the zone's texts list still has the texts of its stamp, drawn
+        from the stamp's library part, but its primitives are not in the list; polylines are
+        returned without their vertices. A Ctrl_ElementRef item names the element it refers to:
+        the drawing of a Wall ends with one for each Window and Door in it, while Windows and
+        Doors give no primitives of their own. The floor plan must be the current database. The
+        output is aligned with the input array of elements.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -2081,7 +2107,10 @@ class ElementCommands:
         lists with the same filters, narrowed by type, story, layer and property value like
         GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an
         export or an AI assistant gets many elements' data without the per-element objects of
-        GetPropertyValuesOfElements.
+        GetPropertyValuesOfElements. Without elements every page lists the whole database again,
+        which takes about as long as GetAllElements whatever the offset and limit; for a large
+        project it is much faster to call GetAllElements (with the same filters) once and then
+        GetElementTable with elements, a chunk of about 2000 at a time.
 
         Args:
             columns (list[ElementTableFieldColumn | ElementTablePropertyColumn]): The columns of
@@ -2089,7 +2118,10 @@ class ElementCommands:
                 element, or a property.
             elements (None | list[ElementIdArrayItem]): The elements to list, for example the
                 selection, in this order. Without it the elements of the current database, or of
-                the given databases, are listed as GetAllElements lists them, with the filters.
+                the given databases, are listed as GetAllElements lists them, with the filters,
+                again for every page, which costs about as much as GetAllElements: for a large
+                project list them once with GetAllElements and pass them here in chunks of about
+                2000.
             filters (None | list[ElementFilter]): Without elements: list only the elements that
                 pass every filter, as GetAllElements lists them.
             databases (None | list[DatabaseIdArrayItem]): Without elements: the databases to
@@ -2101,7 +2133,8 @@ class ElementCommands:
                 match all of these conditions on property values (as GetElementsByCriteria takes
                 them). It narrows the given elements too.
             offset (None | int): Skip this many rows: the nextOffset of the previous page.
-                Default: 0.
+                Default: 0. Without elements a page costs the same whatever the offset, as every
+                element is listed and counted again.
             limit (None | int): Return at most this many rows. Default: 500.
 
         Returns:
@@ -2241,7 +2274,8 @@ class ElementCommands:
         IncludeSubElemObjects filter is given. Without databases it lists the current database:
         in a section or elevation window the model elements of the type that the window shows,
         the same elements GetAllElements reports there; pass the floor plan's database
-        (GetDatabases) to list every one.
+        (GetDatabases) to list every one. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             element_type (ElementType)
@@ -2274,7 +2308,8 @@ class ElementCommands:
     ) -> ElementsWithExecutionResults:
         """
         Returns the identifier of every element of the current database, or of the given
-        databases, in the order the elements were created.
+        databases, in the order the elements were created. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             databases (None | list[DatabaseIdArrayItem]): A list of Archicad databases.
@@ -2311,7 +2346,8 @@ class ElementCommands:
         filters parameters for filtering. Objects that belong to another element (zone stamps,
         the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter
         is given. Items of the drawing order whose element Archicad cannot read are left out
-        too, so every returned identifier can be used with the other commands.
+        too, so every returned identifier can be used with the other commands. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             element_type (ElementType | None): Optional. Only elements of this type are
@@ -2396,7 +2432,8 @@ class ElementCommands:
         For the railing components GetSubelementsOfHierarchicalElements lists (posts, rails,
         balusters, panels ...), which have no parameter session in the Archicad API, the
         parameters are read from the component itself: isLocked is then always false and
-        possibleValues is not given.
+        possibleValues is not given. On cancellation, TapirCommandCancelled.partial_response
+        contains the raw add-on response.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -2700,8 +2737,10 @@ class ElementCommands:
         """
         Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the
         region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from
-        other windows, such as the floor plan, the command reads it from the 3D model database
-        without changing the visible window, and fails, saying so, when Archicad still refuses.
+        other windows, such as the floor plan, the command reads it from the 3D model database,
+        or, where Archicad refuses that, opens the 3D window for the moment it reads it and then
+        makes the previous window current again; it fails, saying so, when Archicad still
+        refuses.
 
         Returns:
             BoundingBox3D
@@ -3131,7 +3170,11 @@ class ElementCommands:
                 Openings smaller than this are not subtracted from the conditional surfaces of a
                 Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional).
                 Archicad only uses it for walls; the conditional volume follows the project's
-                calculation rules instead. Default value is 0, so every opening is subtracted.
+                calculation rules instead. A wall with an opening whose conditional surfaces
+                Archicad does not change by it gets an error item that says so. Archicad ignores
+                it (seen in Archicad 26 and 28 German, 29 international and 30 international and
+                German): the conditional surfaces follow the project's calculation rules.
+                Default value is 0, so every opening is subtracted.
             calculate_in_one_call (None | bool): Optional. When true, Archicad calculates the
                 quantities of all the supported elements of one type in one call (one call per
                 element type, because Archicad only calculates elements of the same type
@@ -3355,7 +3398,9 @@ class ElementCommands:
 
     def get_selected_elements(self) -> list[ElementIdArrayItem]:
         """
-        Gets the list of the currently selected elements.
+        Gets the list of the currently selected elements, of every type, MEP elements among
+        them: the built-in API.GetSelectedElements leaves MEP elements out (an empty list while
+        only an MEP route is selected).
 
         Returns:
             list[ElementIdArrayItem]: A list of elements.
@@ -4891,22 +4936,25 @@ class ElementCommands:
         category and contour line type; Hotspot - position, height, pen; Text - text, position,
         angle, height, justification; Label - the text of a text label; Drawing - position,
         angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale
-        in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex),
-        colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint,
-        useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written,
-        because the Archicad API does not take them: the geometry of a Spline, the source of a
-        Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a
-        placed Drawing's drawingScale, which comes from its source view (the element's result
-        then names the kept value). Other wall, slab, column, beam, stair and object settings
-        are written by their Modify commands, and the name, ID and clip polygon of Detail and
-        Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or
-        Worksheet marker fail the item, and nothing of it is changed. An element of another
-        database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is
-        changed in its own database, and the front window stays as it is; when Archicad cannot
-        switch to that database, the item fails and nothing of it is changed. An element
-        Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is
-        not reserved by you in teamwork) gets a failed execution result naming the reason; a
-        Drawing setting Archicad kept unchanged is named in a failed execution result too.
+        in Autotext, border, title library part, the title's text and pens (titlePreviewMode,
+        titleFontName, titleTextSize, titlePenIndex, ...), pen table (penTableUsageMode,
+        penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor
+        (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type
+        (manualUpdate). Not written, because the Archicad API does not take them: the geometry
+        of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's
+        stored in project, and often a placed Drawing's drawingScale, which comes from its
+        source view (the element's result then names the kept value). Other wall, slab, column,
+        beam, stair and object settings are written by their Modify commands, and the name, ID
+        and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers:
+        typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of
+        it is changed. An element of another database than the current one (a 3D Document, a
+        worksheet, a detail, a layout ...) is changed in its own database, and the front window
+        stays as it is; when Archicad cannot switch to that database, the item fails and nothing
+        of it is changed. An element Archicad does not let you edit (its layer is hidden or
+        locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution
+        result naming the reason; a Drawing setting or a display order level (drawIndex)
+        Archicad kept unchanged, such as a door, window or skylight below level 7 or below its
+        host, is named in a failed execution result too.
 
         Args:
             elements_with_details (list[ElementsWithDetail]): The elements with parameters.
@@ -5574,9 +5622,7 @@ class ElementCommands:
         returns. Only the given settings change. Available from Archicad 29.
 
         Args:
-            extrusion_parameters (None | OpeningExtrusionParametersUpdate): The size and
-                extrusion settings to change, with the names GetOpeningDetails returns. The ones
-                left out are not changed.
+            extrusion_parameters (None | OpeningExtrusionParametersUpdate)
             floor_plan_parameters (None | OpeningFloorPlanParametersUpdate): The floor plan
                 settings to change, with the names GetOpeningDefault returns. The ones left out
                 are not changed.
@@ -6017,12 +6063,14 @@ class ElementCommands:
             zones (None | list[ElementIdArrayItem]): Optional list of the Zones to update, on
                 any story. They are selected instead of the current selection and stay selected:
                 Archicad updates the selected Zones right after the command has returned, not
-                during it, and clears the selection when it is done. So do not change the
+                during it, and may leave them selected when it is done. So do not change the
                 selection until then, and read the new geometry with a later command. Every Zone
                 is checked first; if one cannot be updated (not a Zone, listed twice, hidden or
                 locked layer, not editable), nothing is selected or updated. An empty list
                 updates nothing. Without the list the current selection is updated, or every
-                Zone when nothing is selected.
+                Zone when nothing is selected; as a call with the list may leave its Zones
+                selected, give the Zones to update in zones (all of them from GetElementsByType)
+                rather than rely on the selection being empty.
 
         Returns:
             SuccessfulExecutionResult

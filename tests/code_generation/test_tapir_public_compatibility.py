@@ -61,3 +61,17 @@ def test_curtain_wall_class_reuses_existing_complete_frame_contour():
     contour = models.FrameContour(a1=0.03, a2=0.03, b1=0.02, b2=0.02)
     frame = models.CurtainWallFrameClass(classIndex=4, className="Custom", frameContour=contour)
     assert frame.frameContour is contour
+
+
+def test_tapir_3_preserves_implicit_names_and_distinguishes_curtain_wall_segments():
+    for module in (models, wire):
+        assert module.DrawRect is module.Document3DDrawRectangle
+        assert module.StairTreadUpdate is module.StairTreadData is module.StairTreadSettings
+        assert module.SegmentType is module.StairBaselineSegmentType
+        assert module.SegmentType is not module.CurtainWallSegmentType
+
+
+def test_railing_post_change_accepts_a_symbol_alone_but_rejects_an_empty_change():
+    assert models.RailingNodePostUpdate(symbolId="post").model_dump() == {"symbolId": "post"}
+    with pytest.raises(ValidationError, match="At least one field"):
+        models.RailingNodePostUpdate()

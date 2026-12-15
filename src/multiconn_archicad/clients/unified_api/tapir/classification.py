@@ -470,7 +470,8 @@ class ClassificationCommands:
     ) -> list[ElementClassificationItemArray | ErrorItem]:
         """
         Returns the classification of the given elements in the given classification systems. It
-        works for subelements of hierarchal elements also.
+        works for subelements of hierarchal elements also. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.

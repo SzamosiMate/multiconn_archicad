@@ -1235,7 +1235,7 @@
           "name": "create_analytical_load_combinations",
           "call": "api.tapir.analytical.create_analytical_load_combinations",
           "command": "CreateAnalyticalLoadCombinations",
-          "description": "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27.",
+          "description": "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27. A combination is read back after it is created; when Archicad did not keep its nationalStandard or type (Archicad 29 keeps a nationalStandard only for the ANS category and a type only for categories other than ANS and ALS), it is deleted again and its item is an error that names them.",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.CreateAnalyticalLoadCombinationsParameters",
@@ -1715,7 +1715,7 @@
           "name": "close_windows",
           "call": "api.tapir.application.close_windows",
           "command": "CloseWindows",
-          "description": "Closes the windows of the given databases (for example layouts, sections or details opened earlier with ChangeWindow), with one execution result per window; a window Archicad cannot close gets a failed result. Requires Archicad 27 or later.",
+          "description": "Closes the windows of the given databases, with one execution result per window. The Archicad API only closes the text and drawing windows an add-on opened itself, so the floor plan, 3D, section, elevation, detail, worksheet, layout and other Archicad windows (also those opened with ChangeWindow) get a failed result that says so; close those in Archicad. Requires Archicad 27 or later.",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.CloseWindowsParameters",
@@ -1756,11 +1756,24 @@
           ]
         },
         {
+          "id": "multiconn_archicad.clients.unified_api.tapir.application.ApplicationCommands.execute_app_command",
+          "name": "execute_app_command",
+          "call": "api.tapir.application.execute_app_command",
+          "command": "ExecuteAppCommand",
+          "description": "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.",
+          "tapir_version": "3.0.0",
+          "models": [
+            "multiconn_archicad.models.tapir.commands.ExecuteAppCommandParameters",
+            "multiconn_archicad.models.tapir.types.AppCommandId",
+            "multiconn_archicad.models.tapir.types.SuccessfulExecutionResult"
+          ]
+        },
+        {
           "id": "multiconn_archicad.clients.unified_api.tapir.application.ApplicationCommands.execute_commands",
           "name": "execute_commands",
           "call": "api.tapir.application.execute_commands",
           "command": "ExecuteCommands",
-          "description": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.",
+          "description": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs, except a command that uses resultOf: its parameters are checked when it runs, once the values it refers to are filled in, and a failure then rolls the batch back. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. A command's parameters can use a value from the answer of an earlier command of the same batch with resultOf, e.g. a door in the wall the first command created. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId; CreateDoors and CreateWindows only while the floor plan is the current database. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.",
           "tapir_version": "2.2.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ExecuteCommandsParameters",
@@ -1788,6 +1801,19 @@
           "tapir_version": "0.1.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetAddOnVersionResult"
+          ]
+        },
+        {
+          "id": "multiconn_archicad.clients.unified_api.tapir.application.ApplicationCommands.get_app_commands",
+          "name": "get_app_commands",
+          "call": "api.tapir.application.get_app_commands",
+          "command": "GetAppCommands",
+          "description": "Lists Archicad's menu commands (its command table, the commands of add-ons included) with their id, menu text, category, whether they are enabled or ticked now and whether they open a dialog, optionally only those whose text contains a given text. ExecuteAppCommand runs one by its id.",
+          "tapir_version": "3.0.0",
+          "models": [
+            "multiconn_archicad.models.tapir.commands.GetAppCommandsParameters",
+            "multiconn_archicad.models.tapir.commands.GetAppCommandsResult",
+            "multiconn_archicad.models.tapir.types.AppCommand"
           ]
         },
         {
@@ -2513,7 +2539,7 @@
           "name": "delete_and_replace_attributes",
           "call": "api.tapir.attribute.delete_and_replace_attributes",
           "command": "DeleteAndReplaceAttributes",
-          "description": "Deletes fills, line types, surfaces, building materials, profiles, zone categories or layers and replaces each by another attribute of the same type wherever it was used, like Delete and Replace in the Attribute Manager. Every reference is rewritten to the replacement, the way ReindexAttributes rewrites them: the fields of the elements in the floor plan and in every view and layout, the parameters of library part based elements, their memo data, the tool defaults, the Favorites, the other attributes that refer to it (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules. A profile is replaced where a wall or a column or beam segment uses the profile structure, and in the Profile parameters of library part based elements; a zone category in zones. A layer is emptied instead, since deleting a layer deletes its elements: every element on it, in the floor plan and in every view and layout, is moved to the replacement layer (as ReindexLayers moves them), then the tool defaults and Favorites on it, and the layer is deleted only once it is empty. The Archicad Layer cannot be deleted, a layer with elements from a hotlinked module is not deleted, and if an element cannot be moved or Archicad does not delete the layer, everything is put back. The sections, elevations, interior elevations and 3D documents that show elements of the deleted layer are listed in viewsToRebuild. Elements on a hidden or locked layer are changed too: their layers are shown and unlocked for the change and put back afterwards (in the current window). If an element cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is not deleted. Elements from hotlinked modules cannot be changed and are listed. Indices typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the deleted attribute (named in the warnings). If a tool default, Favorite, attribute or rule cannot be rewritten to the replacement, it keeps a copy of the deleted attribute with its name and a new attribute id, named in the warnings. The whole call is one undo step. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each attribute that passes the checks gets wouldDelete and lists every reference a real run would rewrite (elements, tool defaults, Favorites, other attributes, graphic override rules, elements from hotlinked modules). Available from Archicad 27.",
+          "description": "Deletes fills, line types, surfaces, building materials, profiles, zone categories or layers and replaces each by another attribute of the same type wherever it was used, like Delete and Replace in the Attribute Manager. Every reference is rewritten to the replacement, the way ReindexAttributes rewrites them: the fields of the elements in the floor plan and in every view and layout, the parameters of library part based elements, their memo data, the tool defaults, the Favorites, the other attributes that refer to it (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules. A profile is replaced where a wall or a column or beam segment uses the profile structure, and in the Profile parameters of library part based elements; a zone category in zones. A layer is emptied instead, since deleting a layer deletes its elements: every element on it, in the floor plan and in every view and layout, is moved to the replacement layer (as ReindexLayers moves them), then the tool defaults and Favorites on it, and the layer is deleted only once it is empty. The Archicad Layer cannot be deleted, a layer with elements from a hotlinked module is not deleted, and if an element cannot be moved or Archicad does not delete the layer, everything is put back. The sections, elevations, interior elevations and 3D documents that show elements of the deleted layer are listed in viewsToRebuild. Elements on a hidden or locked layer are changed too: their layers are shown and unlocked for the change and put back afterwards (in the current window; for a layer, also in each view and layout that holds one of its elements, as the Layout Book keeps its own layer settings). If an element cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is not deleted; for a layer, the error names why for the first elements and the view or layout each is in. Elements from hotlinked modules cannot be changed and are listed. Indices typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the deleted attribute (named in the warnings). If a tool default, Favorite, attribute or rule cannot be rewritten to the replacement, it keeps a copy of the deleted attribute with its name and a new attribute id, named in the warnings. The whole call is one undo step. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each attribute that passes the checks gets wouldDelete and lists every reference a real run would rewrite (elements, tool defaults, Favorites, other attributes, graphic override rules, elements from hotlinked modules). Available from Archicad 27.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.DeleteAndReplaceAttributesParameters",
@@ -4264,7 +4290,7 @@
           "name": "delete_elements",
           "call": "api.tapir.element.delete_elements",
           "command": "DeleteElements",
-          "description": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
+          "description": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. An element the renovation filter of the current window hides (a New element on an existing-state plan), which Archicad would silently keep, is deleted under another of the project's renovation filters that shows it, and the window gets its own filter back; with none that shows it, or in a section, elevation or 3D document that does not rebuild itself, it gets a failed execution result that says so. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
           "tapir_version": "1.2.1",
           "models": [
             "multiconn_archicad.models.tapir.commands.DeleteElementsParameters",
@@ -4280,7 +4306,7 @@
           "name": "delete_elements_dry_run",
           "call": "api.tapir.element.delete_elements_dry_run",
           "command": "DeleteElements",
-          "description": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
+          "description": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. An element the renovation filter of the current window hides (a New element on an existing-state plan), which Archicad would silently keep, is deleted under another of the project's renovation filters that shows it, and the window gets its own filter back; with none that shows it, or in a section, elevation or 3D document that does not rebuild itself, it gets a failed execution result that says so. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
           "tapir_version": "1.2.1",
           "models": [
             "multiconn_archicad.models.tapir.commands.DeleteElementsParameters",
@@ -4473,7 +4499,7 @@
           "name": "get_all_elements",
           "call": "api.tapir.element.get_all_elements",
           "command": "GetAllElements",
-          "description": "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element.",
+          "description": "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements leaves out.",
           "tapir_version": "1.0.7",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetAllElementsParameters",
@@ -4549,7 +4575,7 @@
           "name": "get_collisions",
           "call": "api.tapir.element.get_collisions",
           "command": "GetCollisions",
-          "description": "Detect collisions between the given two groups of elements.",
+          "description": "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan under the first renovation filter of the project that shows every given element (with wall joins and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides one of the elements), and every window keeps its renovation filter; it fails when no filter of the project shows every element. With a Layout, Worksheet or Detail in front, or a section, elevation or 3D document that is not Auto-rebuild Model, the plan's filter can't be changed (Archicad opens a modal warning), so the answer is the plan's under its own filter, and the command fails when that filter hides one of the elements.",
           "tapir_version": "1.2.2",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetCollisionsParameters",
@@ -4656,7 +4682,7 @@
           "name": "get_drawing_primitives_of_elements",
           "call": "api.tapir.element.get_drawing_primitives_of_elements",
           "command": "GetDrawingPrimitivesOfElements",
-          "description": "Returns the 2D drawing primitives (points, lines, arcs, texts, polylines, triangles, polygons, pictures) Archicad draws each given floor plan element from, in drawing order, as ACAPI_DrawingPrimitive_ShapePrimsExt decomposes it on every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches and texts. Texts are returned with their content, the text as Archicad displays it (for example the lines of a zone stamp with their values filled in), which each element's texts list also collects in drawing order; polylines are returned without their vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current database. The output is aligned with the input array of elements.",
+          "description": "Returns the 2D drawing primitives (points, lines, arcs, texts, polylines, triangles, polygons, pictures) Archicad draws each given floor plan element from, in drawing order, as ACAPI_DrawingPrimitive_ShapePrimsExt decomposes it on every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches and texts. Texts are returned with their content, the text as Archicad displays it (for example the lines of a zone stamp with their values filled in), which each element's texts list also collects in drawing order. When Archicad draws a zone without its stamp (Archicad 29 and 30 do), the zone's texts list still has the texts of its stamp, drawn from the stamp's library part, but its primitives are not in the list; polylines are returned without their vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current database. The output is aligned with the input array of elements.",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetDrawingPrimitivesOfElementsParameters",
@@ -4767,7 +4793,7 @@
           "name": "get_element_table",
           "call": "api.tapir.element.get_element_table",
           "command": "GetElementTable",
-          "description": "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements.",
+          "description": "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements. Without elements every page lists the whole database again, which takes about as long as GetAllElements whatever the offset and limit; for a large project it is much faster to call GetAllElements (with the same filters) once and then GetElementTable with elements, a chunk of about 2000 at a time.",
           "tapir_version": "2.2.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetElementTableParameters",
@@ -5017,7 +5043,7 @@
           "name": "get_model_extent",
           "call": "api.tapir.element.get_model_extent",
           "command": "GetModelExtent",
-          "description": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still refuses.",
+          "description": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database, or, where Archicad refuses that, opens the 3D window for the moment it reads it and then makes the previous window current again; it fails, saying so, when Archicad still refuses.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetModelExtentResult",
@@ -5293,7 +5319,7 @@
           "name": "get_selected_elements",
           "call": "api.tapir.element.get_selected_elements",
           "command": "GetSelectedElements",
-          "description": "Gets the list of the currently selected elements.",
+          "description": "Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected).",
           "tapir_version": "0.1.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetSelectedElementsResult",
@@ -5916,7 +5942,7 @@
           "name": "set_details_of_elements",
           "call": "api.tapir.element.set_details_of_elements",
           "command": "SetDetailsOfElements",
-          "description": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too.",
+          "description": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, the title's text and pens (titlePreviewMode, titleFontName, titleTextSize, titlePenIndex, ...), pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting or a display order level (drawIndex) Archicad kept unchanged, such as a door, window or skylight below level 7 or below its host, is named in a failed execution result too.",
           "tapir_version": "1.0.7",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetDetailsOfElementsParameters",
@@ -6323,7 +6349,7 @@
           "name": "create_associative_dimensions_on_section",
           "call": "api.tapir.element_creation.create_associative_dimensions_on_section",
           "command": "CreateAssociativeDimensionsOnSection",
-          "description": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at their edges instead.",
+          "description": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. The SlabTopFace, SlabBottomFace and SlabOuterFaces presets dimension only the top, bottom or both outer faces of slabs, and slab face points at the same level are kept once on an Elevation dimension (mergeCoincidentPoints), so no level mark is drawn twice. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at their edges instead.",
           "tapir_version": "1.4.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.CreateAssociativeDimensionsOnSectionParameters",
@@ -6459,7 +6485,7 @@
           "name": "create_labels",
           "call": "api.tapir.element_creation.create_labels",
           "command": "CreateLabels",
-          "description": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.",
+          "description": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName, or, when those are a Text label, from the Object tool's pens and attributes at the part's own size. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.",
           "tapir_version": "1.2.5",
           "models": [
             "multiconn_archicad.models.tapir.commands.CreateLabelsParameters",
@@ -6814,7 +6840,7 @@
           "name": "create_zones",
           "call": "api.tapir.element_creation.create_zones",
           "command": "CreateZones",
-          "description": "Creates Zone elements based on the given parameters. Takes the same zone settings as ModifyZones (name, number, category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), contour line, cover fill, 3D surface, polygon display and area reduction), applied by the same helpers; the polygon or reference point, and the layer (layerIndex), are only set here. An item whose area would overlap an existing Zone on the same story fails with an error naming that Zone instead of opening Archicad's modal overlap warning, unless its allowOverlap is true.",
+          "description": "Creates Zone elements based on the given parameters. Takes the same zone settings as ModifyZones (name, number, category, zone stamp, stamp pen, levels, letter size (roomLSize, in millimetres), home story link (linkToSettings), contour line, cover fill, 3D surface, polygon display and area reduction), applied by the same helpers; the polygon or reference point, and the layer (layerIndex), are only set here. An item whose area would overlap an existing Zone on the same story fails with an error naming that Zone instead of opening Archicad's modal overlap warning, unless its allowOverlap is true.",
           "tapir_version": "1.1.8",
           "models": [
             "multiconn_archicad.models.tapir.commands.CreateZonesParameters",
@@ -7182,7 +7208,7 @@
           "name": "modify_curtain_walls",
           "call": "api.tapir.element_modification.modify_curtain_walls",
           "command": "ModifyCurtainWalls",
-          "description": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
+          "description": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, surface, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ModifyCurtainWallsParameters",
@@ -7515,7 +7541,7 @@
           "name": "modify_zones",
           "call": "api.tapir.element_modification.modify_zones",
           "command": "ModifyZones",
-          "description": "Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base offset, top link, floor thickness, letter size (roomLSize, in millimetres), contour line, cover fill, 3D surface (one surface on all sides, or the surfaces of the bounding walls), polygon display (gross or net) and area reduction - the same settings as CreateZones, applied by the same helpers. Only the given fields are changed. geometry replaces the polygon (outline, arcs and holes) of a manual zone in place, so the zone keeps its GUID, properties and other settings; a new polygon that would overlap another zone on the same story is refused unless allowOverlap is true. The reference point of an automatic zone cannot be changed here (SetDetailsOfElements moves it).",
+          "description": "Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base offset, top link, floor thickness, letter size (roomLSize, in millimetres), home story link (linkToSettings.homeStoryDifference), contour line, cover fill, 3D surface (one surface on all sides, or the surfaces of the bounding walls), polygon display (gross or net) and area reduction - the same settings as CreateZones, applied by the same helpers. Only the given fields are changed. geometry replaces the polygon (outline, arcs and holes) of a manual zone in place, so the zone keeps its GUID, properties and other settings; a new polygon that would overlap another zone on the same story is refused unless allowOverlap is true. The reference point of an automatic zone cannot be changed here (SetDetailsOfElements moves it).",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ModifyZonesParameters",
@@ -7625,7 +7651,7 @@
           "name": "create_favorites_from_elements",
           "call": "api.tapir.favorites.create_favorites_from_elements",
           "command": "CreateFavoritesFromElements",
-          "description": "Create favorites from the given elements.",
+          "description": "Create favorites from the given elements. From Archicad 29 also from MEP elements (routes, terminals, accessories, equipment, fittings, flexible segments, branches and take-offs; from Archicad 30 also electrical panels and devices), with the settings Pick Up Parameters takes from them, a route's with its segment and node settings; for those the folder must exist.",
           "tapir_version": "1.1.2",
           "models": [
             "multiconn_archicad.models.tapir.commands.CreateFavoritesFromElementsParameters",
@@ -7899,7 +7925,7 @@
           "name": "update_favorites_from_elements",
           "call": "api.tapir.favorites.update_favorites_from_elements",
           "command": "UpdateFavoritesFromElements",
-          "description": "Update existing favorites from the given elements.",
+          "description": "Update existing favorites from the given elements. From Archicad 29 also from MEP elements, as CreateFavoritesFromElements.",
           "tapir_version": "1.5.4",
           "models": [
             "multiconn_archicad.models.tapir.commands.UpdateFavoritesFromElementsParameters",
@@ -8751,7 +8777,7 @@
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetGDLUserGlobalsResult",
-            "multiconn_archicad.models.tapir.types.GDLUserGlobal"
+            "multiconn_archicad.models.tapir.types.GDLParameterValue"
           ]
         },
         {
@@ -9217,7 +9243,7 @@
           "name": "update_library_part_sections",
           "call": "api.tapir.library.update_library_part_sections",
           "command": "UpdateLibraryPartSections",
-          "description": "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section.",
+          "description": "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section. A part of the embedded library that Archicad does not report editable, as in a saved project or one made by CreateLibraryPartFromElements, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded; there only the scripts, the comment and the keywords with subIdent 0 can be replaced (the author and license of the copyright with SetLibraryPartMetadata). From Archicad 28; before that such a part is refused.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.UpdateLibraryPartSectionsParameters",
@@ -10088,7 +10114,7 @@
           "name": "create_cameras",
           "call": "api.tapir.navigator.create_cameras",
           "command": "CreateCameras",
-          "description": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen; the rest comes from the Camera tool defaults. Returns their element ids, which GetCameras lists. Delete them with DeleteElements.",
+          "description": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads. Returns their element ids, which GetCameras lists. Delete them with DeleteElements.",
           "tapir_version": "2.0.1",
           "models": [
             "multiconn_archicad.models.tapir.commands.CreateCamerasParameters",
@@ -10163,7 +10189,7 @@
           "name": "create_interior_elevations",
           "call": "api.tapir.navigator.create_interior_elevations",
           "command": "CreateInteriorElevations",
-          "description": "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that room.",
+          "description": "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that room. depth sets how far each segment looks and horizontalOffset how far its depth line lies beyond its edge; the depth lines are read back, and an offset Archicad did not apply fails the item and deletes the new interior elevation.",
           "tapir_version": "1.5.8",
           "models": [
             "multiconn_archicad.models.tapir.commands.CreateInteriorElevationsParameters",
@@ -10457,7 +10483,7 @@
           "name": "get_cameras",
           "call": "api.tapir.navigator.get_cameras",
           "command": "GetCameras",
-          "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
+          "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetCamerasResult",
@@ -10770,7 +10796,7 @@
           "name": "modify_cameras",
           "call": "api.tapir.navigator.modify_cameras",
           "command": "ModifyCameras",
-          "description": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.",
+          "description": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.",
           "tapir_version": "2.0.1",
           "models": [
             "multiconn_archicad.models.tapir.commands.ModifyCamerasParameters",
@@ -10785,7 +10811,7 @@
           "name": "modify_detail_markers",
           "call": "api.tapir.navigator.modify_detail_markers",
           "command": "ModifyDetailMarkers",
-          "description": "Changes the name, the reference ID, the clip polygon, the boundary's pen and line type, the marker symbol's angle, always-horizontal setting and pen, and 'Copy construction elements only' of Detail and Worksheet markers. Not written: the base point (Archicad places it at the center of the clip polygon's bounding box when the marker is created), the viewpoint the marker refers to, and the marker symbol's other settings, which are parameters of the library part placed as the marker (markerId in GetDetailsOfElements). A value Archicad did not apply gets a failed execution result.",
+          "description": "Changes the name, the reference ID, the clip polygon, the boundary's pen and line type, the marker symbol's angle, always-horizontal setting and pen, and 'Copy construction elements only' of Detail and Worksheet markers. Not written: the base point (Archicad places it at the center of the clip polygon's bounding box when the marker is created), the viewpoint the marker refers to, and the marker symbol's other settings, which are parameters of the library part placed as the marker (markerId in GetDetailsOfElements). A value Archicad did not apply gets a failed execution result, and everything the item changed is put back as it was and read back; the boundary pen is refused, as Archicad reads the marker symbol's pen as the marker's pen.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ModifyDetailMarkersParameters",
@@ -10914,7 +10940,7 @@
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.Set3DFilterAndCutSettingsParameters",
-            "multiconn_archicad.models.tapir.types.Filter3DSettingsUpdate"
+            "multiconn_archicad.models.tapir.types.Filter3DSettings"
           ]
         },
         {
@@ -10936,7 +10962,7 @@
           "name": "set_3d_window_settings",
           "call": "api.tapir.navigator.set_3d_window_settings",
           "command": "Set3DWindowSettings",
-          "description": "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not given are kept. Returns the settings read back after the change. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage.",
+          "description": "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not given are kept. Returns the settings read back after the change, and an error naming each given value Archicad did not keep. Archicad resets the zoom of a resized window after the command has answered (Archicad 25 to 30), so a call that changes the size and gives a zoom is refused without changing anything: set the zoom in a call of its own after the resize. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage.",
           "tapir_version": "1.7.3",
           "models": [
             "multiconn_archicad.models.tapir.commands.Set3DWindowSettingsParameters",
@@ -11021,7 +11047,7 @@
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetGridSettingsParameters",
-            "multiconn_archicad.models.tapir.types.GridSettingsUpdate"
+            "multiconn_archicad.models.tapir.types.GridSettings"
           ]
         },
         {
@@ -11029,7 +11055,7 @@
           "name": "set_interior_elevations_details",
           "call": "api.tapir.navigator.set_interior_elevations_details",
           "command": "SetInteriorElevationsDetails",
-          "description": "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply.",
+          "description": "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply. Archicad writes a segment's settings onto the other segments of an interior elevation too, and does not keep the common marker's pen, font, sizes or visibility: such a change fails the item, names the fields and segments, and the interior elevation is put back as it was.",
           "tapir_version": "2.0.1",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetInteriorElevationsDetailsParameters",
@@ -11072,7 +11098,7 @@
           "name": "set_sections_and_elevations_details",
           "call": "api.tapir.navigator.set_sections_and_elevations_details",
           "command": "SetSectionsAndElevationsDetails",
-          "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers. The name and the reference ID are changed with ModifySections.",
+          "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetSectionsAndElevationsDetailsParameters",
@@ -11216,7 +11242,7 @@
           "name": "break_hotlink_nodes",
           "call": "api.tapir.project.break_hotlink_nodes",
           "command": "BreakHotlinkNodes",
-          "description": "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file.",
+          "description": "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to break is reported as an error.",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.BreakHotlinkNodesParameters",
@@ -11362,7 +11388,7 @@
           "name": "delete_hotlink_nodes",
           "call": "api.tapir.project.delete_hotlink_nodes",
           "command": "DeleteHotlinkNodes",
-          "description": "Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does.",
+          "description": "Deletes the placed instances of hotlink nodes with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards with no placed instance (GetHotlinks lists it), so each item is an error that says so; a node that had no placed instance to delete is reported as an error too.",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.DeleteHotlinkNodesParameters",
@@ -11598,9 +11624,10 @@
           "name": "get_hotlinks",
           "call": "api.tapir.project.get_hotlinks",
           "command": "GetHotlinks",
-          "description": "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project.",
+          "description": "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project. Nodes with no placed instance are listed too, with no instances (Archicad 26 and later): those created and not placed yet, and those whose instances were deleted, broken or merged, which Archicad keeps.",
           "tapir_version": "0.1.0",
           "models": [
+            "multiconn_archicad.models.tapir.commands.GetHotlinksParameters",
             "multiconn_archicad.models.tapir.commands.GetHotlinksResult",
             "multiconn_archicad.models.tapir.types.Hotlink"
           ]
@@ -11797,7 +11824,7 @@
           "name": "merge_file",
           "call": "api.tapir.project.merge_file",
           "command": "MergeFile",
-          "description": "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too.",
+          "description": "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too; a node of the file with no placed instance is used for the merge instead. Archicad keeps the file's node afterwards with no placed instance (GetHotlinks lists it), and a later merge of the file uses it again.",
           "tapir_version": "2.0.1",
           "models": [
             "multiconn_archicad.models.tapir.commands.MergeFileParameters",
@@ -11882,7 +11909,7 @@
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.PhotoRenderParameters",
-            "multiconn_archicad.models.tapir.types.PhotoRenderFormat",
+            "multiconn_archicad.models.tapir.types.ImageFormat",
             "multiconn_archicad.models.tapir.types.SuccessfulExecutionResult"
           ]
         },
@@ -13138,6 +13165,18 @@
             "multiconn_archicad.models.tapir.commands.ShowIFCExportSettingsParameters",
             "multiconn_archicad.models.tapir.commands.ShowIFCExportSettingsResult",
             "multiconn_archicad.models.tapir.types.NavigatorItemId"
+          ]
+        },
+        {
+          "id": "multiconn_archicad.clients.unified_api.tapir.script_ui.ScriptUiCommands.show_script_progress",
+          "name": "show_script_progress",
+          "call": "api.tapir.script_ui.show_script_progress",
+          "command": "ShowScriptProgress",
+          "description": "Shows a script's progress in the Tapir Palette between its commands: a ring with the percentage of done out of total (spinning without a total) over the Run button, the given text in place of the script pop-up, and a red Stop button over the star. It answers stopRequested once the user clicks Stop, so the script can stop at a safe point; end puts the palette's buttons back. Nothing is shown while the palette is closed. A long Tapir command the script runs shows its own progress in the same ring and gives it back.",
+          "tapir_version": "3.0.0",
+          "models": [
+            "multiconn_archicad.models.tapir.commands.ShowScriptProgressParameters",
+            "multiconn_archicad.models.tapir.commands.ShowScriptProgressResult"
           ]
         },
         {
@@ -18669,6 +18708,20 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.commands.ExecuteAppCommandParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "ExecuteAppCommandParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.ExecuteAppCommandResult",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "ExecuteAppCommandResult",
+      "kind": "alias"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.commands.ExecuteCommandsParameters",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
@@ -19240,6 +19293,20 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
       "name": "GetAnalyticalVisibilitySettingsResult",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.GetAppCommandsParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "GetAppCommandsParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.GetAppCommandsResult",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "GetAppCommandsResult",
       "kind": "model"
     },
     {
@@ -20738,6 +20805,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
       "name": "GetHotlinkSourceStatusResult",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.GetHotlinksParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "GetHotlinksParameters",
       "kind": "model"
     },
     {
@@ -26405,6 +26479,20 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.commands.ShowScriptProgressParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "ShowScriptProgressParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.ShowScriptProgressResult",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "ShowScriptProgressResult",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.commands.ShowScriptUIParameters",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
@@ -26487,6 +26575,20 @@
       "module": "multiconn_archicad.models.tapir.commands",
       "name": "TeamworkSendResult",
       "kind": "alias"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.TestProgressRingParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "TestProgressRingParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.TestProgressRingResult",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "TestProgressRingResult",
+      "kind": "model"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.TransferMEPSettingsParameters",
@@ -27731,6 +27833,20 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.AppCommand",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "AppCommand",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.AppCommandId",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "AppCommandId",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.ArcData",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -27953,7 +28069,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "AttributeOptions",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DAttributeSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.AttributePropertyDefinitionFilter",
@@ -28257,6 +28374,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.BeamHoleDefaults",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "BeamHoleDefaults",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.BeamHoleModification",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -28408,14 +28532,16 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "BottomType",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairStructureBottomTypeInput"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.BoundaryDisplay",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "BoundaryDisplay",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DBoundaryDisplay"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.BoundaryDisplayMode",
@@ -29352,14 +29478,16 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CrossSection",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairRiserCrossSection"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.CurrPlanConn",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CurrPlanConn",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DPlanConnection"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.CurrentPlanConnectivity",
@@ -29395,6 +29523,13 @@
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CurtainWallAccessoryDetails",
       "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallBoundaryFramePosition",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallBoundaryFramePosition",
+      "kind": "enum"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallClassFrameContourUpdate",
@@ -29453,6 +29588,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameContour",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallFrameContour",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameContourUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -29467,11 +29609,32 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameInfo",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallFrameInfo",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameObjectType",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CurtainWallFrameObjectType",
       "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallFramePanelConnectionHoleUpdate",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallFramePanelConnectionHoleUpdate",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallFrameSettings",
+      "kind": "model"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameType",
@@ -29507,6 +29670,34 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CurtainWallJunctionDetails",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallJunctionPlacement",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallJunctionPlacement",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallMemberCategory",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallMemberCategory",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallMemberInfo",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallMemberInfo",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallMemberSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallMemberSettings",
       "kind": "model"
     },
     {
@@ -29580,11 +29771,32 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallSegmentCategory",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallSegmentCategory",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallSegmentDefaults",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallSegmentDefaults",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallSegmentDetails",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CurtainWallSegmentDetails",
       "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallSegmentType",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallSegmentType",
+      "kind": "enum"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallWithDetails",
@@ -29633,7 +29845,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CutSetting",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DCutSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.DataSafetyPreferences",
@@ -29738,7 +29951,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "DefaultWitnessForm",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.DimensionWitnessForm"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.Defaults",
@@ -30159,7 +30373,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "DimensionWitnessPointContent",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.DimensionWitnessTextContent"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.DimensionWitnessPointText",
@@ -30215,13 +30430,21 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "DocSrc",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DSource"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.Document3DAttributeOptions",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Document3DAttributeOptions",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.Document3DAttributeSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Document3DAttributeSettings",
       "kind": "model"
     },
     {
@@ -30232,10 +30455,24 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.Document3DCutSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Document3DCutSettings",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.Document3DData",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Document3DData",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.Document3DDrawRectangle",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Document3DDrawRectangle",
       "kind": "model"
     },
     {
@@ -30250,7 +30487,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Document3DFilterMode",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Filter3DMode"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.Document3DPlanConnection",
@@ -30271,6 +30509,41 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Document3DSettings",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.Document3DSettingsAC25",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Document3DSettingsAC25",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.Document3DSkeletonOptions",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Document3DSkeletonOptions",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.Document3DSource",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Document3DSource",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.Document3DWindowFilter",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Document3DWindowFilter",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.Document3DWindowSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Document3DWindowSettings",
       "kind": "model"
     },
     {
@@ -30320,7 +30593,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "DrawRect",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DDrawRectangle"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.DrawingAnchorPoint",
@@ -30440,6 +30714,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "DrawingStatus",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.DrawingTitlePreviewMode",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "DrawingTitlePreviewMode",
       "kind": "enum"
     },
     {
@@ -32138,11 +32419,19 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.Filter3DSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "Filter3DSettings",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.Filter3DSettingsUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Filter3DSettingsUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Filter3DSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.FindModelViewOptionParameters",
@@ -32241,7 +32530,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "FrameContour",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.CurtainWallFrameContour"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.GDLDate",
@@ -32265,18 +32555,41 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.GDLParameterValue",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "GDLParameterValue",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.GDLParameterValueType",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "GDLParameterValueType",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.GDLParameterValueUpdate",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "GDLParameterValueUpdate",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.GDLUserGlobal",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "GDLUserGlobal",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GDLParameterValue"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.GDLUserGlobalType",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "GDLUserGlobalType",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GDLParameterValueType"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.GeoReferencingParameters",
@@ -32623,11 +32936,19 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.GridColor",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "GridColor",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.GridColorUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "GridColorUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GridColor"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.GridElementData",
@@ -32655,7 +32976,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "GridParameter",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.ElementGDLParameterData"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.GridParameterDetails",
@@ -32665,11 +32987,19 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.GridSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "GridSettings",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.GridSettingsUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "GridSettingsUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GridSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.Group",
@@ -33271,14 +33601,16 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "InputDirection",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairInputDirection"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.IntPlanConn",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "IntPlanConn",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DPlanConnection"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.IntendedPlanConnectivity",
@@ -34226,7 +34558,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "LibraryPartParameterUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GDLParameterValueUpdate"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.LibraryPartParameterValue",
@@ -34536,6 +34869,13 @@
       "module": "multiconn_archicad.models.tapir.types",
       "name": "LineAttributeOrError",
       "kind": "alias"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.LineCategory",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "LineCategory",
+      "kind": "enum"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.LineDashItem",
@@ -36178,7 +36518,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "NosingType",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairTreadNosingType"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.NotAvailablePropertyValue",
@@ -36262,7 +36603,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "NumberingType",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairNumberingType"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.ObjectData",
@@ -36521,21 +36863,24 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "OpeningSymbolParameter",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GDLParameterValue"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.OpeningSymbolParameterType",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "OpeningSymbolParameterType",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GDLParameterValueType"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.OpeningSymbolParameterUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "OpeningSymbolParameterUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GDLParameterValueUpdate"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.OpeningSymbolParameters",
@@ -36717,7 +37062,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "PhotoRenderFormat",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.ImageFormat"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.PickableAttributeType",
@@ -36731,6 +37077,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "PictureAnchorPoint",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.PictureColorDepth",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "PictureColorDepth",
       "kind": "enum"
     },
     {
@@ -36921,7 +37274,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Position",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairRiserPosition"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.PossibleEnumValue",
@@ -37145,6 +37499,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "ProfileUseWith",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.ProgressRingCancellationSource",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ProgressRingCancellationSource",
       "kind": "enum"
     },
     {
@@ -37703,6 +38064,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.RailingBalusterChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingBalusterChange",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.RailingBalusterDetails",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -37744,6 +38112,34 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "RailingData",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingDefaultNode",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingDefaultNode",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingDefaultNodeChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingDefaultNodeChange",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingDefaultSegment",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingDefaultSegment",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingDefaultSegmentChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingDefaultSegmentChange",
       "kind": "model"
     },
     {
@@ -37810,6 +38206,34 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.RailingHandrailConnectionsChangeItem",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingHandrailConnectionsChangeItem",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingHandrailEndsChangeItem",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingHandrailEndsChangeItem",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingHandrailModel",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingHandrailModel",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingHandrailModelChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingHandrailModelChange",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.RailingHandrailUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -37859,6 +38283,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.RailingNodePost",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingNodePost",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.RailingNodePostUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -37887,10 +38318,25 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.RailingPatternBalusterSetChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingPatternBalusterSetChange",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.RailingPatternBalusterSetUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "RailingPatternBalusterSetUpdate",
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.RailingPatternBalusterSetChange"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingPatternChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingPatternChange",
       "kind": "model"
     },
     {
@@ -37908,11 +38354,19 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.RailingPatternInnerPostChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingPatternInnerPostChange",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.RailingPatternInnerPostUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "RailingPatternInnerPostUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.RailingPatternInnerPostChange"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.RailingPatternInstances",
@@ -37922,18 +38376,27 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.RailingPatternPanelChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingPatternPanelChange",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.RailingPatternPanelUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "RailingPatternPanelUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.RailingPatternPanelChange"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.RailingPatternUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "RailingPatternUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.RailingPatternChange"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.RailingPostDetails",
@@ -37955,6 +38418,13 @@
       "module": "multiconn_archicad.models.tapir.types",
       "name": "RailingRailConnectionBase",
       "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingRailConnectionChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingRailConnectionChange",
+      "kind": "model"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.RailingRailConnectionDetails",
@@ -37985,6 +38455,13 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.RailingRailEndChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingRailEndChange",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.RailingRailEndDetails",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -38011,6 +38488,20 @@
       "module": "multiconn_archicad.models.tapir.types",
       "name": "RailingRailEndType",
       "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingRailModel",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingRailModel",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingRailModelChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingRailModelChange",
+      "kind": "model"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.RailingRailUpdate",
@@ -38059,6 +38550,20 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "RailingSegmentUpdate",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingToprailModel",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingToprailModel",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.RailingToprailModelChange",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "RailingToprailModelChange",
       "kind": "model"
     },
     {
@@ -38304,7 +38809,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Role",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairPartRole"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.RoofClass",
@@ -38673,6 +39179,27 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.SectionMarkerReference",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "SectionMarkerReference",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.SectionMarkerReferringLevel",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "SectionMarkerReferringLevel",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.SectionMarkerType",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "SectionMarkerType",
+      "kind": "enum"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.SectionOrElevationDetailsUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -38787,6 +39314,13 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.ShellContourEdgeType",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ShellContourEdgeType",
+      "kind": "enum"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.ShellCutBodyType",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -38890,14 +39424,16 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Side",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairStructureSideInput"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.SkeletonOptions",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "SkeletonOptions",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DSkeletonOptions"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.Skin",
@@ -39407,6 +39943,13 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairInputDirection",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairInputDirection",
+      "kind": "enum"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairLayout",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -39456,11 +39999,25 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairNumberingType",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairNumberingType",
+      "kind": "enum"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairOutlineNotWritable",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StairOutlineNotWritable",
       "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.StairPartRole",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairPartRole",
+      "kind": "enum"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.StairPolyline",
@@ -39484,11 +40041,19 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairRiserCrossSection",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairRiserCrossSection",
+      "kind": "enum"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairRiserData",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StairRiserData",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairRiserSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.StairRiserDetails",
@@ -39512,11 +40077,19 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairRiserSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairRiserSettings",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairRiserUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StairRiserUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairRiserSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.StairRules",
@@ -39582,6 +40155,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairStructureBottomTypeInput",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairStructureBottomTypeInput",
+      "kind": "enum"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairStructureBottomTypeOrUnknown",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -39593,7 +40173,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StairStructureData",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairStructureSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.StairStructureDetails",
@@ -39638,6 +40219,20 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairStructureSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairStructureSettings",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.StairStructureSideInput",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairStructureSideInput",
+      "kind": "enum"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairStructureSideOrUnknown",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -39677,7 +40272,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StairStructureUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairStructureSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.StairStructureVisibilitySettings",
@@ -39712,7 +40308,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StairTreadData",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairTreadSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.StairTreadDetails",
@@ -39722,6 +40319,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairTreadNosingType",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairTreadNosingType",
+      "kind": "enum"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairTreadPartSettings",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -39729,11 +40333,19 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairTreadSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairTreadSettings",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairTreadUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StairTreadUpdate",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairTreadSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.StairUniformSideSupports",
@@ -39747,6 +40359,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StairVisibilityStoryRange",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.StairWalkingLinePosition",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairWalkingLinePosition",
       "kind": "enum"
     },
     {
@@ -40568,7 +41187,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "WalkingLinePosition",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.StairWalkingLinePosition"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.WallData",
@@ -40680,7 +41300,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "Window3DInfo",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.Document3DWindowSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.WindowByNavigatorItem",
@@ -40771,7 +41392,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "WitnessForm",
-      "kind": "enum"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.DimensionWitnessFormOrUnknown"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.WitnessPointCoordinate",
@@ -41641,6 +42263,14 @@
     {
       "id": "multiconn_archicad.models.tapir.commands.AngleUnitFormat",
       "target": "multiconn_archicad.models.tapir.types.AngleUnitFormat"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.AppCommand",
+      "target": "multiconn_archicad.models.tapir.types.AppCommand"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.AppCommandId",
+      "target": "multiconn_archicad.models.tapir.types.AppCommandId"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.ArcData",
@@ -42939,8 +43569,8 @@
       "target": "multiconn_archicad.models.tapir.types.Filter"
     },
     {
-      "id": "multiconn_archicad.models.tapir.commands.Filter3DSettingsUpdate",
-      "target": "multiconn_archicad.models.tapir.types.Filter3DSettingsUpdate"
+      "id": "multiconn_archicad.models.tapir.commands.Filter3DSettings",
+      "target": "multiconn_archicad.models.tapir.types.Filter3DSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.FindModelViewOptionParameters",
@@ -42975,8 +43605,8 @@
       "target": "multiconn_archicad.models.tapir.types.GDLParameterList"
     },
     {
-      "id": "multiconn_archicad.models.tapir.commands.GDLUserGlobal",
-      "target": "multiconn_archicad.models.tapir.types.GDLUserGlobal"
+      "id": "multiconn_archicad.models.tapir.commands.GDLParameterValue",
+      "target": "multiconn_archicad.models.tapir.types.GDLParameterValue"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.GraphicOverrideCombinationData",
@@ -43055,8 +43685,8 @@
       "target": "multiconn_archicad.models.tapir.types.GridParameterDetails"
     },
     {
-      "id": "multiconn_archicad.models.tapir.commands.GridSettingsUpdate",
-      "target": "multiconn_archicad.models.tapir.types.GridSettingsUpdate"
+      "id": "multiconn_archicad.models.tapir.commands.GridSettings",
+      "target": "multiconn_archicad.models.tapir.types.GridSettings"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.Group",
@@ -44215,10 +44845,6 @@
       "target": "multiconn_archicad.models.tapir.types.PerspectiveProjectionSettings"
     },
     {
-      "id": "multiconn_archicad.models.tapir.commands.PhotoRenderFormat",
-      "target": "multiconn_archicad.models.tapir.types.PhotoRenderFormat"
-    },
-    {
       "id": "multiconn_archicad.models.tapir.commands.PickableAttributeType",
       "target": "multiconn_archicad.models.tapir.types.PickableAttributeType"
     },
@@ -44293,6 +44919,10 @@
     {
       "id": "multiconn_archicad.models.tapir.commands.ProfileData",
       "target": "multiconn_archicad.models.tapir.types.ProfileData"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.ProgressRingCancellationSource",
+      "target": "multiconn_archicad.models.tapir.types.ProgressRingCancellationSource"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.ProjectAttributes",
