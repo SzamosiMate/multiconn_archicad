@@ -33,6 +33,7 @@ discovery can fail before the first command is sent.
 | `RequestError` | Parent for connection, timeout, and response-format errors. |
 | `StandardAPIError` | An official command returned an error. |
 | `TapirCommandError` | A Tapir command returned an error. |
+| `TapirCommandCancelled` | Tapir stopped a read before it finished. |
 | `ArchicadAPIError` | Parent for official and Tapir command errors. |
 | `APIErrorBase` | Parent for request and command errors. |
 | `BatchOperationError` | A batch policy raised because individual results failed. |
@@ -46,6 +47,31 @@ or `NotFullyInitializedError`.
 Generated input and response validation can raise Pydantic `ValidationError`.
 It is not a subclass of `MulticonnArchicadError`. Invalid arguments can also
 raise ordinary Python exceptions such as `ValueError`.
+
+## Handle an interrupted Tapir read
+
+If a user stops an element listing, a partial count can look like a complete
+one. Catch `TapirCommandCancelled` separately from `APIErrorBase` and use the
+result only when the read finishes.
+
+```python
+from multiconn_archicad import TapirCommandCancelled, UnifiedApi
+
+api = UnifiedApi()
+try:
+    result = api.tapir.element.get_all_elements()
+except TapirCommandCancelled as error:
+    print(f"{error.command} stopped before the count was complete.")
+else:
+    print(f"Elements on the plan: {len(result.elements)}")
+```
+
+Core and unified clients raise this exception for interrupted element listings,
+filtering, 2D and 3D bounding boxes, classifications, full and projected element
+details, GDL parameters of elements and property values of elements.
+`error.partial_response` holds the raw add-on dictionary, including any partial
+rows and database results. These rows have not passed model validation.
+Cancelling a picker or dialog still returns its usual result.
 
 ## Separate a failed request from failed items
 

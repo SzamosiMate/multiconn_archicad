@@ -61,6 +61,17 @@ The palette gives the script a target instance, not a `ConnHeader`. Use a direct
 client for this workflow. Applications that need project discovery or switching
 can use the [application architecture](../building-applications/architecture.md).
 
+## Report progress and handle Stop
+
+With Tapir 3.0.0 and the palette open, call
+`api.tapir.script_ui.show_script_progress(text="Checking walls")` between
+steps. Check the returned `stopRequested` flag before starting the next step.
+If it is true, stop at a safe point. In a `finally` block, call
+`api.tapir.script_ui.show_script_progress(end=True)` to restore the controls.
+
+If the user stops a read while it is running, the command can instead
+[raise an exception](../using-the-api/errors.md#handle-an-interrupted-tapir-read).
+
 ## Share the script
 
 For a small tool, share the `.py` file with its inline dependency block.

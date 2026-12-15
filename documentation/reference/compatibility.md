@@ -1,7 +1,7 @@
 # Check compatibility
 
 Use Python 3.12–3.14 and install the Tapir Add-On in the target Archicad instance.
-The package's current supported Tapir version is **2.2.0**. The
+The package's current supported Tapir version is **3.0.0**. The
 [package metadata](../../pyproject.toml) and
 [version constant](../../src/multiconn_archicad/constants.py) are authoritative.
 
@@ -39,9 +39,31 @@ new parameter may still be rejected by an older server. See
 [request serialization](../using-the-api/commands-and-models.md#convert-a-model-to-a-dictionary)
 and the underlying command's version requirements.
 
+## Migrate from v0.11.1 to v0.11.2
+
+Tapir 3.0.0 adds menu command discovery and execution, plus
+[script progress in the palette](../getting-started/tapir-palette.md#report-progress-and-handle-stop).
+When upgrading an existing script, check these cases.
+
+- [Handle interrupted reads](../using-the-api/errors.md#handle-an-interrupted-tapir-read)
+  before using their results. Completed reads keep their usual return shapes.
+- Replace empty update records for libraries, library part metadata or scripts,
+  3D window settings and zone labeling with at least one field to change.
+  Supply `hasValue` or `value` in optional pen and attribute records.
+- Older responses can fail validation. Update camera fixtures with `showFrom`
+  and `showTo` on each set and `waitFrames`, `bezierLengthPrevious`,
+  `bezierLengthNext` and `bezierDirectionAngle` on each camera. Include
+  `layerIndex` on analytical loads. Refresh curtain wall, stair and railing
+  details in both full and projected reads that request those details.
+- Existing imports such as `PhotoRenderFormat` remain available as aliases.
+  Use the field name to distinguish roles when two fields share an enum class.
+
+See the [Tapir 3.0.0 generation record](../../code_generation/documentation/reports/codegen/tapir-3.0.0.md)
+for the scope of the model changes.
+
 ## Migrate from v0.11.0 to v0.11.1
 
-The generated Tapir API now targets Tapir 2.2.0. Existing positional argument
+The generated Tapir API in v0.11.1 targets Tapir 2.2.0. Existing positional argument
 bindings are retained; new options that would shift them are keyword-only.
 Check these contracts when upgrading:
 
