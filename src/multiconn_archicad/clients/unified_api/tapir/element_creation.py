@@ -253,7 +253,10 @@ class ElementCreationCommands:
         Creates associative dimensions on section elements using common wall, slab, beam,
         column, door and window presets: linear by default, or cumulative, baseline or elevation
         dimensions (appearance), e.g. level marks. The preset points of multiple section
-        elements can be merged into one continuous dimension chain via sectionElementIds. For
+        elements can be merged into one continuous dimension chain via sectionElementIds. The
+        SlabTopFace, SlabBottomFace and SlabOuterFaces presets dimension only the top, bottom or
+        both outer faces of slabs, and slab face points at the same level are kept once on an
+        Elevation dimension (mergeCoincidentPoints), so no level mark is drawn twice. For
         Opening tool elements, which Archicad does not associate with dimensions, the
         OpeningEdges preset places fixed points at their edges instead.
 
@@ -544,10 +547,12 @@ class ElementCreationCommands:
         """
         Creates Label elements based on the given parameters, optionally on a given layer. A
         Symbol label can name its label library part in libraryPartName; it starts from the
-        Symbol label settings of the Label tool default or of the favorite in favoriteName. A
-        text label given neither text nor runs keeps the content of the favorite or of the Label
-        tool's current settings, autotext included; with parentElementId and no coordinates this
-        is Document > Label Selected Items: an associative label at its default position.
+        Symbol label settings of the Label tool default or of the favorite in favoriteName, or,
+        when those are a Text label, from the Object tool's pens and attributes at the part's
+        own size. A text label given neither text nor runs keeps the content of the favorite or
+        of the Label tool's current settings, autotext included; with parentElementId and no
+        coordinates this is Document > Label Selected Items: an associative label at its default
+        position.
 
         Args:
             labels_data (list[LabelData]): Array of data to create Labels.
@@ -1352,11 +1357,12 @@ class ElementCreationCommands:
         """
         Creates Zone elements based on the given parameters. Takes the same zone settings as
         ModifyZones (name, number, category, zone stamp, stamp pen, levels, letter size
-        (roomLSize, in millimetres), contour line, cover fill, 3D surface, polygon display and
-        area reduction), applied by the same helpers; the polygon or reference point, and the
-        layer (layerIndex), are only set here. An item whose area would overlap an existing Zone
-        on the same story fails with an error naming that Zone instead of opening Archicad's
-        modal overlap warning, unless its allowOverlap is true.
+        (roomLSize, in millimetres), home story link (linkToSettings), contour line, cover fill,
+        3D surface, polygon display and area reduction), applied by the same helpers; the
+        polygon or reference point, and the layer (layerIndex), are only set here. An item whose
+        area would overlap an existing Zone on the same story fails with an error naming that
+        Zone instead of opening Archicad's modal overlap warning, unless its allowOverlap is
+        true.
 
         Args:
             zones_data (list[ZoneData]): Array of data to create Zones.

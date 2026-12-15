@@ -101,7 +101,7 @@ from multiconn_archicad.models.tapir.types import (
     FailedExecutionResult,
     FoundLibraryPart,
     GDLDate,
-    GDLUserGlobal,
+    GDLParameterValue,
     Library,
     LibraryFileAddition,
     LibraryLocation,
@@ -645,7 +645,7 @@ class LibraryCommands:
         return validated_response.date
 
     def get_gdl_parameters_of_library_parts(
-        self, library_parts: list[LibraryPartGDLParameterQuery]
+        self, library_parts: list[LibraryPartGDLParameterQuery], *, parameter_names: None | list[str] = None
     ) -> list[ErrorItem | LibraryPartGDLParameters]:
         """
         Gets the default GDL parameters (name, display name, type, array dimensions, value,
@@ -657,6 +657,11 @@ class LibraryCommands:
         Args:
             library_parts (list[LibraryPartGDLParameterQuery]): The library parts to read the
                 default GDL parameters of.
+            parameter_names (None | list[str]): Optional. Only the parameters with these GDL
+                variable names are returned (case-insensitive), in the order of the library
+                part, as GetGDLParametersOfElements does. A name a library part does not have is
+                left out. All parameters are returned when it is not given, the ones a subtype
+                inherits from its parents included.
 
         Returns:
             list[ErrorItem | LibraryPartGDLParameters]: The default GDL parameters of each given
@@ -670,6 +675,7 @@ class LibraryCommands:
         """
         params_dict = {
             "libraryParts": library_parts,
+            "parameterNames": parameter_names,
         }
         validated_params = GetGDLParametersOfLibraryPartsParameters(**params_dict)
         response_dict = self._core.post_tapir_command(
@@ -679,15 +685,15 @@ class LibraryCommands:
         validated_response = GetGDLParametersOfLibraryPartsResult.model_validate(response_dict)
         return validated_response.gdlParametersOfLibraryParts
 
-    def get_gdl_user_globals(self) -> list[GDLUserGlobal]:
+    def get_gdl_user_globals(self) -> list[GDLParameterValue]:
         """
         Returns the current GDL global variables the GDL interpreter gets, with their names,
         types and values. Available from Archicad 28.
 
         Returns:
-            list[GDLUserGlobal]: The GDL parameters, in the format GetGDLParametersOfElements
-                uses. Separators, titles and dictionary parameters have no value here and are
-                left out.
+            list[GDLParameterValue]: The GDL parameters, in the format
+                GetGDLParametersOfElements uses. Separators, titles and dictionary parameters
+                have no value here and are left out.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -1899,7 +1905,13 @@ class LibraryCommands:
         """
         Replaces the text of existing sections (scripts, comment, keywords, copyright) of a
         loaded library part, found by its name. Each section is read back after the update, and
-        the output has one execution result per section.
+        the output has one execution result per section. A part of the embedded library that
+        Archicad does not report editable, as in a saved project or one made by
+        CreateLibraryPartFromElements, is changed in a temporary copy that then replaces it,
+        keeping its main GUID, and the libraries are reloaded; there only the scripts, the
+        comment and the keywords with subIdent 0 can be replaced (the author and license of the
+        copyright with SetLibraryPartMetadata). From Archicad 28; before that such a part is
+        refused.
 
         Args:
             name (str): The name of the loaded library part, without the file extension (a

@@ -54,6 +54,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetHotlinkProxyElementTableResult,
     GetHotlinkSourceStatusParameters,
     GetHotlinkSourceStatusResult,
+    GetHotlinksParameters,
     GetHotlinksResult,
     GetLast3DDefaultLevelsParameters,
     GetLast3DDefaultLevelsResult,
@@ -154,7 +155,6 @@ from multiconn_archicad.models.tapir.types import (
     NameToResolve,
     NoteAutoTextKeyword,
     NoteAutotextDetails,
-    PhotoRenderFormat,
     PlaceInfo,
     PlaceSettingsUpdate,
     PrintArea,
@@ -201,14 +201,17 @@ class ProjectCommands:
         """
         Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each
         node's placed instances stay in the project as ordinary elements, no longer tied to the
-        source file.
+        source file. Archicad keeps the node afterwards with no placed instance (GetHotlinks
+        lists it); a node that had no placed instance to break is reported as an error.
 
         Args:
             hotlink_nodes (list[HotlinkNodeReference]): The hotlink nodes to break, from
                 GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances
                 stay in the project as ordinary elements, no longer tied to the source file, as
-                the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef
-                management has to be reserved first (ReserveHotlinkCacheManagement).
+                the Hotlink Manager's Break Hotlink does. Archicad keeps the node afterwards
+                with no placed instance, and a node that had no placed instance to break is an
+                error item. In Teamwork the Hotlink and XRef management has to be reserved first
+                (ReserveHotlinkCacheManagement).
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -506,15 +509,20 @@ class ProjectCommands:
         self, hotlink_nodes: list[HotlinkNodeReference]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's
-        Delete does.
+        Deletes the placed instances of hotlink nodes with their elements, as the Hotlink
+        Manager's Delete does. Archicad keeps the node itself afterwards with no placed instance
+        (GetHotlinks lists it), so each item is an error that says so; a node that had no placed
+        instance to delete is reported as an error too.
 
         Args:
             hotlink_nodes (list[HotlinkNodeReference]): The hotlink nodes to delete, from
-                GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed
-                instances and their elements, as the Hotlink Manager's Delete does; use
-                BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef
-                management has to be reserved first (ReserveHotlinkCacheManagement).
+                GetHotlinks or CreateHotlinkNodes. Each node's placed instances are deleted with
+                their elements, as the Hotlink Manager's Delete does. Archicad keeps the node
+                itself afterwards, with no placed instance, so the item is an error that says
+                the instances were deleted and the node kept; a node that had no placed instance
+                to delete is an error item too; use BreakHotlinkNodes instead to keep the
+                elements. In Teamwork the Hotlink and XRef management has to be reserved first
+                (ReserveHotlinkCacheManagement).
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1013,20 +1021,39 @@ class ProjectCommands:
         validated_response = GetHotlinkSourceStatusResult.model_validate(response_dict)
         return validated_response.hotlinkSourceStatuses
 
-    def get_hotlinks(self) -> list[Hotlink]:
+    def get_hotlinks(self, *, source_location: None | str = None) -> list[Hotlink]:
         """
         Gets the file system locations (path) of the hotlink modules and the instance elements
-        placed from each node. The hotlinks can have tree hierarchy in the project.
+        placed from each node. The hotlinks can have tree hierarchy in the project. Nodes with
+        no placed instance are listed too, with no instances (Archicad 26 and later): those
+        created and not placed yet, and those whose instances were deleted, broken or merged,
+        which Archicad keeps.
+
+        Args:
+            source_location (None | str): Optional. Only the hotlink nodes of this source file
+                are listed (the location of a top level node). Archicad keeps a node it created
+                without a placed instance even after it is deleted, so a script lists the nodes
+                of its own file with it. All nodes are listed when it is not given.
 
         Returns:
-            list[Hotlink]: A list of hotlink nodes.
+            list[Hotlink]: A list of hotlink nodes. At the top level, the nodes with no placed
+                instance (Archicad 26 and later) follow the tree, with an empty instances list:
+                those created and not placed yet (CreateHotlinkNodes), and those whose instances
+                were deleted, broken or merged, which Archicad keeps.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
             RequestError: If there is a network or connection error.
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
-        response_dict = self._core.post_tapir_command("GetHotlinks")
+        params_dict = {
+            "sourceLocation": source_location,
+        }
+        validated_params = GetHotlinksParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetHotlinks",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
         validated_response = GetHotlinksResult.model_validate(response_dict)
         return validated_response.hotlinks
 
@@ -1414,13 +1441,19 @@ class ProjectCommands:
         with the same index (or from floorIndex on). The Archicad API has no merge, so the file
         is placed as a hotlink and the hotlink is broken, in one undo step, and the elements
         that are new afterwards are returned; Archicad leaves them grouped together. A file the
-        project already hotlinks is refused, because breaking would break that hotlink too.
+        project already hotlinks is refused, because breaking would break that hotlink too; a
+        node of the file with no placed instance is used for the merge instead. Archicad keeps
+        the file's node afterwards with no placed instance (GetHotlinks lists it), and a later
+        merge of the file uses it again.
 
         Args:
             source_location (str): Absolute path of the file to merge: an Archicad project
-                (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks:
-                breaking that hotlink would turn its placed instances into ordinary elements
-                too.
+                (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks
+                with placed instances: breaking that hotlink would turn them into ordinary
+                elements too. A node of the file with no placed instance (from
+                CreateHotlinkNodes, or left by an earlier merge) is used for the merge, and
+                Archicad keeps it afterwards with no placed instance; one that takes a single
+                story, or whose reference story is not story 0 of the file, is refused.
             origin (HotlinkOrigin | None): Optional. Where the origin of the file lands in the
                 project. Defaults to the project origin; if z is omitted, it is 0.
             rotation_angle (None | float): Optional rotation about the origin, counter-
@@ -1638,7 +1671,7 @@ class ProjectCommands:
     def photo_render(
         self,
         image_file_path: str,
-        format: None | PhotoRenderFormat = None,
+        format: ImageFormat | None = None,
         scene_name: None | str = None,
         *,
         overwrite: None | bool = None,
@@ -1658,7 +1691,8 @@ class ProjectCommands:
             image_file_path (str): Absolute path of the image file to write. Its folder must
                 exist: a missing folder is refused before anything is rendered. An existing file
                 is overwritten, unless overwrite is false.
-            format (None | PhotoRenderFormat)
+            format (ImageFormat | None): Optional. When omitted, inferred from the extension of
+                imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif).
             scene_name (None | str): Optional. The rendering scene to render with, one of the
                 names GetRenderingScenes returns. It is made the current scene first, as
                 SetCurrentRenderingScene does, and stays current afterwards. Omitted, the
@@ -1884,7 +1918,8 @@ class ProjectCommands:
         Args:
             module_file_path (str): Absolute path of the .mod file to write. An existing file is
                 overwritten, unless overwrite is false. The current window must be a floor plan,
-                section, elevation or detail.
+                section, elevation or detail, or the 3D window, from which the floor plan is
+                used (the front window stays as it is).
             elements (None | list[ElementIdArrayItem]): Optional. The elements that go into the
                 module; omitted, the current selection does, as Save Selection as Module would.
                 Pass GetAllElements for the whole project. Archicad 25 and 26 support the
@@ -1932,8 +1967,9 @@ class ProjectCommands:
         Args:
             image_file_path (str): Absolute path of the image file to write. An existing file is
                 overwritten, unless overwrite is false.
-            format (ImageFormat | None)
-            color_depth (ImageColorDepth | None)
+            format (ImageFormat | None): Optional. When omitted, inferred from the extension of
+                imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif).
+            color_depth (ImageColorDepth | None): Optional, trueColor by default.
             dithered (None | bool): Optional, false by default. Whether the image is dithered
                 when its color depth drops colors.
             entire_drawing (None | bool): Optional, false by default. Whether the image covers
@@ -1980,7 +2016,11 @@ class ProjectCommands:
                 cannot be saved in place. An existing file at the path is overwritten, unless
                 overwrite is false. When omitted, or when it is the project's own file, the
                 project is saved in place, which keeps the refusal of a project opened read-
-                only.
+                only. A save in place of a project opened from an older Archicad version shows
+                Archicad's alert that the file will no longer open in earlier versions, and the
+                command waits until someone answers it (Cancel answers APIERR_READONLY); the API
+                cannot tell such a project apart beforehand, so save it to a new path the first
+                time, after which saves in place work without the alert.
             overwrite (None | bool): Optional, true by default. Only together with projectPath:
                 false refuses to save when a file already exists at projectPath, the project's
                 own file included, and writes nothing.
@@ -2191,7 +2231,7 @@ class ProjectCommands:
             place_info (PlaceSettingsUpdate)
 
         Returns:
-            PlaceInfo
+            PlaceInfo: Read back after the change.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.

@@ -540,3 +540,20 @@ Checks are pinned to each final PR head; pending jobs are not counted as passes.
 | [#3222](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3222) | 9 | 10 | 0 |
 
 All proposals remain drafts for human review. No merge or ready-for-review action was requested.
+
+## Rebase after #2520 — 2026-12-10
+
+#2520 and #3230 merged on 2026-12-02, which ended the hold. All five drafts were 1,627 commits behind main `12e3991ec866fe6e22dc794b5667b8bd5fae0417`. #3218 still merged cleanly and is unchanged. #3217, #3219, #3220 and #3221 were rebased and force-pushed with a lease on their recorded tips.
+
+| Draft | New head | Change |
+| --- | --- | --- |
+| [#3217](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3217) | `7c22b1fb3` | Conflict in `SetOpeningDetails`. Main's `not: {enum: [0.0]}` width/height, its new `linkedStatus` text and its shorter `transformation` text were moved into `OpeningExtrusionParametersUpdate` and `OpeningModificationData`. |
+| [#3219](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3219) | `8234f99fc` | Conflicts carried into `ModelViewOptionDetails` (optional `modelViewOptionId`) and `PlaceInfo` (field descriptions). `PhotoRenderFormat` became `ImageFormat` (shared `ParseImageFileType`). `GridParameter` became `ElementGDLParameterData` (shared `ApplyParameter`). `Filter3DMode` is now generic. The `SetViewOptions` railing note was restored. Main's own `RenovationStatus` (with `Undefined`) collided, so the three-value enum stays inline in `RenovationStatusName`. `surfaceRGB` stays inline because main's 0–1 bounds on `ColorRGB` would otherwise narrow `CreateGraphicalOverrideRule`. 27 definitions. |
+| [#3220](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3220) | `b113b1fe6` | Main's segment `height` bound and `finishSymbolId` were carried over. `StairRiserPositionInput` became `StairRiserPosition`: the reader writes only two values, the setter accepts the same two, and `StairRiserPartSettings` is also a read shape. The "confirmed on Archicad 29 build 5101" evidence was restored. 38 definitions. |
+| [#3221](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3221) | `01133ba32` | Stacked on #3219. `Document3DFilterMode` became `Filter3DMode` (the same `API_3DFilterModeID` names). 30 definitions. Merge #3219 first. |
+
+Validation with the schema merge check: each branch against main, #3221 against #3219, and all five merged in queue order against main. Each run compared 846 commands and 1,538 definitions and found 0 structural differences. A renderer-style description comparison found only intended rewording and the new `ElementGDLParameterData` text. No SDK build or live Archicad test was run.
+
+Claude review was not run: `claude_pr_review.yml` is `disabled_manually` in Tapir, and all four dispatches returned HTTP 422. It needs a maintainer to re-enable it, or a human review instead.
+
+Follow-ups: a separate acceptance PR to point `CreateGraphicalOverrideRule.surfaceRGB` at the bounded `ColorRGB`. Name the #3217 marker-update `oneOf` branches.

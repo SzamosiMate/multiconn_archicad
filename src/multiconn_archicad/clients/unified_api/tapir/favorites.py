@@ -386,7 +386,11 @@ class FavoritesCommands:
         self, favorites_from_elements: list[FavoriteFromElement]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Create favorites from the given elements.
+        Create favorites from the given elements. From Archicad 29 also from MEP elements
+        (routes, terminals, accessories, equipment, fittings, flexible segments, branches and
+        take-offs; from Archicad 30 also electrical panels and devices), with the settings Pick
+        Up Parameters takes from them, a route's with its segment and node settings; for those
+        the folder must exist.
 
         Args:
             favorites_from_elements (list[FavoriteFromElement])
@@ -1044,7 +1048,8 @@ class FavoritesCommands:
         self, favorites_from_elements: list[FavoritesFromElementUpdate]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Update existing favorites from the given elements.
+        Update existing favorites from the given elements. From Archicad 29 also from MEP
+        elements, as CreateFavoritesFromElements.
 
         Args:
             favorites_from_elements (list[FavoritesFromElementUpdate])

@@ -786,7 +786,8 @@ class PropertyCommands:
         """
         Returns the property values of the elements for the given property. It works for
         subelements of hierarchal elements also. With includeAvailability it also tells whether
-        each property is available for the element.
+        each property is available for the element. On cancellation,
+        TapirCommandCancelled.partial_response contains the raw add-on response.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.

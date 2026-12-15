@@ -1,7 +1,7 @@
 {
   "tapir": {
     "analytical": "Read and edit the structural analytical model, including members, loads, supports and connections.",
-    "application": "Inspect the Archicad application, control windows and tools, run command batches, and request interactive input from the user.",
+    "application": "Inspect Archicad, list and run menu commands, control windows and tools, run command batches, and request user input.",
     "attribute": "Read and manage Archicad attributes such as layers, surfaces, building materials and pen tables.",
     "classification": "Read and manage classification systems and items, and inspect or change classifications assigned to elements, attributes and tool defaults.",
     "custom_data": "Read and write custom user data attached to elements.",
@@ -23,7 +23,7 @@
     "project_data": "Store and retrieve script data in the project, including module data and reservation controls.",
     "property": "Read and manage property definitions, groups and values for elements, components, attributes and tool defaults.",
     "revision_management": "Read revision changes, document revisions and issues, and create or update change markers and revision issues.",
-    "script_ui": "Ask users for input through Archicad dialogs, pickers and Tapir script interfaces.",
+    "script_ui": "Ask users for input through Archicad dialogs and pickers. Show script progress in the Tapir Palette and check whether the user requested a stop.",
     "solid_element_operation": "Create and inspect solid element operations, trims and merges, and remove their relationships.",
     "teamwork": "Inspect Teamwork users, rights and reservations, reserve or release project resources, and send or receive changes."
   },

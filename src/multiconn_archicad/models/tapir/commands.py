@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Any, List, Literal, TypeAlias
 from uuid import UUID
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from multiconn_archicad.models.base import APIModel
 
@@ -62,6 +62,8 @@ from .types import (
     AngleDimensionRecreationData,
     AngleDimensionWithDetails,
     AngleUnitFormat,
+    AppCommand,
+    AppCommandId,
     ArcData,
     AssociativeDimensionData,
     AssociativeDimensionOnSectionData,
@@ -386,7 +388,7 @@ from .types import (
     FillAttributeField,
     FillData,
     Filter,
-    Filter3DSettingsUpdate,
+    Filter3DSettings,
     FindModelViewOptionParameters,
     FloorPlanCutPlanePreferences,
     FloorPlanCutPlanePreferencesUpdate,
@@ -395,7 +397,7 @@ from .types import (
     FoundLibraryPart,
     GDLDate,
     GDLParameterList,
-    GDLUserGlobal,
+    GDLParameterValue,
     GraphicOverrideCombinationData,
     GraphicOverrideCombinationDetails,
     GraphicOverrideCombinationId,
@@ -415,7 +417,7 @@ from .types import (
     GridElementData,
     GridElementDetails,
     GridParameterDetails,
-    GridSettingsUpdate,
+    GridSettings,
     Group,
     GroupIdArrayItem,
     GroupUserDataResult,
@@ -705,7 +707,6 @@ from .types import (
     PenTarget,
     PerspectiveProjectionParameters,
     PerspectiveProjectionSettings,
-    PhotoRenderFormat,
     PickableAttributeType,
     PictureData,
     PictureWithDetails,
@@ -725,6 +726,7 @@ from .types import (
     ProfileAttribute,
     ProfileAttributeField,
     ProfileData,
+    ProgressRingCancellationSource,
     ProjectAttributes,
     ProjectDataKey,
     ProjectDataName,
@@ -1137,7 +1139,7 @@ AttachElementsToIssueResult: TypeAlias = SuccessfulExecutionResult | FailedExecu
 class BreakHotlinkNodesParameters(APIModel):
     hotlinkNodes: list[HotlinkNodeReference] = Field(
         ...,
-        description="The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+        description="The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. Archicad keeps the node afterwards with no placed instance, and a node that had no placed instance to break is an error item. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
     )
 
 
@@ -1642,7 +1644,7 @@ class CreateAnalyticalLoadGroupsResult(APIModel):
 class CreateAnalyticalLoadsParameters(APIModel):
     loads: list[AnalyticalPointLoadData | AnalyticalEdgeLoadData | AnalyticalSurfaceLoadData] = Field(
         ...,
-        description="The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData; it is stored with the load only on a CustomEdge or CustomSurface part, as a load on any other part follows the member's own edge or surface.",
+        description="The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created as the DevKit's example creates loads, not from the defaults of its tool, whose reading makes Archicad exit (#3650). A load goes on its layerIndex, else on the layer of its loaded member; a load Archicad puts on another layer than the one asked for is deleted again and reported as an error item. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface and is created without custom data (#3650), so a curve or contour given for it is refused (an error item).",
     )
 
 
@@ -3273,7 +3275,7 @@ class DeleteGraphicOverrideRulesResult(APIModel):
 class DeleteHotlinkNodesParameters(APIModel):
     hotlinkNodes: list[HotlinkNodeReference] = Field(
         ...,
-        description="The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+        description="The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node's placed instances are deleted with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards, with no placed instance, so the item is an error that says the instances were deleted and the node kept; a node that had no placed instance to delete is an error item too; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
     )
 
 
@@ -3640,6 +3642,17 @@ class ElevateElementsResult(APIModel):
     )
 
 
+class ExecuteAppCommandParameters(APIModel):
+    appCommandId: AppCommandId
+    text: str | None = Field(
+        None,
+        description="Run the command only if its menu text is exactly this now, as GetAppCommands returned it, e.g. 'Undo Create Morph'. An Undo given the text of the step it should take back is refused when another script or the user has made a step since. Default: any text.",
+    )
+
+
+ExecuteAppCommandResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
+
+
 class ExecuteCommandsParameters(APIModel):
     commands: list[BatchCommand] = Field(
         ...,
@@ -3753,6 +3766,10 @@ class FilterElementsParameters(APIModel):
 
 class FilterElementsResult(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
+    cancelled: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+    )
 
 
 class FindDimensionStandardParameters(APIModel):
@@ -3833,6 +3850,10 @@ class Get2DBoundingBoxesParameters(APIModel):
 
 class Get2DBoundingBoxesResult(APIModel):
     boundingBoxes2D: list[BoundingBox2DArrayItem | ErrorItem] = Field(..., description="A list of 2D bounding boxes.")
+    cancelled: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+    )
 
 
 class Get3DBoundingBoxesParameters(APIModel):
@@ -3841,6 +3862,10 @@ class Get3DBoundingBoxesParameters(APIModel):
 
 class Get3DBoundingBoxesResult(APIModel):
     boundingBoxes3D: list[BoundingBox3DArrayItem | ErrorItem] = Field(..., description="A list of 3D bounding boxes.")
+    cancelled: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+    )
 
 
 class Get3DCutPlanesResult(APIModel):
@@ -3876,7 +3901,10 @@ class Get3DDocumentSettingsParameters(APIModel):
 
 
 class Get3DDocumentSettingsResult(APIModel):
-    settings: Document3DSettings
+    settings: Document3DSettings = Field(
+        ...,
+        description="The settings of the 3D Document, with the field names of API_DocumentFrom3DType.",
+    )
 
 
 class Get3DGeometryOfElementsParameters(APIModel):
@@ -3913,7 +3941,7 @@ class Get3DProjectionSettingsResult(APIModel):
         None,
         description="The perspective parameters. Present only when isPersp is true.",
     )
-    axonometric: AxonometricProjectionParameters | None = None
+    axonometric: AxonometricProjectionParameters | None = Field(None, description="Present only when isPersp is false.")
 
 
 class Get3DStyleDetailsParameters(APIModel):
@@ -3946,7 +3974,9 @@ class Get3DWindowSettingsResult(APIModel):
 
 class GetActiveGraphicalOverrideCombinationResult(APIModel):
     """The graphic override combination applied to the current window. Empty when the current window has no combination applied."""
-    combinationId: GraphicOverrideCombinationId | None = None
+    combinationId: GraphicOverrideCombinationId | None = Field(
+        None, description="The identifier of the graphic override combination."
+    )
     name: str | None = Field(
         None,
         description="The name of the graphic override combination. Missing when the combination cannot be read, e.g. it was deleted.",
@@ -4147,7 +4177,7 @@ class GetAnalyticalLoadsResult(APIModel):
     loads: list[AnalyticalPointLoadDetails | AnalyticalEdgeLoadDetails | AnalyticalSurfaceLoadDetails | ErrorItem] = (
         Field(
             ...,
-            description="The load of each element, in the order of the input, with its geometry in the Structural Analytical Model and, for an edge or a surface load, its custom data (the curve or contour stored with the element). An element that is not an analytical point, edge or surface load, or whose load cannot be got, is represented by an error object.",
+            description="The load of each element, in the order of the input, with its geometry in the Structural Analytical Model and, for an edge or a surface load, its custom data (the curve or contour stored with a load on a CustomEdge or CustomSurface part, an empty list for a load on any other part). The geometry of a load is in the model once it is updated after the load was created (UpdateAnalyticalModel); before that, reading it can fail with an error object. An element that is not an analytical point, edge or surface load, or whose load cannot be got, is represented by an error object.",
         )
     )
 
@@ -4283,6 +4313,20 @@ class GetAnalyticalVisibilitySettingsResult(APIModel):
     visibilitySettings: AnalyticalVisibilitySettings = Field(
         ...,
         description="The Structural Analytical Model visibility settings, with every field.",
+    )
+
+
+class GetAppCommandsParameters(APIModel):
+    text: str | None = Field(
+        None,
+        description="Only the commands whose menu text contains this text, ignoring case, e.g. 'Undo' or 'Close'. The texts are in the language of Archicad. Default: every command.",
+    )
+
+
+class GetAppCommandsResult(APIModel):
+    appCommands: list[AppCommand] = Field(
+        ...,
+        description="The commands of Archicad's command table (the menu items, the commands of add-ons included) that have a menu text, sorted by their text.",
     )
 
 
@@ -4466,7 +4510,7 @@ class GetAvailableLibraryPartsResult(APIModel):
     libraryParts: list[AvailableLibraryPart]
     skippedCount: int = Field(
         ...,
-        description="Library parts that ACAPI_LibraryPart_Get failed to read. Non-zero means the inventory is partial.",
+        description="Library parts that ACAPI_LibraryPart_Get failed to read. Non-zero means the inventory is partial. An index Archicad reports as invalid (APIERR_BADPARS) holds no library part and is not counted.",
     )
     skippedSample: list[SkippedLibraryPart] | None = Field(
         None,
@@ -4650,6 +4694,10 @@ class GetClassificationsOfElementsResult(APIModel):
         ...,
         description="Order of the ids are the same as in the input. Non-existing elements or non-existing classification systems are represented by error objects.",
     )
+    cancelled: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+    )
 
 
 class GetClassificationsOfToolDefaultsParameters(APIModel):
@@ -4821,8 +4869,14 @@ class GetCurrentViewImageParameters(APIModel):
 
 class GetCurrentViewImageResult(APIModel):
     image: str = Field(..., description="The base64 encoded image, in the requested format.")
-    width: int = Field(..., description="The width of the image in pixels.")
-    height: int = Field(..., description="The height of the image in pixels.")
+    width: int = Field(
+        ...,
+        description="The width of the image in pixels, as encoded (on a Retina Mac twice the window's size in points).",
+    )
+    height: int = Field(
+        ...,
+        description="The height of the image in pixels, as encoded (on a Retina Mac twice the window's size in points).",
+    )
 
 
 class GetCurrentWindowDrawingScaleResult(APIModel):
@@ -4978,6 +5032,10 @@ class GetDetailsOfElementsResult(APIModel):
     detailsOfElements: list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem] = Field(
         ...,
         description="One entry per input element, in the same order as the input elements array. An element that cannot be read, or that does not match the filter, gets an error entry in its place, so the position of an entry tells which input element it belongs to. Without elements, one entry per element that matches the filter.",
+    )
+    cancelled: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
     )
 
 
@@ -5318,7 +5376,7 @@ class GetElementTableParameters(APIModel):
     )
     elements: list[ElementIdArrayItem] | None = Field(
         None,
-        description="The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters.",
+        description="The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters, again for every page, which costs about as much as GetAllElements: for a large project list them once with GetAllElements and pass them here in chunks of about 2000.",
     )
     filters: list[ElementFilter] | None = Field(
         None,
@@ -5340,7 +5398,7 @@ class GetElementTableParameters(APIModel):
     )
     offset: int | None = Field(
         None,
-        description="Skip this many rows: the nextOffset of the previous page. Default: 0.",
+        description="Skip this many rows: the nextOffset of the previous page. Default: 0. Without elements a page costs the same whatever the offset, as every element is listed and counted again.",
         ge=0,
     )
     limit: int | None = Field(None, description="Return at most this many rows. Default: 500.", ge=1, le=5000)
@@ -5669,11 +5727,19 @@ class GetGDLParametersOfElementsParameters(APIModel):
 
 class GetGDLParametersOfElementsResult(APIModel):
     gdlParametersOfElements: list[GDLParameterList] = Field(..., description="The GDL parameters of elements.")
+    cancelled: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+    )
 
 
 class GetGDLParametersOfLibraryPartsParameters(APIModel):
     libraryParts: list[LibraryPartGDLParameterQuery] = Field(
         ..., description="The library parts to read the default GDL parameters of."
+    )
+    parameterNames: list[str] | None = Field(
+        None,
+        description="Optional. Only the parameters with these GDL variable names are returned (case-insensitive), in the order of the library part, as GetGDLParametersOfElements does. A name a library part does not have is left out. All parameters are returned when it is not given, the ones a subtype inherits from its parents included.",
     )
 
 
@@ -5685,7 +5751,7 @@ class GetGDLParametersOfLibraryPartsResult(APIModel):
 
 
 class GetGDLUserGlobalsResult(APIModel):
-    globals: list[GDLUserGlobal] = Field(
+    globals: list[GDLParameterValue] = Field(
         ...,
         description="The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
     )
@@ -5904,8 +5970,18 @@ class GetHotlinkSourceStatusResult(APIModel):
     )
 
 
+class GetHotlinksParameters(APIModel):
+    sourceLocation: str | None = Field(
+        None,
+        description="Optional. Only the hotlink nodes of this source file are listed (the location of a top level node). Archicad keeps a node it created without a placed instance even after it is deleted, so a script lists the nodes of its own file with it. All nodes are listed when it is not given.",
+    )
+
+
 class GetHotlinksResult(APIModel):
-    hotlinks: list[Hotlink] = Field(..., description="A list of hotlink nodes.")
+    hotlinks: list[Hotlink] = Field(
+        ...,
+        description="A list of hotlink nodes. At the top level, the nodes with no placed instance (Archicad 26 and later) follow the tree, with an empty instances list: those created and not placed yet (CreateHotlinkNodes), and those whose instances were deleted, broken or merged, which Archicad keeps.",
+    )
 
 
 class GetHotspotsOfElementsParameters(APIModel):
@@ -7518,6 +7594,10 @@ class GetPropertyValuesOfElementsResult(APIModel):
         ...,
         description="The order of the outer list is that of the given elements. The order of the inner lists are that of the given properties.",
     )
+    cancelled: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
+    )
 
 
 class GetPublisherSetsResult(APIModel):
@@ -7531,7 +7611,7 @@ class GetQuantitiesOfElementsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
     minOpeningSize: float | None = Field(
         None,
-        description="Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. Default value is 0, so every opening is subtracted.",
+        description="Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. A wall with an opening whose conditional surfaces Archicad does not change by it gets an error item that says so. Archicad ignores it (seen in Archicad 26 and 28 German, 29 international and 30 international and German): the conditional surfaces follow the project's calculation rules. Default value is 0, so every opening is subtracted.",
         ge=0.0,
     )
     calculateInOneCall: bool | None = Field(
@@ -7871,7 +7951,7 @@ class GetSunSettingsResult(APIModel):
         description="The time zone offset of the project location in minutes, as Archicad stores it.",
     )
     sunPosition: SunPosition = Field(..., description="The sun position for the project's date, time and location.")
-    sunLight: SunLightSettings | None = None
+    sunLight: SunLightSettings | None = Field(None, description="Missing when Archicad cannot report them.")
 
 
 class GetSurfaceQuantitiesOfElementsParameters(APIModel):
@@ -8241,7 +8321,9 @@ class GetZoneReductionsResult(APIModel):
 
 class GetZoneStampOfDefaultsResult(APIModel):
     stamp: ZoneStampOfDefaults = Field(..., description="The zone stamp of the Zone tool defaults.")
-    category: ZoneStampCategory | None = None
+    category: ZoneStampCategory | None = Field(
+        None, description="Absent when the defaults refer to no existing Zone Category."
+    )
 
 
 class GrantElementsParameters(APIModel):
@@ -8601,7 +8683,7 @@ MergeElementsResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResu
 class MergeFileParameters(APIModel):
     sourceLocation: str = Field(
         ...,
-        description="Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks: breaking that hotlink would turn its placed instances into ordinary elements too.",
+        description="Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks with placed instances: breaking that hotlink would turn them into ordinary elements too. A node of the file with no placed instance (from CreateHotlinkNodes, or left by an earlier merge) is used for the merge, and Archicad keeps it afterwards with no placed instance; one that takes a single story, or whose reference story is not story 0 of the file, is refused.",
     )
     origin: HotlinkOrigin | None = Field(
         None,
@@ -8783,7 +8865,7 @@ class ModifyCurtainWallPanelsResult(APIModel):
 class ModifyCurtainWallsParameters(APIModel):
     curtainWallsWithDetails: list[CurtainWallWithDetails] = Field(
         ...,
-        description="Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset and nominalWidth, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+        description="Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
     )
 
 
@@ -8999,6 +9081,12 @@ class ModifyLibraryListParameters(APIModel):
     remove: list[LibraryToRemove] | None = Field(
         None, description="Loaded libraries to remove, each by its name or by its path."
     )
+
+    @model_validator(mode="after")
+    def _require_nonempty_record(self):
+        if not any(getattr(self, name) is not None for name in type(self).model_fields):
+            raise ValueError("At least one field must be supplied")
+        return self
 
 
 class ModifyLibraryListResult(APIModel):
@@ -9598,7 +9686,10 @@ class PhotoRenderParameters(APIModel):
         None,
         description="Optional, true by default. false refuses to render when a file already exists at imageFilePath, and writes nothing.",
     )
-    format: PhotoRenderFormat | None = None
+    format: ImageFormat | None = Field(
+        None,
+        description="Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif).",
+    )
     sceneName: str | None = Field(
         None,
         description="Optional. The rendering scene to render with, one of the names GetRenderingScenes returns. It is made the current scene first, as SetCurrentRenderingScene does, and stays current afterwards. Omitted, the current scene is used.",
@@ -10587,7 +10678,7 @@ class RunParameterScriptOfElementsResult(APIModel):
 class SaveAsModuleFileParameters(APIModel):
     moduleFilePath: str = Field(
         ...,
-        description="Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail.",
+        description="Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail, or the 3D window, from which the floor plan is used (the front window stays as it is).",
     )
     overwrite: bool | None = Field(
         None,
@@ -10611,8 +10702,11 @@ class SaveCurrentWindowAsImageParameters(APIModel):
         None,
         description="Optional, true by default. false refuses to save when a file already exists at imageFilePath, and writes nothing.",
     )
-    format: ImageFormat | None = None
-    colorDepth: ImageColorDepth | None = None
+    format: ImageFormat | None = Field(
+        None,
+        description="Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif).",
+    )
+    colorDepth: ImageColorDepth | None = Field(None, description="Optional, trueColor by default.")
     dithered: bool | None = Field(
         None,
         description="Optional, false by default. Whether the image is dithered when its color depth drops colors.",
@@ -10668,7 +10762,7 @@ SaveProjectAsArchiveResult: TypeAlias = SuccessfulExecutionResult | FailedExecut
 class SaveProjectParameters(APIModel):
     projectPath: str | None = Field(
         None,
-        description="Optional. Full path of a .pln file to save the project to, as File > Save As does: the open project then refers to that file. This saves an untitled project, or one opened from an older Archicad version, which cannot be saved in place. An existing file at the path is overwritten, unless overwrite is false. When omitted, or when it is the project's own file, the project is saved in place, which keeps the refusal of a project opened read-only.",
+        description="Optional. Full path of a .pln file to save the project to, as File > Save As does: the open project then refers to that file. This saves an untitled project, or one opened from an older Archicad version, which cannot be saved in place. An existing file at the path is overwritten, unless overwrite is false. When omitted, or when it is the project's own file, the project is saved in place, which keeps the refusal of a project opened read-only. A save in place of a project opened from an older Archicad version shows Archicad's alert that the file will no longer open in earlier versions, and the command waits until someone answers it (Cancel answers APIERR_READONLY); the API cannot tell such a project apart beforehand, so save it to a new path the first time, after which saves in place work without the alert.",
     )
     overwrite: bool | None = Field(
         None,
@@ -10839,7 +10933,10 @@ class Set3DDocumentSettingsResult(APIModel):
 
 
 class Set3DFilterAndCutSettingsParameters(APIModel):
-    settings: Filter3DSettingsUpdate
+    settings: Filter3DSettings = Field(
+        ...,
+        description="The settings to change, in the form Get3DFilterAndCutSettings returns. Only the given keys are changed.",
+    )
     rebuild: bool | None = Field(
         None,
         description="If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false.",
@@ -10866,6 +10963,12 @@ class Set3DWindowSettingsParameters(APIModel):
     zoomScaleY: float | None = Field(None, description="The vertical zoom scale of the 3D projection.", gt=0.0)
     zoomDispX: float | None = Field(None, description="The horizontal displacement (pan) of the 3D projection.")
     zoomDispY: float | None = Field(None, description="The vertical displacement (pan) of the 3D projection.")
+
+    @model_validator(mode="after")
+    def _require_nonempty_record(self):
+        if not any(getattr(self, name) is not None for name in type(self).model_fields):
+            raise ValueError("At least one field must be supplied")
+        return self
 
 
 class Set3DWindowSettingsResult(APIModel):
@@ -10899,7 +11002,7 @@ SetAnalyticalGenerationSettingsToNoRuleResult: TypeAlias = SuccessfulExecutionRe
 class SetAnalyticalReleasesParameters(APIModel):
     releases: list[ElementAnalyticalRelease] = Field(
         ...,
-        description="The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole.",
+        description="The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole. The release of a beam or column has one release description for each end (partRefType BegVertex and EndVertex); a release without them is refused. Rigid at every component is no hinge.",
     )
 
 
@@ -11424,7 +11527,10 @@ class SetGraphicOverrideRuleOrderResult(APIModel):
 
 
 class SetGridSettingsParameters(APIModel):
-    settings: GridSettingsUpdate
+    settings: GridSettings = Field(
+        ...,
+        description="The grid settings to change, in the form GetGridSettings returns. Only the given keys are changed; a color may give only some of its components.",
+    )
 
 
 class SetHotlinkDesignOptionTablesParameters(APIModel):
@@ -11759,10 +11865,7 @@ SetMasterLayoutContextResult: TypeAlias = SuccessfulExecutionResult | FailedExec
 
 
 class SetOpeningDefaultParameters(APIModel):
-    extrusionParameters: OpeningExtrusionParametersUpdate | None = Field(
-        None,
-        description="The size and extrusion settings to change, with the names GetOpeningDetails returns. The ones left out are not changed.",
-    )
+    extrusionParameters: OpeningExtrusionParametersUpdate | None = None
     floorPlanParameters: OpeningFloorPlanParametersUpdate | None = Field(
         None,
         description="The floor plan settings to change, with the names GetOpeningDefault returns. The ones left out are not changed.",
@@ -11827,7 +11930,7 @@ class SetPlaceSettingsParameters(APIModel):
 
 
 class SetPlaceSettingsResult(APIModel):
-    placeInfo: PlaceInfo
+    placeInfo: PlaceInfo = Field(..., description="Read back after the change.")
 
 
 class SetProjectDataParameters(APIModel):
@@ -12128,6 +12231,12 @@ class SetZoneLabelingSettingsParameters(APIModel):
         description="The name of the Label Favorite that is placed on each new Zone by the automatic labeling.",
     )
 
+    @model_validator(mode="after")
+    def _require_nonempty_record(self):
+        if not any(getattr(self, name) is not None for name in type(self).model_fields):
+            raise ValueError("At least one field must be supplied")
+        return self
+
 
 SetZoneLabelingSettingsResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
 
@@ -12265,6 +12374,38 @@ class ShowNotificationBubbleResult(APIModel):
     )
 
 
+class ShowScriptProgressParameters(APIModel):
+    text: str | None = Field(
+        None,
+        description="What the script is doing, shown in place of the script pop-up, e.g. 'Numbering doors' or 'Check 12 of 35: walls'.",
+    )
+    done: int | None = Field(
+        None,
+        description="How many of total are done. Accepted for older scripts; the palette shows a spinner, no count.",
+        ge=0,
+    )
+    total: int | None = Field(
+        None,
+        description="How many steps there are. Accepted for older scripts; the palette shows a spinner, no count.",
+        ge=0,
+    )
+    end: bool | None = Field(
+        None,
+        description="true: the script is done; the palette puts its buttons back. The progress also goes away when a script the palette started ends. Default: false.",
+    )
+
+
+class ShowScriptProgressResult(APIModel):
+    shown: bool = Field(
+        ...,
+        description="The Tapir Palette is open and shows the progress. false when it is closed: the script runs on as before.",
+    )
+    stopRequested: bool = Field(
+        ...,
+        description="The user clicked the red Stop button since the script began showing its progress. The script should stop at its next safe point and then call this command with end.",
+    )
+
+
 class ShowScriptUIParameters(APIModel):
     htmlContent: str = Field(
         ...,
@@ -12396,6 +12537,34 @@ TeamworkReceiveResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionRe
 
 
 TeamworkSendResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
+
+
+class TestProgressRingParameters(APIModel):
+    steps: int | None = Field(None, description="How many steps to count. Default: 50.", ge=1, le=10000)
+    stepMilliseconds: int | None = Field(
+        None,
+        description="The pause after each step, in milliseconds, so that a person can watch the ring and press Esc or the Stop button. Default: 100 (5 seconds for 50 steps).",
+        ge=0,
+        le=1000,
+    )
+    countable: bool | None = Field(
+        None,
+        description="false: show the ring as for a single Archicad call Tapir cannot count in, spinning with no percentage. Default: true.",
+    )
+    showProgress: bool | None = Field(
+        None,
+        description="false: show nothing, and nothing stops the count. Default: true.",
+    )
+
+
+class TestProgressRingResult(APIModel):
+    stepsCompleted: int = Field(..., description="The steps counted: all of them, unless the count was stopped.")
+    cancelled: bool = Field(..., description="Esc or the Stop button stopped the count.")
+    cancelledBy: ProgressRingCancellationSource
+    paletteShown: bool = Field(
+        ...,
+        description="The Tapir Palette was open, so the ring was drawn in it. Whether Archicad also showed it while the command ran only a person can tell.",
+    )
 
 
 class TransferMEPSettingsParameters(APIModel):
@@ -12613,7 +12782,7 @@ class UpdateZonesParameters(APIModel):
     )
     zones: list[ElementIdArrayItem] | None = Field(
         None,
-        description="Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and clears the selection when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected.",
+        description="Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and may leave them selected when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected; as a call with the list may leave its Zones selected, give the Zones to update in zones (all of them from GetElementsByType) rather than rely on the selection being empty.",
     )
 
 

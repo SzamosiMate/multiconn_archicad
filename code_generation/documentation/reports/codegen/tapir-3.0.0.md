@@ -1,0 +1,9 @@
+# Tapir 3.0.0 generation record
+
+Updated Tapir 2.2.0 at MultiConn v0.11.1 (`9e6f74d`) from the tagged 3.0.0 documentation schemas. Four wire commands add three unified methods because Developer Commands stay core-only. No commands were removed. Seventy existing command contracts change through their own or referenced schemas. Pydantic adds 68 public type names and nine command models with no removals. Counting nested changes under existing names, 144 types and 69 command models change, including the projected detail model. Eight command models change directly.
+
+[Schema patches](../../../shared/schema_patching.py) retire 269 expanded Temporary operations and add 17 for curtain wall, section marker, progress and railing names and sharing. No existing operations changed category. The remaining 131 Permanent, 24 ordinary Temporary, two gated and seven source-review operations are unchanged. [Compatibility aliases](../../../shared/model_aliases.py) preserve 44 names including implicit document and witness enums. See [active tracking](../../schema-patch-tracking.md) for release criteria, deferred selectors and missing object types.
+
+The signature baseline covers 936 shipped methods. [Core](../../../../src/multiconn_archicad/clients/core/core_commands.py) raises `TapirCommandCancelled` on interrupted reads for 11 commands identified by the released `CancelledFlag` reference. The 12 unified methods keep their completed return shapes. The exception retains the raw add-on response. Interactive cancellation remains a normal result.
+
+Four methods require additional response fields for camera, analytical load or element details. The cleaner restores the one-field minimum on ten closed models, including six existing contracts that affect nine methods. The audit checks numbered names against the unpatched schema. Both passes reuse successful downloads by tagged URL.

@@ -260,7 +260,10 @@ class AnalyticalCommands:
         """
         Creates structural analysis load combinations, optionally with their load factors, in
         one undo step and returns their identifiers. The combination type is available from
-        Archicad 27.
+        Archicad 27. A combination is read back after it is created; when Archicad did not keep
+        its nationalStandard or type (Archicad 29 keeps a nationalStandard only for the ANS
+        category and a type only for categories other than ANS and ALS), it is deleted again and
+        its item is an error that names them.
 
         Args:
             load_combinations (list[AnalyticalLoadCombinationData]): The load combinations to
@@ -330,10 +333,15 @@ class AnalyticalCommands:
         Args:
             loads (list[AnalyticalEdgeLoadData | AnalyticalPointLoadData |
                 AnalyticalSurfaceLoadData]): The loads to create, as GetAnalyticalLoads returns
-                them without their geometry. Each is created from the defaults of its tool. An
-                edge load needs the curve and a surface load the contour it is applied on, in
-                customData; it is stored with the load only on a CustomEdge or CustomSurface
-                part, as a load on any other part follows the member's own edge or surface.
+                them without their geometry. Each is created as the DevKit's example creates
+                loads, not from the defaults of its tool, whose reading makes Archicad exit
+                (#3650). A load goes on its layerIndex, else on the layer of its loaded member;
+                a load Archicad puts on another layer than the one asked for is deleted again
+                and reported as an error item. An edge load on a CustomEdge part needs the curve
+                and a surface load on a CustomSurface part the contour it is applied on, in
+                customData. A load on any other part follows the member's own edge or surface
+                and is created without custom data (#3650), so a curve or contour given for it
+                is refused (an error item).
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -656,8 +664,11 @@ class AnalyticalCommands:
                 AnalyticalSurfaceLoadDetails | ErrorItem]: The load of each element, in the
                 order of the input, with its geometry in the Structural Analytical Model and,
                 for an edge or a surface load, its custom data (the curve or contour stored with
-                the element). An element that is not an analytical point, edge or surface load,
-                or whose load cannot be got, is represented by an error object.
+                a load on a CustomEdge or CustomSurface part, an empty list for a load on any
+                other part). The geometry of a load is in the model once it is updated after the
+                load was created (UpdateAnalyticalModel); before that, reading it can fail with
+                an error object. An element that is not an analytical point, edge or surface
+                load, or whose load cannot be got, is represented by an error object.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -1095,7 +1106,9 @@ class AnalyticalCommands:
         Args:
             releases (list[ElementAnalyticalRelease]): The element and its new release, as
                 GetAnalyticalReleases returns it. The release replaces the element's release as
-                a whole.
+                a whole. The release of a beam or column has one release description for each
+                end (partRefType BegVertex and EndVertex); a release without them is refused.
+                Rigid at every component is no hinge.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
