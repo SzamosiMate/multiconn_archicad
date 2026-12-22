@@ -364,6 +364,7 @@ def apply_permanent_patches(master_defs: dict[str, Any]):
         "ModifyAssociativeDimensionsParameters": ("dimensionsWithDetails", "AssociativeDimensionWithDetails"),
         "ModifyCurtainWallFramesParameters": ("framesWithDetails", "CurtainWallFrameWithDetails"),
         "ModifyCurtainWallClassesParameters": ("curtainWallsWithClasses", "CurtainWallClassModificationData"),
+        "SetRenovationStatusOfElementsParameters": ("elementsWithRenovationStatus", "ElementWithRenovationStatus"),
     }
 
     for parent_model, (field_name, new_model_name) in element_modification_datatypes.items():
@@ -448,11 +449,25 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     # Keep curtain-wall and section enums distinct from existing element types.
     extract_inline_schema(master_defs, "CurtainWallDetails", ["segmentDefaults"], "CurtainWallSegmentDefaults")
     extract_inline_enum(master_defs, "CurtainWallSegmentDefaults", ["segmentType"], "CurtainWallSegmentType")
-    extract_inline_enum(master_defs, "CurtainWallDetails", ["junctionPlacement"], "CurtainWallJunctionPlacement")
     extract_inline_enum(master_defs, "CurtainWallMemberInfo", ["category"], "CurtainWallMemberCategory")
     extract_inline_enum(master_defs, "SectionMarkerReference", ["markerType"], "SectionMarkerType")
     extract_inline_enum(master_defs, "SectionMarkerReference", ["referringLevel"], "SectionMarkerReferringLevel")
     extract_inline_enum(master_defs, "TestProgressRingResult", ["cancelledBy"], "ProgressRingCancellationSource")
+
+    # Distinguish selectors and partial edits from read models.
+    extract_inline_schema(master_defs, "GetCamerasParameters", ["cameraSets", "items"], "CameraSetIdArrayItem")
+    extract_inline_schema(master_defs, "CurtainWallWithDetails", ["segment"], "CurtainWallSegmentUpdate")
+    extract_inline_schema(master_defs, "HatchWithDetails", ["areaTextLeaderPoints"], "HatchAreaTextLeaderPoints")
+
+    # Share equivalent read and write fields without generating competing Python types.
+    replace_inline_schema_with_ref(master_defs, "CurtainWallSegmentDetails", ["segmentType"], "CurtainWallSegmentType", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "CurtainWallSegmentSettings", ["segmentType"], "CurtainWallSegmentType", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "CurtainWallMemberType", ["category"], "CurtainWallMemberCategory", preserve_description=True)  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "ZoneWithDetails", ["boundaryMethod"], "ZoneBoundaryMethod", preserve_description=True)  # fmt: skip
+    extract_inline_enum(master_defs, "SectionElevationDetails", ["distantAreaUncutSurfaceFillType"], "DistantAreaUncutSurfaceFillType")  # fmt: skip
+    replace_inline_schema_with_ref(master_defs, "SectionElevationSettableDetails", ["distantAreaUncutSurfaceFillType"], "DistantAreaUncutSurfaceFillType", preserve_description=True)  # fmt: skip
+    extract_inline_schema(master_defs, "ModelViewOptionGDLOption", ["supersetGuid"], "SupersetGuid")
+    replace_inline_schema_with_ref(master_defs, "ModelViewOptionGDLOptionUpdate", ["supersetGuid"], "SupersetGuid", preserve_description=True)  # fmt: skip
 
     # Default and placed nodes share post models, with separate read and update contracts.
     extract_inline_schema(master_defs, "RailingNodeDetails", ["post"], "RailingNodePost")
@@ -501,6 +516,7 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     # Retain the client color bounds and three-value renovation status.
     replace_inline_schema_with_ref(master_defs, "CreateGraphicalOverrideRuleParameters", ["surfaceRGB"], "ColorRGB", preserve_description=True)  # fmt: skip
     extract_inline_enum(master_defs, "RenovationStatusName", ["status"], "RenovationStatus")
+    replace_inline_schema_with_ref(master_defs, "ElementWithRenovationStatus", ["renovationStatus"], "RenovationStatus", preserve_description=True)  # fmt: skip
 
 
 def apply_ref_validation_gated_patches(master_defs: dict[str, Any]):

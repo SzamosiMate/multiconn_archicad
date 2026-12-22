@@ -121,6 +121,7 @@ from .types import (
     CameraModificationData,
     CameraSet,
     CameraSetData,
+    CameraSetIdArrayItem,
     CameraSetModificationData,
     CancelledFlag,
     ChangeExecutionResults,
@@ -314,6 +315,7 @@ from .types import (
     ElementPropertyValues,
     ElementQuantityDetails,
     ElementRelationsOrError,
+    ElementRenovationStatusOrError,
     ElementReservationStatus,
     ElementSetData,
     ElementSetDetails,
@@ -338,6 +340,7 @@ from .types import (
     ElementUserData,
     ElementUserDataUpdate,
     ElementWithMarkerParameters,
+    ElementWithRenovationStatus,
     Elements,
     ElementsByIFCIds,
     ElementsOfDesignOptionOrError,
@@ -412,7 +415,6 @@ from .types import (
     GraphicalOverrideStyle,
     GridElementData,
     GridElementDetails,
-    GridParameterDetails,
     GridSettings,
     GroupIdArrayItem,
     GroupIdOrError,
@@ -3250,6 +3252,10 @@ class GetCalculationUnitsResult(TypedDict):
     angle: AngleUnitFormat
 
 
+class GetCamerasParameters(TypedDict):
+    cameraSets: NotRequired[list[CameraSetIdArrayItem]]
+
+
 class GetCamerasResult(TypedDict):
     cameraSets: list[CameraSet]
 
@@ -4033,21 +4039,7 @@ class GetGridElementDefaultsParameters(TypedDict):
     pass
 
 
-class GetGridElementDefaultsResult(TypedDict):
-    elementId: NotRequired[ElementId]
-    variation: str
-    floorIndex: int
-    layerIndex: int
-    pos: Coordinate2D
-    angle: float
-    length: float
-    xRatio: float
-    yRatio: float
-    useXYFixSize: bool
-    level: float
-    libInd: int
-    libraryPartName: str
-    parameters: list[GridParameterDetails]
+GetGridElementDefaultsResult: TypeAlias = GridElementDetails
 
 
 class GetGridElementsParameters(TypedDict):
@@ -5107,6 +5099,14 @@ class GetRenovationStatusNamesResult(TypedDict):
     renovationStatuses: list[RenovationStatusName | ErrorItem]
 
 
+class GetRenovationStatusOfElementsParameters(TypedDict):
+    elements: Elements
+
+
+class GetRenovationStatusOfElementsResult(TypedDict):
+    renovationStatuses: list[ElementRenovationStatusOrError]
+
+
 class GetReservationStatusOfElementsParameters(TypedDict):
     elements: Elements
 
@@ -5448,6 +5448,10 @@ class GetView2DTransformationsParameters(TypedDict):
 
 class GetView2DTransformationsResult(TypedDict):
     transformations: list[ViewTransformationsOrError]
+
+
+class GetViewOptionsParameters(TypedDict):
+    includeGDLOptions: NotRequired[bool]
 
 
 class GetViewOptionsResult(TypedDict):
@@ -5993,6 +5997,7 @@ class ModifyMEPPreferenceTablesParameters(TypedDict):
     tablesToAdd: NotRequired[list[MEPPreferenceTableAddition]]
     tables: NotRequired[list[MEPPreferenceTableChange]]
     tablesToDelete: NotRequired[list[str]]
+    referenceIdsToAdd: NotRequired[list[MEPReferenceId]]
     referenceIdsToDelete: NotRequired[list[MEPReferenceId]]
     anglesToAdd: NotRequired[list[float]]
     anglesToDelete: NotRequired[list[float]]
@@ -6003,6 +6008,7 @@ class ModifyMEPPreferenceTablesResult(TypedDict):
     tables: ExecutionResults
     deletedTables: ExecutionResults
     referenceSet: NotRequired[ExecutionResult]
+    addedReferenceIds: NotRequired[ExecutionResult]
     addedAngles: NotRequired[ExecutionResult]
     angleSet: NotRequired[ExecutionResult]
 
@@ -7449,7 +7455,7 @@ class SetLayoutSettingsResult(TypedDict):
 
 
 class SetLibrariesParameters(TypedDict):
-    libraries: list[LibraryLocation]
+    libraries: list[LibraryLocation | Library]
 
 
 SetLibrariesResult: TypeAlias = ExecutionResult
@@ -7715,6 +7721,16 @@ class SetPropertyValuesOfElementsParameters(TypedDict):
 class SetPropertyValuesOfElementsResult(TypedDict):
     dryRun: NotRequired[DryRunFlag]
     executionResults: ChangeExecutionResults
+
+
+class SetRenovationStatusOfElementsParameters(TypedDict):
+    elementsWithRenovationStatus: list[ElementWithRenovationStatus]
+    dryRun: NotRequired[DryRun]
+
+
+class SetRenovationStatusOfElementsResult(TypedDict):
+    executionResults: ExecutionResults
+    dryRun: NotRequired[DryRunFlag]
 
 
 class SetSectionsAndElevationsDetailsParameters(TypedDict):

@@ -2318,7 +2318,9 @@ class AttributeCommands:
         slabs, meshes, morphs, curtain walls, beams, columns, stairs and interior elevations,
         the tool defaults, the Favorites (with their sub-elements: a curtain wall's frame and
         panel classes, a stair's structures), the other attributes that refer to it (composites,
-        building materials, surfaces, profiles, MEP systems) and the graphic override rules.
+        building materials, surfaces, profiles, MEP systems) and the graphic override rules,
+        both the style they override with and the conditions of their criterion that hold the
+        attribute's index (Building Material, Surface, Zone Category, Fill, Line Type, ...).
         Only then is the old attribute deleted. The new attribute has a new attribute id
         (Archicad does not keep a given id); its name, definition and attribute folder are the
         old ones. Elements on a hidden or locked layer cannot be changed, so their layers are
@@ -2377,8 +2379,9 @@ class AttributeCommands:
         recreated at its new index (free indices below it are filled with temporary layers,
         which are deleted again), gets the old layer's state in every layer combination, and
         then every element of the old layer is moved to it, in the floor plan and in every view
-        and layout database, with the tool defaults on that layer. Only when the old layer is
-        empty everywhere is it deleted, and the new layer gets its name, flags and folder. If an
+        and layout database, with the tool defaults on that layer and the graphic override rules
+        whose criterion holds its index (a Layer condition). Only when the old layer is empty
+        everywhere is it deleted, and the new layer gets its name, flags and folder. If an
         element cannot be moved (it is locked, not reserved in Teamwork, or comes from a
         hotlinked module), that layer is left as it was. The new layer has a new attribute id;
         Favorites that use the layer are not updated. Archicad keeps the shown, locked and
@@ -2386,15 +2389,16 @@ class AttributeCommands:
         the current window and in every layer combination, and starts shown and unlocked in the
         other open windows. The model elements that sections, elevations, interior elevations
         and 3D documents show of the layer come back on the new layer when those views are
-        rebuilt (listed as viewsToRebuild). dryRun lists the elements and tool defaults on each
-        layer without changing anything. The whole call is one undo step. Available from
-        Archicad 27.
+        rebuilt (listed as viewsToRebuild). dryRun lists the elements, tool defaults and graphic
+        override rules of each layer without changing anything. The whole call is one undo step.
+        Available from Archicad 27.
 
         Args:
             layers (list[Layer]): The layers to move to a new index, handled in the given order.
             dry_run (None | bool): Only list what would change (the elements on each layer, the
-                tools whose default layer it is, the elements that block the move) without
-                changing anything. The default is false.
+                tools whose default layer it is, the graphic override rules whose criterion
+                refers to it, the elements that block the move) without changing anything. The
+                default is false.
             max_placeholders (None | int): Every free index below newIndex is filled with a
                 temporary layer first (about 20 ms each), so a newIndex far above the highest
                 index in use takes long. A layer that needs more temporary layers than this is

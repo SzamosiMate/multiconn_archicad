@@ -1089,6 +1089,18 @@ class PanelConnectionHole(TypedDict):
     w: float
 
 
+class CurtainWallFrameGeometry(TypedDict):
+    """
+    The geometry of a placed curtain wall frame (API_CWFrameType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the frame back.
+    """
+
+    begCoordinate: NotRequired[Coordinate3D]
+    endCoordinate: NotRequired[Coordinate3D]
+    orientationVector: NotRequired[Coordinate3D]
+    begRel: NotRequired[Coordinate2D]
+    endRel: NotRequired[Coordinate2D]
+
+
 CurtainWallFrameObjectType: TypeAlias = Literal[
     "Invisible", "GDL", "InvisibleConnectedTurning", "InvisibleConnectedStill"
 ]
@@ -1154,19 +1166,17 @@ CurtainWallPatternSize: TypeAlias = float
 CurtainWallSegmentCategory: TypeAlias = Literal["System", "Custom"]
 
 
-class CurtainWallSegmentDetails(TypedDict):
-    begCoordinate: Coordinate3D
-    endCoordinate: Coordinate3D
-    extrusionVector: Coordinate3D
-    gridOrigin: Coordinate3D
-    gridAngle: float
-    homeStoryLevel: NotRequired[float]
+class CurtainWallSegmentGeometry(TypedDict):
+    """
+    The geometry of a placed curtain wall segment (API_CWSegmentType), under the names GetDetailsOfElements reads it with on the segment. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the segment back.
+    """
+
+    begCoordinate: NotRequired[Coordinate3D]
+    endCoordinate: NotRequired[Coordinate3D]
+    gridOrigin: NotRequired[Coordinate3D]
     arcOrigin: NotRequired[Coordinate3D]
+    extrusionVector: NotRequired[Coordinate3D]
     isNegativeArc: NotRequired[bool]
-    pen: int
-    category: CurtainWallSegmentCategory
-    contourCount: int
-    patternCellCount: int
 
 
 CurtainWallSegmentType: TypeAlias = Literal["Line", "Arc"]
@@ -1308,6 +1318,16 @@ DimensionTextFillOrderOrUnknown: TypeAlias = Literal[
 ]
 
 
+class DimensionTextLeaderLine(TypedDict):
+    """
+    The leader line of one dimension text, in the coordinates GetDimensionData returns the witness points in (API note begC, midC, endC). The text is placed at its end.
+    """
+
+    begin: Coordinate2D
+    middle: NotRequired[Coordinate2D]
+    end: Coordinate2D
+
+
 DimensionTextPlacementMethod: TypeAlias = Literal[
     "Classic", "Flexible", "Centered", "Off", "Unknown"
 ]
@@ -1365,6 +1385,11 @@ class DisplayValueEnumId(TypedDict):
 
     type: Literal["displayValue"]
     displayValue: str
+
+
+DistantAreaUncutSurfaceFillType: TypeAlias = Literal[
+    "PenColor", "MaterialColorShaded", "MaterialColorNonShaded"
+]
 
 
 class Document3DAttributeOptions(TypedDict):
@@ -3022,6 +3047,10 @@ class GetUserGSIDResult(TypedDict):
     organizationIds: NotRequired[list[str]]
 
 
+class GetViewOptionsParameters(TypedDict):
+    includeGDLOptions: NotRequired[bool]
+
+
 class GetZoneLabelingSettingsResult(TypedDict):
     isAutomaticLabelingOn: bool
     selectedFavoriteName: NotRequired[str]
@@ -3362,6 +3391,16 @@ class GuidId(TypedDict):
     """
 
     guid: Guid
+
+
+class HatchAreaTextLeaderPoints(TypedDict):
+    """
+    The points of the leader line of the area text (note.begC, midC and endC of the Archicad API), as GetElementFields reads them. Written on their own, first, with every write path of the API, and read back: Archicad keeps none of them, so the item fails, naming them, and the hatch is put back as it was (see the limits page).
+    """
+
+    begin: NotRequired[Coordinate2D]
+    middle: NotRequired[Coordinate2D]
+    end: NotRequired[Coordinate2D]
 
 
 HatchFillCategory: TypeAlias = Literal["Drafting", "Cut", "Cover"]
@@ -3882,6 +3921,18 @@ class LayoutPreferencesUpdate(TypedDict):
     masterItemsColor: NotRequired[ColorRGB]
     useOwnMasterItemsColor: NotRequired[bool]
     adjustDrawingFrameToViewZoom: NotRequired[bool]
+
+
+class LeftOutFace(TypedDict):
+    """
+    A face (or a whole body) of an element's 3D model that TriangulatePolygonsOfElements with convex: true could not decompose into convex polygons.
+    """
+
+    bodyIndex: int
+    faceIndex: NotRequired[int]
+    curved: NotRequired[bool]
+    vertexCount: NotRequired[int]
+    reason: str
 
 
 LegacyRoofContourDisplay: TypeAlias = Literal["AllVisibleContours", "OnlyTheTopSurface"]
@@ -5050,14 +5101,6 @@ class ModelStoryCount(TypedDict):
 
 class ModelToScreenParameters(TypedDict):
     coordinates: list[Coordinate3D]
-
-
-class SupersetGuid(TypedDict):
-    """
-    The id of another option set that has all of the functionality of this one. When it is given, this set is filled but not shown in the Model View Options dialog.
-    """
-
-    guid: Guid
 
 
 class ModelViewOptionGDLOptionId(TypedDict):
@@ -6500,7 +6543,7 @@ class RailingHorizontalPositionChange(TypedDict):
 
 class RailingModelViewOptions(TypedDict):
     """
-    The railing options of the model view options (API_RailingModelViewOptions; Model View Options > Railing Options), every field by its API name: the railing components shown in the floor plan and the schematic 3D display. GetViewOptions and GetModelViewOptionDetails return all of them; SetViewOptions takes any of them and reads them back. Archicad 29 does not keep the railing2DDisplayComp* fields changed through ACAPI_Navigator_ChangeViewOptions, so SetViewOptions reports such a change as not kept.
+    The railing options of the model view options (API_RailingModelViewOptions; Model View Options > Railing Options), every field by its API name: the railing components shown in the floor plan and the schematic 3D display. GetViewOptions and GetModelViewOptionDetails return all of them; SetViewOptions takes any of them and reads them back. Archicad does not keep the seven railing2DDisplayComp* fields changed through ACAPI_Navigator_ChangeViewOptions (seen in Archicad 29 and 30), so SetViewOptions reports such a change as not kept. The window takes them from a stored combination when it is switched to it by its index (modelViewOptionIndex). Any change without an index, of on-screen view options too, turns all seven on again (seen in Archicad 30).
     """
 
     railing3DDetailLevel: NotRequired[int]
@@ -6577,6 +6620,15 @@ class RailingRailUpdate(TypedDict):
 RailingReferenceLineLocation: TypeAlias = Literal["Left", "Center", "Right"]
 
 
+RailingSegmentRelativeSkewingAngle: TypeAlias = bool
+
+
+RailingSegmentSkewAngle: TypeAlias = float
+
+
+RailingSegmentSlantAngle: TypeAlias = float
+
+
 class RailingToprailModel(TypedDict):
     """
     The top rail model of a railing segment (API_RailingSegmentType::defToprail), from which Archicad makes the segment's top rail.
@@ -6597,10 +6649,11 @@ class RailingToprailModelChange(TypedDict):
 
 class RailingToprailUpdate(TypedDict):
     """
-    Changes to the top rail of a segment (API_RailingToprailType).
+    Changes to the top rail of a segment (API_RailingToprailType): give visible, symbolId or both.
     """
 
-    visible: bool
+    visible: NotRequired[bool]
+    symbolId: NotRequired[RailingRailSymbolChange]
 
 
 class RailingVerticalPosition(TypedDict):
@@ -7253,10 +7306,6 @@ class SetLast3DDefaultLevelsParameters(TypedDict):
     levels: list[float]
 
 
-class SetLibrariesParameters(TypedDict):
-    libraries: list[LibraryLocation]
-
-
 class SetLibraryPartCustomSectionParameters(TypedDict):
     name: str
     sectionId: int
@@ -7421,7 +7470,9 @@ ShellContourEdgeType: TypeAlias = Literal[
 ]
 
 
-ShellCutBodyTypeUpdate: TypeAlias = Literal["UpwardsExtrusion", "DownwardsExtrusion"]
+ShellCutBodyTypeUpdate: TypeAlias = Literal[
+    "Editable", "UpwardsExtrusion", "DownwardsExtrusion"
+]
 
 
 class ShellCutPolygon(TypedDict):
@@ -8023,6 +8074,14 @@ StairStructureTypeOrUnknown: TypeAlias = Literal[
 ]
 
 
+class StairSubelementSettings(TypedDict):
+    """
+    Settings for modifying one placed tread, riser or structure of a stair (StairTread, StairRiser, StairStructure; GetSubelementsOfHierarchicalElements lists them). Only visible: whether this one part is shown. It is read back, and a value Archicad did not keep is an error. The settings of all treads, risers and structures of a role are those of the stair (treads, risers and structures of ModifyStairs).
+    """
+
+    visible: bool
+
+
 StairSymbolPart: TypeAlias = Literal["Visible", "Hidden", "Unknown"]
 
 
@@ -8153,6 +8212,23 @@ class StoredGDLParameter(TypedDict):
             "Open",
         ]
     ]
+
+
+class StoredGDLParameterUpdate(TypedDict):
+    """
+    A GDL parameter to change. A StoredGDLParameter can be given as it is: the fields other than name, type and value are accepted and not used. Attribute indices (types LineType, Material, FillPattern, BuildingMaterial, Profile) and pens are the ones of the open project; the same index can be another attribute in another project.
+    """
+
+    name: str
+    value: NotRequired[Any]
+    type: NotRequired[str]
+    displayName: NotRequired[str]
+    index: NotRequired[int]
+    dimension1: NotRequired[int]
+    dimension2: NotRequired[int]
+    valueDescription: NotRequired[str]
+    itemDescriptions: NotRequired[list[str]]
+    flags: NotRequired[list[str]]
 
 
 StoryInsertionPosition: TypeAlias = Literal["Above", "Below"]
@@ -8297,6 +8373,14 @@ class SunPosition(TypedDict):
 
     azimuth: float
     altitude: float
+
+
+class SupersetGuid(TypedDict):
+    """
+    The id of another option set that has all of the functionality of this one. When it is given, this set is filled but not shown in the Model View Options dialog.
+    """
+
+    guid: Guid
 
 
 SurfaceAttributeField: TypeAlias = Literal[
@@ -9046,6 +9130,28 @@ class Zoom(TypedDict):
     yMin: float
     xMax: float
     yMax: float
+
+
+class ModelViewOptionGDLOptionUpdateWithName(TypedDict):
+    """
+    The parameters to change of a GDL option set (a library page of the Model View Options dialog). An item of gdlOptions of GetModelViewOptionDetails can be given as it is, also one read in another project.
+    """
+
+    name: str
+    guid: NotRequired[ModelViewOptionGDLOptionId]
+    supersetGuid: NotRequired[SupersetGuid]
+    parameters: list[StoredGDLParameterUpdate]
+
+
+class ModelViewOptionGDLOptionUpdateWithGuid(TypedDict):
+    """
+    The parameters to change of a GDL option set (a library page of the Model View Options dialog). An item of gdlOptions of GetModelViewOptionDetails can be given as it is, also one read in another project.
+    """
+
+    name: NotRequired[str]
+    guid: ModelViewOptionGDLOptionId
+    supersetGuid: NotRequired[SupersetGuid]
+    parameters: list[StoredGDLParameterUpdate]
 
 
 class ActiveRenovationFilterById(TypedDict):
@@ -10436,20 +10542,6 @@ class CurtainWallFrameClass(TypedDict):
     frameContour: CurtainWallFrameContour
 
 
-class CurtainWallFrameDetails(TypedDict):
-    homeStoryLevel: NotRequired[float]
-    begCoordinate: Coordinate3D
-    endCoordinate: Coordinate3D
-    orientationVector: Coordinate3D
-    panelConnectionHole: PanelConnectionHole
-    frameContour: CurtainWallFrameContour
-    segmentIndex: float
-    className: str
-    type: CurtainWallFrameType
-    classIndex: int
-    objectType: CurtainWallFrameObjectType
-
-
 class CurtainWallFrameInfo(TypedDict):
     """
     What Archicad keeps in a default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData) besides its settings: the frame class, the library part and the fields that describe one placed frame, which the default frame does not use. Read only: ModifyCurtainWalls does not take them.
@@ -10475,7 +10567,7 @@ class CurtainWallFrameInfo(TypedDict):
 
 class CurtainWallFrameSettings(TypedDict):
     """
-    The settings of a kind of default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData), which GetDetailsOfElements reads and ModifyCurtainWalls writes. Lengths are in meters. When written, only the given keys are changed.
+    The settings of a curtain wall frame (an API_CWFrameType): of a kind of default frame of the curtain wall itself (cornerFrameData or boundaryFrameData), which ModifyCurtainWalls writes, or of a placed frame, which ModifyCurtainWallFrames writes; GetDetailsOfElements reads both. Lengths are in meters. When written, only the given keys are changed.
     """
 
     cutLinePen: NotRequired[int]
@@ -10490,6 +10582,16 @@ class CurtainWallFrameSettings(TypedDict):
     connectionPriority: NotRequired[int]
 
 
+class CurtainWallLibraryPart(TypedDict):
+    """
+    The library part of a curtain wall frame, junction or accessory (API_CWFrameType, API_CWJunctionType or API_CWAccessoryType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo, junctionInfo, accessoryInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep.
+    """
+
+    hasLibraryPart: NotRequired[bool]
+    libraryPartGuid: NotRequired[Guid]
+    libraryPartIndex: NotRequired[int]
+
+
 class CurtainWallMemberInfo(TypedDict):
     """
     What Archicad keeps in the default junction or accessory of a curtain wall (API_CurtainWallType::junctionData or accessoryData) besides its setting: its category and library part. Read only: ModifyCurtainWalls does not take them.
@@ -10500,6 +10602,15 @@ class CurtainWallMemberInfo(TypedDict):
     hasLibraryPart: bool
     libraryPartGuid: Guid
     libraryPartIndex: int
+
+
+class CurtainWallMemberType(TypedDict):
+    """
+    The category and library part of a curtain wall's default junction or accessory (API_CWJunctionType or API_CWAccessoryType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the curtain wall back. Archicad keeps the libraryPartIndex of the junction, none of the other keys (see the limits page).
+    """
+
+    category: NotRequired[CurtainWallMemberCategory]
+    libraryPart: NotRequired[CurtainWallLibraryPart]
 
 
 class CurtainWallPanelClass(TypedDict):
@@ -10539,12 +10650,39 @@ class CurtainWallPattern(TypedDict):
 
 class CurtainWallSegmentDefaults(TypedDict):
     """
-    The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. Read only.
+    The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. ModifyCurtainWalls takes it in segmentDefaults: pen and gridAngle are kept, category and segmentType are refused (see the limits page).
     """
 
     pen: int
     category: CurtainWallSegmentCategory
     gridAngle: float
+    segmentType: NotRequired[CurtainWallSegmentType]
+
+
+class CurtainWallSegmentDetails(TypedDict):
+    begCoordinate: Coordinate3D
+    endCoordinate: Coordinate3D
+    extrusionVector: Coordinate3D
+    gridOrigin: Coordinate3D
+    gridAngle: float
+    homeStoryLevel: NotRequired[float]
+    arcOrigin: NotRequired[Coordinate3D]
+    isNegativeArc: NotRequired[bool]
+    pen: int
+    category: CurtainWallSegmentCategory
+    segmentType: NotRequired[CurtainWallSegmentType]
+    contourCount: int
+    patternCellCount: int
+
+
+class CurtainWallSegmentSettings(TypedDict):
+    """
+    The settings of a curtain wall segment (API_CWSegmentType): of the curtain wall's default segment data or of a placed segment. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.
+    """
+
+    pen: NotRequired[int]
+    category: NotRequired[CurtainWallSegmentCategory]
+    gridAngle: NotRequired[float]
     segmentType: NotRequired[CurtainWallSegmentType]
 
 
@@ -10919,7 +11057,7 @@ class DimensionWitnessExtensionLine(TypedDict):
 
 class DimensionWitnessPointText(TypedDict):
     """
-    The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, and the text's position. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, customText for a custom text and textPosition for a text moved by hand).
+    The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine for a text with a leader line and textPosition for a text moved by hand without one).
     """
 
     index: int
@@ -10928,6 +11066,8 @@ class DimensionWitnessPointText(TypedDict):
     superscript: NotRequired[bool]
     resetTextPosition: NotRequired[bool]
     textPosition: NotRequired[Coordinate2D]
+    useLeaderLine: NotRequired[bool]
+    leaderLine: NotRequired[DimensionTextLeaderLine]
 
 
 class Document3DAttributeSettings(TypedDict):
@@ -11177,6 +11317,7 @@ class ElementCategoryValueId(TypedDict):
 
 class ElementConvexPolygons(TypedDict):
     convexPolygons: list[ConvexPolygon]
+    leftOutFaces: NotRequired[list[LeftOutFace]]
 
 
 class ElementDescriptor(TypedDict):
@@ -11325,6 +11466,9 @@ class ElementMirrorData(TypedDict):
     copy: NotRequired[bool]
 
 
+ElementOrMEPElementType: TypeAlias = ElementType | MEPElementType
+
+
 class ElementPolygonVertexIds(TypedDict):
     contours: list[PolygonVertexIdContour]
 
@@ -11368,6 +11512,17 @@ ElementQuantities: TypeAlias = (
     | BeamSegmentQuantities
     | StairQuantities
 )
+
+
+class ElementRenovationStatus(TypedDict):
+    """
+    The renovation status of an element.
+    """
+
+    renovationStatus: RenovationStatusOrUndefined
+
+
+ElementRenovationStatusOrError: TypeAlias = ElementRenovationStatus | ErrorItem
 
 
 class ElementReservationStatus(TypedDict):
@@ -11451,6 +11606,11 @@ class ElementUserDataUpdate(TypedDict):
     elementId: ElementId
     userData: NotRequired[list[UserDataPair]]
     keysToDelete: NotRequired[list[UserDataKey]]
+
+
+class ElementWithRenovationStatus(TypedDict):
+    elementId: ElementId
+    renovationStatus: RenovationStatus
 
 
 Elements: TypeAlias = list[ElementIdArrayItem]
@@ -12339,23 +12499,6 @@ class GetGraphicalOverrideStyleOfElementsParameters(TypedDict):
     elements: Elements
 
 
-class GetGridElementDefaultsResult(TypedDict):
-    elementId: NotRequired[ElementId]
-    variation: str
-    floorIndex: int
-    layerIndex: int
-    pos: Coordinate2D
-    angle: float
-    length: float
-    xRatio: float
-    yRatio: float
-    useXYFixSize: bool
-    level: float
-    libInd: int
-    libraryPartName: str
-    parameters: list[GridParameterDetails]
-
-
 class GetGroupsOfElementsParameters(TypedDict):
     elements: Elements
 
@@ -12897,6 +13040,14 @@ class GetRenovationFiltersResult(TypedDict):
 
 class GetRenovationStatusNamesResult(TypedDict):
     renovationStatuses: list[RenovationStatusName | ErrorItem]
+
+
+class GetRenovationStatusOfElementsParameters(TypedDict):
+    elements: Elements
+
+
+class GetRenovationStatusOfElementsResult(TypedDict):
+    renovationStatuses: list[ElementRenovationStatusOrError]
 
 
 class GetReservationStatusOfElementsParameters(TypedDict):
@@ -14047,6 +14198,8 @@ class GridElementDetails(TypedDict):
     pos: Coordinate2D
     angle: float
     length: float
+    begCoordinate: Coordinate2D
+    endCoordinate: Coordinate2D
     xRatio: float
     yRatio: float
     useXYFixSize: bool
@@ -15815,6 +15968,11 @@ class ModelViewOptionGDLOption(TypedDict):
     parameters: list[StoredGDLParameter]
 
 
+ModelViewOptionGDLOptionUpdate: TypeAlias = (
+    ModelViewOptionGDLOptionUpdateWithName | ModelViewOptionGDLOptionUpdateWithGuid
+)
+
+
 class ModelViewOptions(TypedDict):
     """
     Fields of API_ModelViewOptions, with the curtainWall, stair and railing parts as nested objects.
@@ -15865,24 +16023,6 @@ class ModifyCurtainWallPanelsResult(TypedDict):
 
 class ModifyCurtainWallsResult(TypedDict):
     executionResults: ExecutionResults
-
-
-class DetailMarkersWithDetail(TypedDict):
-    elementId: ElementId
-    name: NotRequired[str]
-    id: NotRequired[str]
-    clipPolygon: NotRequired[list[Coordinate2D]]
-    polygonArcs: NotRequired[list[PolyArc]]
-    penIndex: NotRequired[int]
-    lineTypeIndex: NotRequired[int]
-    angle: NotRequired[float]
-    isHorizontalMarker: NotRequired[bool]
-    constructionElementsOnly: NotRequired[bool]
-    markerPenIndex: NotRequired[int]
-
-
-class ModifyDetailMarkersParameters(TypedDict):
-    detailMarkersWithDetails: list[DetailMarkersWithDetail]
 
 
 class ModifyDetailMarkersResult(TypedDict):
@@ -16028,6 +16168,7 @@ class ModifyMEPPreferenceTablesParameters(TypedDict):
     tablesToAdd: NotRequired[list[MEPPreferenceTableAddition]]
     tables: NotRequired[list[MEPPreferenceTableChange]]
     tablesToDelete: NotRequired[list[str]]
+    referenceIdsToAdd: NotRequired[list[MEPReferenceId]]
     referenceIdsToDelete: NotRequired[list[MEPReferenceId]]
     anglesToAdd: NotRequired[list[float]]
     anglesToDelete: NotRequired[list[float]]
@@ -16038,6 +16179,7 @@ class ModifyMEPPreferenceTablesResult(TypedDict):
     tables: ExecutionResults
     deletedTables: ExecutionResults
     referenceSet: NotRequired[ExecutionResult]
+    addedReferenceIds: NotRequired[ExecutionResult]
     addedAngles: NotRequired[ExecutionResult]
     angleSet: NotRequired[ExecutionResult]
 
@@ -16178,6 +16320,7 @@ class SkylightsWithDetail(TypedDict):
     useObjectLineTypes: NotRequired[bool]
     useObjectMaterials: NotRequired[bool]
     useObjectSectionAttributes: NotRequired[bool]
+    wallCutUsing: NotRequired[bool]
 
 
 class ModifySkylightsParameters(TypedDict):
@@ -17698,6 +17841,7 @@ class Layers(TypedDict):
     elements: Elements
     blockedElements: NotRequired[Elements]
     toolDefaults: list[ElementType]
+    overrideRules: NotRequired[list[str]]
     placeholders: int
     warnings: NotRequired[list[str]]
     viewsToRebuild: Databases
@@ -18067,7 +18211,7 @@ class SearchLibraryPartsResult(TypedDict):
 
 class SectionMarkerReference(TypedDict):
     """
-    The marker reference of a Section or an Elevation (API_CutPlaneType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.
+    The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.
     """
 
     markerType: NotRequired[SectionMarkerType]
@@ -18510,6 +18654,16 @@ class SetPropertyValuesOfElementsResult(TypedDict):
     executionResults: ChangeExecutionResults
 
 
+class SetRenovationStatusOfElementsParameters(TypedDict):
+    elementsWithRenovationStatus: list[ElementWithRenovationStatus]
+    dryRun: NotRequired[DryRun]
+
+
+class SetRenovationStatusOfElementsResult(TypedDict):
+    executionResults: ExecutionResults
+    dryRun: NotRequired[DryRunFlag]
+
+
 class SetSectionsAndElevationsDetailsResult(TypedDict):
     executionResults: ExecutionResults
 
@@ -18676,12 +18830,16 @@ class ShellWithDetails(TypedDict):
     beginAngle: NotRequired[float]
     slantAngle: NotRequired[float]
     distortionAngle: NotRequired[float]
+    distortionDirection: NotRequired[Coordinate2D]
+    level: NotRequired[float]
     segmentType: NotRequired[ShellSegmentType]
     segmentsByCircle: NotRequired[int]
     segmentsByArc: NotRequired[int]
     segmentedSurfaces: NotRequired[bool]
     cutBodyType: NotRequired[ShellCutBodyTypeUpdate]
     junctionOrder: NotRequired[int]
+    linkToSettings: NotRequired[LinkToSettings]
+    edgeTrim: NotRequired[ShellEdgeTrim]
     displayOption: NotRequired[DisplayOption]
     viewDepthLimitation: NotRequired[ViewDepthLimitation]
     isAutoOnStoryVisibility: NotRequired[bool]
@@ -18779,6 +18937,7 @@ class SkylightDetails(TypedDict):
     useObjectLineTypes: NotRequired[bool]
     useObjectMaterials: NotRequired[bool]
     useObjectSectionAttributes: NotRequired[bool]
+    wallCutUsing: NotRequired[bool]
 
 
 class SkylightRecreationData(TypedDict):
@@ -19630,6 +19789,7 @@ class ViewOptions(TypedDict):
 
     modelViewOptions: ModelViewOptions
     onScreenViewOptions: dict[str, Any]
+    gdlOptions: NotRequired[list[ModelViewOptionGDLOption]]
 
 
 class ViewOptionsUpdate(TypedDict):
@@ -19639,6 +19799,7 @@ class ViewOptionsUpdate(TypedDict):
 
     modelViewOptions: NotRequired[ModelViewOptions]
     onScreenViewOptions: NotRequired[dict[str, Any]]
+    gdlOptions: NotRequired[list[ModelViewOptionGDLOptionUpdate]]
 
 
 class ViewSettings(TypedDict):
@@ -19863,6 +20024,7 @@ class WallWithDetails(TypedDict):
     displayOption: NotRequired[DisplayOption]
     viewDepthLimitation: NotRequired[ViewDepthLimitation]
     useCompositePriority: NotRequired[bool]
+    connectionPriority: NotRequired[int]
     linkToSettings: NotRequired[LinkToSettings]
     inheritEndSurface: NotRequired[bool]
     alignTexture: NotRequired[bool]
@@ -20010,6 +20172,11 @@ class WindowWithDetails(TypedDict):
     useObjectMaterials: NotRequired[bool]
     directionType: NotRequired[WindowDoorDirectionType]
     fixPoint: NotRequired[WindowDoorFixPoint]
+    jambDepthLeft: NotRequired[float]
+    jambDepthRight: NotRequired[float]
+    jambDepthHead: NotRequired[float]
+    jambDepthSill: NotRequired[float]
+    wallCutUsing: NotRequired[bool]
 
 
 class WorkingUnitPreferences(TypedDict):
@@ -20556,6 +20723,8 @@ class AngleDimensionData(TypedDict):
     pen: NotRequired[int]
     textHeight: NotRequired[float]
     textPen: NotRequired[int]
+    textContent: NotRequired[LevelDimensionTextContent]
+    customText: NotRequired[str]
     onlyDimensionText: NotRequired[bool]
     textPosition: NotRequired[AngleDimensionTextPosition]
     textDirection: NotRequired[AngleDimensionTextDirection]
@@ -20576,6 +20745,8 @@ class AngleDimensionDetails(TypedDict):
     pen: int
     textHeight: float
     textPen: int
+    textContent: NotRequired[LevelDimensionTextContent]
+    customText: NotRequired[str]
     onlyDimensionText: bool
     textPosition: AngleDimensionTextPosition
     textDirection: AngleDimensionTextDirectionOrUnknown
@@ -20598,6 +20769,8 @@ class AngleDimensionWithDetails(TypedDict):
     pen: NotRequired[int]
     textHeight: NotRequired[float]
     textPen: NotRequired[int]
+    textContent: NotRequired[LevelDimensionTextContent]
+    customText: NotRequired[str]
     onlyDimensionText: NotRequired[bool]
     textPosition: NotRequired[AngleDimensionTextPosition]
     textDirection: NotRequired[AngleDimensionTextDirection]
@@ -20791,6 +20964,8 @@ class AssociativeWitnessPoint(TypedDict):
     nodeId: NotRequired[float]
     vertexIndex: NotRequired[int]
     contourIndex: NotRequired[int]
+    content: NotRequired[DimensionWitnessTextContent]
+    customText: NotRequired[str]
 
 
 class AttachElementsToIssueParameters(TypedDict):
@@ -20961,6 +21136,8 @@ class BeamWithDetails(TypedDict):
     profileId: NotRequired[AttributeId]
     holes: NotRequired[list[BeamHoleModification]]
     holeDefaults: NotRequired[BeamHoleDefaults]
+    junctionSequence: NotRequired[int]
+    linkToSettings: NotRequired[LinkToSettings]
     segments: NotRequired[list[BeamSegmentModification]]
     begCut: NotRequired[BeamEndCut]
     endCut: NotRequired[BeamEndCut]
@@ -21044,6 +21221,10 @@ class CameraModificationData(TypedDict):
     sun: NotRequired[ProjectionSunSettings]
     pen: NotRequired[int]
     waitFrames: NotRequired[int]
+
+
+class CameraSetIdArrayItem(TypedDict):
+    cameraSetElementId: ElementId
 
 
 class CameraSetModificationData(TypedDict):
@@ -21335,6 +21516,7 @@ class ColumnWithDetails(TypedDict):
     buildingMaterialId: NotRequired[AttributeId]
     profileId: NotRequired[AttributeId]
     veneer: NotRequired[ColumnVeneer]
+    linkToSettings: NotRequired[LinkToSettings]
     begCut: NotRequired[BeamEndCut]
     endCut: NotRequired[BeamEndCut]
     segments: NotRequired[list[ColumnSegmentSurfacesModification]]
@@ -21463,6 +21645,8 @@ class CoordinateWitnessPoint(TypedDict):
     superscript: NotRequired[bool]
     textPositionFixed: NotRequired[bool]
     textPosition: NotRequired[Coordinate2D]
+    useLeaderLine: NotRequired[bool]
+    leaderLine: NotRequired[DimensionTextLeaderLine]
 
 
 class CopyElementsParameters(TypedDict):
@@ -22145,10 +22329,41 @@ class CurtainWallDetails(TypedDict):
     panelClasses: NotRequired[list[CurtainWallPanelClass]]
 
 
+class CurtainWallFrameClassFields(TypedDict):
+    """
+    The class fields of a curtain wall frame (API_CWFrameType): of the curtain wall's corner or boundary frames, or of a placed frame. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the element back.
+    """
+
+    className: NotRequired[str]
+    deleteFlag: NotRequired[bool]
+    isDefaultSubElement: NotRequired[bool]
+    libraryPart: NotRequired[CurtainWallLibraryPart]
+
+
+class CurtainWallFrameDetails(TypedDict):
+    homeStoryLevel: NotRequired[float]
+    begCoordinate: Coordinate3D
+    endCoordinate: Coordinate3D
+    orientationVector: Coordinate3D
+    panelConnectionHole: PanelConnectionHole
+    frameContour: CurtainWallFrameContour
+    segmentIndex: float
+    className: str
+    type: CurtainWallFrameType
+    classIndex: int
+    objectType: CurtainWallFrameObjectType
+    settings: NotRequired[CurtainWallFrameSettings]
+    geometry: NotRequired[CurtainWallFrameGeometry]
+    classFields: NotRequired[CurtainWallFrameClassFields]
+
+
 class CurtainWallFrameWithDetails(TypedDict):
     frameId: ElementId
     frameContour: NotRequired[CurtainWallFrameContourUpdate]
     classIndex: NotRequired[int]
+    geometry: NotRequired[CurtainWallFrameGeometry]
+    classFields: NotRequired[CurtainWallFrameClassFields]
+    settings: NotRequired[CurtainWallFrameSettings]
     type: NotRequired[CurtainWallFrameObjectType]
 
 
@@ -22173,6 +22388,7 @@ class CurtainWallPanelDetails(TypedDict):
     polygonCoordinates: list[Coordinate3D]
     centroid: NotRequired[Coordinate3D]
     isHidden: bool
+    isDefaultSubElement: NotRequired[bool]
     isDegenerate: NotRequired[bool]
     segmentIndex: float
     className: str
@@ -22183,6 +22399,10 @@ class CurtainWallPanelDetails(TypedDict):
 class CurtainWallPanelWithDetails(TypedDict):
     panelId: ElementId
     classIndex: NotRequired[int]
+    centroid: NotRequired[Coordinate3D]
+    isHidden: NotRequired[bool]
+    isDefaultSubElement: NotRequired[bool]
+    className: NotRequired[str]
 
 
 class CurtainWallRecreationData(TypedDict):
@@ -22190,6 +22410,16 @@ class CurtainWallRecreationData(TypedDict):
     coordinates: NotRequired[list[Coordinate2D]]
     height: NotRequired[float]
     angle: NotRequired[float]
+
+
+class CurtainWallSegmentUpdate(TypedDict):
+    """
+    A segment of the curtain wall to change, an element of its own: its settings and geometry as GetDetailsOfElements reads them on the segment. Written alone: an item with segment holds no other key but elementId. Read back; the item fails naming what Archicad did not keep and the segment is put back.
+    """
+
+    segmentId: ElementId
+    settings: NotRequired[CurtainWallSegmentSettings]
+    geometry: NotRequired[CurtainWallSegmentGeometry]
 
 
 class CurtainWallWithDetails(TypedDict):
@@ -22203,6 +22433,17 @@ class CurtainWallWithDetails(TypedDict):
     nominalWidth: NotRequired[float]
     cornerFrame: NotRequired[CurtainWallFrameSettings]
     boundaryFrame: NotRequired[CurtainWallFrameSettings]
+    cutFillPen: NotRequired[OverriddenPen]
+    cutFillBackgroundPen: NotRequired[OverriddenPen]
+    boundaryFramePosition: NotRequired[CurtainWallBoundaryFramePosition]
+    linkToSettings: NotRequired[LinkToSettings]
+    segmentDefaults: NotRequired[CurtainWallSegmentSettings]
+    cornerFrameClass: NotRequired[CurtainWallFrameClassFields]
+    boundaryFrameClass: NotRequired[CurtainWallFrameClassFields]
+    junctionType: NotRequired[CurtainWallMemberType]
+    accessoryType: NotRequired[CurtainWallMemberType]
+    segment: NotRequired[CurtainWallSegmentUpdate]
+    junctionPlacement: NotRequired[CurtainWallJunctionPlacement]
     zoneRel: NotRequired[WallZoneRelation]
     distanceInside: NotRequired[float]
     distanceOutside: NotRequired[float]
@@ -22558,6 +22799,8 @@ class DetailWorksheetDetails(TypedDict):
     isHorizontalMarker: bool
     isWindowOpened: bool
     constructionElementsOnly: bool
+    penIndex: NotRequired[int]
+    lineTypeIndex: NotRequired[int]
     clipPolygon: list[Coordinate2D]
     linkData: LinkData
 
@@ -22825,6 +23068,11 @@ class DoorWithDetails(TypedDict):
     useObjectMaterials: NotRequired[bool]
     directionType: NotRequired[WindowDoorDirectionType]
     fixPoint: NotRequired[WindowDoorFixPoint]
+    jambDepthLeft: NotRequired[float]
+    jambDepthRight: NotRequired[float]
+    jambDepthHead: NotRequired[float]
+    jambDepthSill: NotRequired[float]
+    wallCutUsing: NotRequired[bool]
 
 
 class DrawingDetails(TypedDict):
@@ -22934,6 +23182,7 @@ class DrawingPrimitive(TypedDict):
     rgbColor: NotRequired[ColorRGB]
     coordinates: NotRequired[list[Coordinate2D]]
     polygons: NotRequired[list[DrawingPrimitivePolygon]]
+    arcs: NotRequired[list[PolyArc]]
     rotAngle: NotRequired[float]
     destBox: NotRequired[BoundingBox2D]
     hatchBorder: NotRequired[DrawingPrimitiveHatchBorder]
@@ -23251,7 +23500,7 @@ class ElementHeaderFromOtherDatabase(TypedDict):
     """
 
     elementId: NotRequired[ElementId]
-    type: NotRequired[ElementType]
+    type: NotRequired[ElementOrMEPElementType]
     floorIndex: NotRequired[float]
     layerIndex: NotRequired[float]
     drawIndex: NotRequired[float]
@@ -23766,6 +24015,10 @@ class GetArcFromUserParameters(TypedDict):
     constraint: NotRequired[InputConstraint]
 
 
+class GetCamerasParameters(TypedDict):
+    cameraSets: NotRequired[list[CameraSetIdArrayItem]]
+
+
 class Camera(TypedDict):
     cameraElementId: ElementId
     isActiveInPath: bool
@@ -23995,6 +24248,9 @@ class GetGraphicOverrideRuleGroupsResult(TypedDict):
 
 class GetGraphicalOverrideRulesResult(TypedDict):
     rules: list[GraphicalOverrideRuleDetails]
+
+
+GetGridElementDefaultsResult: TypeAlias = GridElementDetails
 
 
 class GetGridElementsResult(TypedDict):
@@ -24806,6 +25062,7 @@ class MeshModificationData(TypedDict):
     The fields to modify on the Mesh. Only provided fields are changed; omitted fields are left as-is.
     """
 
+    linkToSettings: NotRequired[LinkToSettings]
     floorIndex: NotRequired[int]
     level: NotRequired[float]
     skirtType: NotRequired[MeshSkirtType]
@@ -24896,6 +25153,25 @@ class ModifyCurtainWallPanelsParameters(TypedDict):
 
 class ModifyCurtainWallsParameters(TypedDict):
     curtainWallsWithDetails: list[CurtainWallWithDetails]
+
+
+class DetailMarkersWithDetail(TypedDict):
+    elementId: ElementId
+    name: NotRequired[str]
+    id: NotRequired[str]
+    clipPolygon: NotRequired[list[Coordinate2D]]
+    polygonArcs: NotRequired[list[PolyArc]]
+    penIndex: NotRequired[int]
+    lineTypeIndex: NotRequired[int]
+    angle: NotRequired[float]
+    isHorizontalMarker: NotRequired[bool]
+    constructionElementsOnly: NotRequired[bool]
+    markerPenIndex: NotRequired[int]
+    markerReference: NotRequired[SectionMarkerReference]
+
+
+class ModifyDetailMarkersParameters(TypedDict):
+    detailMarkersWithDetails: list[DetailMarkersWithDetail]
 
 
 class ModifyDoorsParameters(TypedDict):
@@ -25446,6 +25722,9 @@ class RailingSegmentUpdate(TypedDict):
     referenceLineLocation: NotRequired[RailingReferenceLineLocation]
     visible: NotRequired[bool]
     verticalOffset: NotRequired[float]
+    slantAngle: NotRequired[RailingSegmentSlantAngle]
+    skewAngle: NotRequired[RailingSegmentSkewAngle]
+    relativeSkewingAngle: NotRequired[RailingSegmentRelativeSkewingAngle]
     toprail: NotRequired[RailingToprailUpdate]
     toprailModel: NotRequired[RailingToprailModelChange]
     handrailModel: NotRequired[RailingHandrailModelChange]
@@ -25639,6 +25918,9 @@ class RoofWithDetails(TypedDict):
     edgeTrims: NotRequired[list[EdgeTrim]]
     edgeTypes: NotRequired[list[RoofEdgeType]]
     pivotEdges: NotRequired[list[RoofPivotEdgeChange]]
+    junctionOrder: NotRequired[int]
+    linkToSettings: NotRequired[LinkToSettings]
+    edgeTrim: NotRequired[ShellEdgeTrim]
     displayOption: NotRequired[DisplayOption]
     viewDepthLimitation: NotRequired[ViewDepthLimitation]
     isAutoOnStoryVisibility: NotRequired[bool]
@@ -25744,15 +26026,14 @@ class SectionElevationDetails(TypedDict):
     distantAreaShadowFillId: NotRequired[AttributeId]
     distantAreaShadowFillPenIndex: NotRequired[int]
     distantAreaShadowFillBackgroundPenIndex: NotRequired[int]
-    distantAreaUncutSurfaceFillType: NotRequired[
-        Literal["PenColor", "MaterialColorShaded", "MaterialColorNonShaded"]
-    ]
+    distantAreaUncutSurfaceFillType: NotRequired[DistantAreaUncutSurfaceFillType]
     markerReference: NotRequired[SectionMarkerReference]
     currentPlanConnectivity: NotRequired[Literal["Online", "Offline", "Drawing"]]
     isWindowOpened: NotRequired[bool]
     isActive: NotRequired[bool]
     isSourceMarker: NotRequired[bool]
     isInDrawingMode: NotRequired[bool]
+    databaseId: NotRequired[DatabaseId]
     beginMarkerElementId: NotRequired[ElementIdArrayItem]
     middleMarkerElementId: NotRequired[ElementIdArrayItem]
     endMarkerElementId: NotRequired[ElementIdArrayItem]
@@ -25813,6 +26094,14 @@ class SectionElevationSettableDetails(TypedDict):
     distantAreaPenIndex: NotRequired[int]
     distantAreaUncutSurfaceFillBackgroundPenIndex: NotRequired[int]
     useUncutSurfaceFillInDistantArea: NotRequired[bool]
+    distantAreaShadowFillId: NotRequired[AttributeId]
+    distantAreaShadowFillPenIndex: NotRequired[int]
+    distantAreaShadowFillBackgroundPenIndex: NotRequired[int]
+    distantAreaUncutSurfaceFillType: NotRequired[DistantAreaUncutSurfaceFillType]
+    solidOperationsOnZones: NotRequired[bool]
+    excludeViewBlockingWalls: NotRequired[bool]
+    showCutElements: NotRequired[bool]
+    detectByLimitLinesOnly: NotRequired[bool]
     storyHandleAppearance: NotRequired[Literal["None", "DisplayOnly", "All"]]
     storyHandleLineTypeId: NotRequired[AttributeId]
     storyHandleLinePenIndex: NotRequired[int]
@@ -25834,6 +26123,8 @@ class SectionElevationSettableDetails(TypedDict):
     ]
     boundaryPenIndex: NotRequired[int]
     boundaryLineTypeId: NotRequired[AttributeId]
+    isActive: NotRequired[bool]
+    isInDrawingMode: NotRequired[bool]
     showOnStories: NotRequired[Literal["All", "OneStory", "InRange", "PartRange"]]
     storyToShowOn: NotRequired[int]
     markerShowType: NotRequired[Literal["MiddleMarker", "WingMarkers"]]
@@ -25914,6 +26205,10 @@ class SetIFCPropertiesOfElementsParameters(TypedDict):
     elementIFCPropertyValues: list[ElementIFCPropertyValue]
 
 
+class SetLibrariesParameters(TypedDict):
+    libraries: list[LibraryLocation | Library]
+
+
 class SetMEPRoutingParametersParameters(TypedDict):
     elements: list[ElementMEPRoutingParameters]
 
@@ -25975,6 +26270,7 @@ class ShellDetails(TypedDict):
     shellClass: ShellClass
     structureType: ShellStructureType
     thickness: float
+    level: NotRequired[float]
     isFlipped: NotRequired[bool]
     buildingMaterialId: NotRequired[AttributeId]
     compositeId: NotRequired[AttributeId]
@@ -26027,6 +26323,10 @@ class ShellDetails(TypedDict):
     junctionOrder: NotRequired[int]
     linkToSettings: NotRequired[LinkToSettings]
     edgeTrim: NotRequired[RoofEdgeTrim]
+    begShapeEdgeTrim: NotRequired[RoofEdgeTrim]
+    endShapeEdgeTrim: NotRequired[RoofEdgeTrim]
+    begSideEdgeTrim: NotRequired[RoofEdgeTrim]
+    endSideEdgeTrim: NotRequired[RoofEdgeTrim]
 
 
 class SkylightHolePolygon(TypedDict):
@@ -26294,6 +26594,7 @@ class StairWithDetails(TypedDict):
     uniformFinish: NotRequired[bool]
     uniformMonolithAttributes: NotRequired[bool]
     uniformDrainings: NotRequired[bool]
+    linkToSettings: NotRequired[LinkToSettings]
     structureVisibility: NotRequired[bool]
     stairDisplayType: NotRequired[StairDisplayTypeInput]
     floorPlanLayout: NotRequired[StairLayoutSettings]
@@ -26468,6 +26769,7 @@ class ZoneWithDetails(TypedDict):
     floorThickness: NotRequired[float]
     roomLSize: NotRequired[float]
     linkToSettings: NotRequired[LinkToSettings]
+    boundaryMethod: NotRequired[ZoneBoundaryMethod]
     contourLine: NotRequired[ZoneContourLine]
     coverFill: NotRequired[ZoneCoverFill]
     surface: NotRequired[ZoneSurface]
@@ -27250,6 +27552,9 @@ class HatchWithDetails(TypedDict):
     coordinates: NotRequired[list[Coordinate2D]]
     arcs: NotRequired[list[PolyArc]]
     holes: NotRequired[Holes2D]
+    areaTextLeaderPoints: NotRequired[HatchAreaTextLeaderPoints]
+    areaTextContent: NotRequired[str]
+    areaTextLayerId: NotRequired[AttributeId]
     contourPenIndex: NotRequired[int]
     contourPenWeight: NotRequired[float]
     contourLineTypeId: NotRequired[AttributeId]
@@ -27615,9 +27920,9 @@ class RailingDefaultSegmentChange(TypedDict):
     referenceLineLocation: NotRequired[RailingReferenceLineLocation]
     visible: NotRequired[bool]
     verticalOffset: NotRequired[float]
-    slantAngle: NotRequired[float]
-    skewAngle: NotRequired[float]
-    relativeSkewingAngle: NotRequired[bool]
+    slantAngle: NotRequired[RailingSegmentSlantAngle]
+    skewAngle: NotRequired[RailingSegmentSkewAngle]
+    relativeSkewingAngle: NotRequired[RailingSegmentRelativeSkewingAngle]
     toprailModel: NotRequired[RailingToprailModelChange]
     handrailModel: NotRequired[RailingHandrailModelChange]
     handrailsModel: NotRequired[RailingHandrailModelChange]
@@ -27675,6 +27980,7 @@ class RoofDetails(TypedDict):
     zCoordinate: float
     junctionOrder: NotRequired[int]
     linkToSettings: NotRequired[LinkToSettings]
+    edgeTrim: NotRequired[RoofEdgeTrim]
     buildingMaterialId: NotRequired[AttributeId]
     compositeId: NotRequired[AttributeId]
     topMaterial: NotRequired[OverriddenMaterial]
@@ -27775,6 +28081,7 @@ class StairData(TypedDict):
     uniformFinish: NotRequired[bool]
     uniformMonolithAttributes: NotRequired[bool]
     uniformDrainings: NotRequired[bool]
+    linkToSettings: NotRequired[LinkToSettings]
     structureVisibility: NotRequired[bool]
     stairDisplayType: NotRequired[StairDisplayTypeInput]
     floorPlanLayout: NotRequired[StairLayoutSettings]
@@ -27858,6 +28165,7 @@ TypeSpecificSettings: TypeAlias = (
     | HatchSettings
     | DrawingSettings
     | TextSettings
+    | StairSubelementSettings
 )
 
 
@@ -28118,7 +28426,7 @@ class DetailsOfElement(TypedDict):
     """
 
     elementId: NotRequired[ElementId]
-    type: ElementType
+    type: ElementOrMEPElementType
     id: str
     floorIndex: float
     layerIndex: float

@@ -127,6 +127,7 @@ from .types import (
     CameraModificationData,
     CameraSet,
     CameraSetData,
+    CameraSetIdArrayItem,
     CameraSetModificationData,
     Change,
     ChangeMarkerData,
@@ -320,6 +321,7 @@ from .types import (
     ElementPropertyValueWithStatus,
     ElementPropertyValueWithValue,
     ElementQuantityDetails,
+    ElementRenovationStatus,
     ElementReservationStatus,
     ElementSetData,
     ElementSetDetails,
@@ -344,6 +346,7 @@ from .types import (
     ElementUserData,
     ElementUserDataUpdate,
     ElementWithMarkerParameters,
+    ElementWithRenovationStatus,
     Elements,
     ElementsByIFCId,
     ElementsOfDesignOption,
@@ -416,7 +419,6 @@ from .types import (
     GraphicalOverrideStyle,
     GridElementData,
     GridElementDetails,
-    GridParameterDetails,
     GridSettings,
     Group,
     GroupIdArrayItem,
@@ -2274,7 +2276,7 @@ class CreateLampsParameters(APIModel):
     lampsData: list[LampData] = Field(..., description="Array of data to create Lamps.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2585,7 +2587,7 @@ class CreateObjectsParameters(APIModel):
     objectsData: list[ObjectData] = Field(..., description="Array of data to create Objects.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -4571,10 +4573,18 @@ class GetCalculationUnitsResult(APIModel):
     angle: AngleUnitFormat
 
 
+class GetCamerasParameters(APIModel):
+    cameraSets: list[CameraSetIdArrayItem] | None = Field(
+        None,
+        description="The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.",
+        min_length=1,
+    )
+
+
 class GetCamerasResult(APIModel):
     cameraSets: list[CameraSet] = Field(
         ...,
-        description="The Camera Sets (camera paths) of the project, each with its cameras.",
+        description="The Camera Sets (camera paths) of the project, each with its cameras; only those asked for, in their order, when cameraSets is given.",
     )
 
 
@@ -5842,32 +5852,7 @@ class GetGridElementDefaultsParameters(APIModel):
     pass
 
 
-class GetGridElementDefaultsResult(APIModel):
-    elementId: ElementId | None = Field(None, description="The grid element. The zero GUID for the tool defaults.")
-    variation: str = Field(
-        ...,
-        description="Four-character variation of the object: 'GREL' for a grid element.",
-    )
-    floorIndex: int = Field(..., description="Home story index.")
-    layerIndex: int = Field(..., description="Layer attribute index.")
-    pos: Coordinate2D = Field(..., description="Insertion point: the start of the grid line.")
-    angle: float = Field(..., description="Direction of the grid line in radians.")
-    length: float = Field(
-        ...,
-        description="Length of the grid line: the GDL parameter AC_Length of the Grid Tool's grid marker, or the object's A size for a library part without it.",
-    )
-    xRatio: float = Field(
-        ...,
-        description="The object's xRatio as stored: its A size with useXYFixSize on, otherwise the A size divided by the library part's own A.",
-    )
-    yRatio: float = Field(..., description="The object's yRatio as stored, like xRatio for the B size.")
-    useXYFixSize: bool = Field(..., description="Whether xRatio and yRatio hold the sizes themselves.")
-    level: float = Field(..., description="Elevation of the object from its home story.")
-    libInd: int = Field(..., description="Library part index.")
-    libraryPartName: str = Field(..., description="Localized name of the library part.")
-    parameters: list[GridParameterDetails] = Field(
-        ..., description="GDL parameters, separators left out. Only when requested."
-    )
+GetGridElementDefaultsResult: TypeAlias = GridElementDetails
 
 
 class GetGridElementsParameters(APIModel):
@@ -6159,8 +6144,7 @@ class GetLast3DDefaultLevelsResult(APIModel):
 class GetLastValidEmbeddedLibraryPartNameParameters(APIModel):
     name: str = Field(
         ...,
-        description="The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own.",
-        min_length=1,
+        description="The name of the library part to look up in the embedded library, for example 'Chair 01'. Archicad takes it as the input of its lookup; it does not return a name of its own. An empty name gives an error.",
     )
 
 
@@ -7332,9 +7316,12 @@ class GetProjectNotesResult(APIModel):
         description="Draftsmen: the full name of the Project Info CAD technician, kept as name parts like architect.",
     )
     projectStatus: str = Field(..., description="Project status.")
-    dateOfIssue: str = Field(..., description="Date of issue (free text, as typed in Project Notes).")
+    dateOfIssue: str = Field(..., description="Date of issue (free text, as typed in Project Info).")
     keywords: str = Field(..., description="Keywords.")
-    notes: str = Field(..., description="Notes.")
+    notes: str = Field(
+        ...,
+        description="The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write.",
+    )
 
 
 class GetProjectPreferencesParameters(APIModel):
@@ -7684,6 +7671,17 @@ class GetRenovationStatusNamesResult(APIModel):
     renovationStatuses: list[RenovationStatusName | ErrorItem] = Field(
         ...,
         description="The renovation statuses an element can have, in the order Existing, New, Demolished.",
+    )
+
+
+class GetRenovationStatusOfElementsParameters(APIModel):
+    elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
+
+
+class GetRenovationStatusOfElementsResult(APIModel):
+    renovationStatuses: list[ElementRenovationStatus | ErrorItem] = Field(
+        ...,
+        description="The renovation status of each element, in the order of the input, or an error for an element that was not found.",
     )
 
 
@@ -8232,6 +8230,13 @@ class GetView2DTransformationsParameters(APIModel):
 
 class GetView2DTransformationsResult(APIModel):
     transformations: list[ViewTransformations | ErrorItem]
+
+
+class GetViewOptionsParameters(APIModel):
+    includeGDLOptions: bool | None = Field(
+        None,
+        description="Optional. Whether viewOptions also holds gdlOptions, the library part settings the window uses (the library pages of the Model View Options dialog), with every parameter. It is a long list. Default false.",
+    )
 
 
 class GetViewOptionsResult(APIModel):
@@ -9079,7 +9084,8 @@ class ModifyLibraryListParameters(APIModel):
         None, description="Library folders or container files to add, by absolute path."
     )
     remove: list[LibraryToRemove] | None = Field(
-        None, description="Loaded libraries to remove, each by its name or by its path."
+        None,
+        description="Loaded libraries to remove, each by its name or by its path. Only the library on the given path is removed, also when another loaded library has the same name; a name that several loaded libraries have is refused, as it does not say which one to remove. The list is read back after the change: an item fails when its library is still loaded, or when Archicad removed another library in its place, which is then loaded again.",
     )
 
     @model_validator(mode="after")
@@ -9150,6 +9156,10 @@ class ModifyMEPPreferenceTablesParameters(APIModel):
         None,
         description="The guids of the tables of the domain to delete, after the other table changes.",
     )
+    referenceIdsToAdd: list[MEPReferenceId] | None = Field(
+        None,
+        description="Reference ids (nominal sizes, e.g. DN 25, 50, 100) to add to the reference set of the Piping or Ventilation domain, first, before the tables are added and changed. A circular segment table has a row for each reference id, so a project with an empty reference set needs them before a pipe or circular duct can be sized by a table. An id already in the set is kept. The set is read back: an id missing from it after the call is a failed result.",
+    )
     referenceIdsToDelete: list[MEPReferenceId] | None = Field(
         None,
         description="Reference ids to delete from the reference set of the Piping or Ventilation domain.",
@@ -9177,6 +9187,9 @@ class ModifyMEPPreferenceTablesResult(APIModel):
     )
     referenceSet: SuccessfulExecutionResult | FailedExecutionResult | None = Field(
         None, description="Only when referenceIdsToDelete is given."
+    )
+    addedReferenceIds: SuccessfulExecutionResult | FailedExecutionResult | None = Field(
+        None, description="Only when referenceIdsToAdd is given."
     )
     addedAngles: SuccessfulExecutionResult | FailedExecutionResult | None = Field(
         None, description="Only when anglesToAdd is given."
@@ -10133,7 +10146,7 @@ class ReindexLayersParameters(APIModel):
     )
     dryRun: bool | None = Field(
         None,
-        description="Only list what would change (the elements on each layer, the tools whose default layer it is, the elements that block the move) without changing anything. The default is false.",
+        description="Only list what would change (the elements on each layer, the tools whose default layer it is, the graphic override rules whose criterion refers to it, the elements that block the move) without changing anything. The default is false.",
     )
     maxPlaceholders: int | None = Field(
         None,
@@ -10882,7 +10895,7 @@ class SearchPropertiesResult(APIModel):
 class Set3DCutPlanesParameters(APIModel):
     cutPlanes: list[CutPlane] = Field(
         ...,
-        description="The cut planes, replacing the current ones. Each cuts away the side of its plane that its normal vector (pa, pb, pc) points to; several planes cut away the union of those sides. Setting planes also turns 3D Cutaway on (off and on again when it is on), which puts them in force in the 3D window. An empty array switches the 3D cut off. A plane without cutPen or cutSurfaceId keeps those of the current plane in its place, or of the last current plane; where there is none, or it is pen 0 or no surface (which draws black), it takes customPen and customSurfaceId.",
+        description="The cut planes, replacing the current ones. Each cuts away the side of its plane that its normal vector (pa, pb, pc) points to; several planes cut away the union of those sides. Setting planes also turns 3D Cutaway on (off and on again when it is on), which puts them in force in the 3D window; when Archicad refuses the planes, 3D Cutaway is put back as it was. An empty array switches the 3D cut off. A plane without cutPen or cutSurfaceId keeps those of the current plane in its place, or of the last current plane; where there is none, or it is pen 0 or no surface (which draws black), it takes customPen and customSurfaceId.",
     )
     useCustom: bool | None = Field(
         None,
@@ -10939,7 +10952,7 @@ class Set3DFilterAndCutSettingsParameters(APIModel):
     )
     rebuild: bool | None = Field(
         None,
-        description="If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false.",
+        description="If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. When no setting changes, the settings are left as they are and the 3D window, if it is the current window, is rebuilt and regenerated at once. Default: false.",
     )
 
 
@@ -11632,8 +11645,9 @@ class SetLayoutSettingsResult(APIModel):
 
 
 class SetLibrariesParameters(APIModel):
-    libraries: list[LibraryLocation] = Field(
-        ..., description="Local library folders or container files, by absolute path."
+    libraries: list[LibraryLocation | Library] = Field(
+        ...,
+        description="The local library folders or container files to load, by absolute path; the local libraries loaded now that are not in the list are unloaded. The libraries GetLibraries returns can be given as they are, so its answer sets the list back: an item whose type is not LocalLibrary is skipped, as built-in, embedded, server and web libraries stay loaded as they are.",
     )
 
 
@@ -11971,9 +11985,12 @@ class SetProjectNotesParameters(APIModel):
         description="Draftsmen: the full name of the Project Info CAD technician, kept as name parts like architect.",
     )
     projectStatus: str | None = Field(None, description="Project status.")
-    dateOfIssue: str | None = Field(None, description="Date of issue (free text, as typed in Project Notes).")
+    dateOfIssue: str | None = Field(None, description="Date of issue (free text, as typed in Project Info).")
     keywords: str | None = Field(None, description="Keywords.")
-    notes: str | None = Field(None, description="Notes.")
+    notes: str | None = Field(
+        None,
+        description="The Notes field of the Project Info (File > Info > Project Info), at most 1023 bytes. Not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read or write.",
+    )
 
 
 SetProjectNotesResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
@@ -12086,6 +12103,26 @@ class SetPropertyValuesOfElementsResult(APIModel):
     )
 
 
+class SetRenovationStatusOfElementsParameters(APIModel):
+    elementsWithRenovationStatus: list[ElementWithRenovationStatus] = Field(
+        ..., description="The elements and the renovation status each gets."
+    )
+    dryRun: bool | None = Field(
+        None,
+        description='If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with "dryRun": true added, and says for each target what the real run would do. Default is false.',
+    )
+
+
+class SetRenovationStatusOfElementsResult(APIModel):
+    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
+        ..., description="A list of execution results."
+    )
+    dryRun: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+    )
+
+
 class SetSectionsAndElevationsDetailsParameters(APIModel):
     elementsWithDetails: list[SectionOrElevationDetailsUpdate]
 
@@ -12195,7 +12232,7 @@ class SetUserDataOfGroupsResult(APIModel):
 class SetViewOptionsParameters(APIModel):
     modelViewOptionIndex: int | None = Field(
         None,
-        description="Switches the window to the model view option combination with this index, as GetViewOptions, FindModelViewOption and GetModelViewOptionDetails return it. Archicad then applies the model view options stored in the combination: viewOptions.modelViewOptions are not applied together with an index, viewOptions.onScreenViewOptions are. Archicad may renumber the combinations when the view options of a window change, so look the index up by name with FindModelViewOption right before switching.",
+        description="Switches the window to the model view option combination with this index, as GetViewOptions, FindModelViewOption and GetModelViewOptionDetails return it. Archicad then applies the model view options stored in the combination: viewOptions.modelViewOptions are not applied together with an index, viewOptions.onScreenViewOptions are, and viewOptions.gdlOptions fail the call. Archicad may renumber the combinations when the view options of a window change, so look the index up by name with FindModelViewOption right before switching.",
         ge=1,
     )
     viewOptions: ViewOptionsUpdate | None = None
@@ -12496,7 +12533,7 @@ class SolveStairBaselineResult(APIModel):
 class SplitElementsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(
         ...,
-        description="The elements to split. Supported: straight walls (not polygonal, without doors, windows or openings), straight beams (not slanted or curved, one segment, without holes or openings), lines, slabs, meshes (without level lines or points), fills and polylines (one contour). Other types are reported with their type name.",
+        description="The elements to split. Supported: straight walls (not polygonal, without Opening tool elements; each door and window stays on the part it lies in, and a line that crosses one is an error naming it), straight beams (not slanted or curved, one segment, without holes or openings), lines, slabs, meshes (without level lines or points), fills and polylines (one contour). Other types are reported with their type name.",
     )
     line: Line = Field(
         ...,
@@ -12588,7 +12625,7 @@ class TriangulatePolygonsOfElementsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
     convex: bool | None = Field(
         None,
-        description="Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. Default value is false.",
+        description="Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. An element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item that says why; when only some faces could not be decomposed, the answer lists them in leftOutFaces. Default value is false.",
     )
 
 

@@ -69,6 +69,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetAddOnViewpointRootsResult,
     GetAddOnViewpointsParameters,
     GetAddOnViewpointsResult,
+    GetCamerasParameters,
     GetCamerasResult,
     GetDatabaseIdFromNavigatorItemIdParameters,
     GetDatabaseIdFromNavigatorItemIdResult,
@@ -99,6 +100,7 @@ from multiconn_archicad.models.tapir.commands import (
     GetStructureDisplayResult,
     GetView2DTransformationsParameters,
     GetView2DTransformationsResult,
+    GetViewOptionsParameters,
     GetViewOptionsResult,
     GetViewSettingsParameters,
     GetViewSettingsResult,
@@ -166,6 +168,7 @@ from multiconn_archicad.models.tapir.types import (
     CameraModificationData,
     CameraSet,
     CameraSetData,
+    CameraSetIdArrayItem,
     CameraSetModificationData,
     ChangedLayoutSubset,
     ColorRGB,
@@ -1259,27 +1262,39 @@ class NavigatorCommands:
         validated_response = GetAddOnViewpointsResult.model_validate(response_dict)
         return validated_response.viewpoints
 
-    def get_cameras(self) -> list[CameraSet]:
+    def get_cameras(self, *, camera_sets: None | list[CameraSetIdArrayItem] = None) -> list[CameraSet]:
         """
-        Gets the Camera Sets (camera paths) of the project with their name, whether the set is
-        the active one, the first and last camera its animation shows, its current camera, and
-        its cameras in path order. Each camera has its element id, whether it is active in the
-        path, its pen, the frames the animation waits at it, the Bezier direction of the path at
-        it, and its perspective: camera and target position, distance, azimuth, view cone, roll
-        angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so
-        passing a camera's perspective there shows its view in the 3D window. Archicad cameras
-        are always perspective; they have no name of their own.
+        Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets,
+        in their order, with their name, whether the set is the active one, the first and last
+        camera its animation shows, its current camera, and its cameras in path order. Each
+        camera has its element id, whether it is active in the path, its pen, the frames the
+        animation waits at it, the Bezier direction of the path at it, and its perspective:
+        camera and target position, distance, azimuth, view cone, roll angle, two-point
+        perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's
+        perspective there shows its view in the 3D window. Archicad cameras are always
+        perspective; they have no name of their own.
+
+        Args:
+            camera_sets (None | list[CameraSetIdArrayItem]): The Camera Sets to read, answered
+                in this order. When missing, every Camera Set of the project is answered.
 
         Returns:
             list[CameraSet]: The Camera Sets (camera paths) of the project, each with its
-                cameras.
+                cameras; only those asked for, in their order, when cameraSets is given.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
             RequestError: If there is a network or connection error.
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
-        response_dict = self._core.post_tapir_command("GetCameras")
+        params_dict = {
+            "cameraSets": camera_sets,
+        }
+        validated_params = GetCamerasParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetCameras",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
         validated_response = GetCamerasResult.model_validate(response_dict)
         return validated_response.cameraSets
 
@@ -1699,7 +1714,8 @@ class NavigatorCommands:
     ) -> list[ErrorItem | SectionElevationDetails]:
         """
         Gets every configurable setting of the given Section and Elevation elements, with their
-        name and reference ID.
+        name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns
+        it.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -1778,10 +1794,17 @@ class NavigatorCommands:
         validated_response = GetView2DTransformationsResult.model_validate(response_dict)
         return validated_response.transformations
 
-    def get_view_options(self) -> GetViewOptionsResult:
+    def get_view_options(self, *, include_gdl_options: None | bool = None) -> GetViewOptionsResult:
         """
         Gets the model view options and on-screen view options of the current plan window, and
-        the index and name of the model view option combination it applies.
+        the index and name of the model view option combination it applies. With
+        includeGDLOptions also the library part settings (viewOptions.gdlOptions).
+
+        Args:
+            include_gdl_options (None | bool): Optional. Whether viewOptions also holds
+                gdlOptions, the library part settings the window uses (the library pages of the
+                Model View Options dialog), with every parameter. It is a long list. Default
+                false.
 
         Returns:
             GetViewOptionsResult
@@ -1791,7 +1814,14 @@ class NavigatorCommands:
             RequestError: If there is a network or connection error.
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
-        response_dict = self._core.post_tapir_command("GetViewOptions")
+        params_dict = {
+            "includeGDLOptions": include_gdl_options,
+        }
+        validated_params = GetViewOptionsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetViewOptions",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
         validated_response = GetViewOptionsResult.model_validate(response_dict)
         return validated_response
 
@@ -2192,10 +2222,11 @@ class NavigatorCommands:
                 away the side of its plane that its normal vector (pa, pb, pc) points to;
                 several planes cut away the union of those sides. Setting planes also turns 3D
                 Cutaway on (off and on again when it is on), which puts them in force in the 3D
-                window. An empty array switches the 3D cut off. A plane without cutPen or
-                cutSurfaceId keeps those of the current plane in its place, or of the last
-                current plane; where there is none, or it is pen 0 or no surface (which draws
-                black), it takes customPen and customSurfaceId.
+                window; when Archicad refuses the planes, 3D Cutaway is put back as it was. An
+                empty array switches the 3D cut off. A plane without cutPen or cutSurfaceId
+                keeps those of the current plane in its place, or of the last current plane;
+                where there is none, or it is pen 0 or no surface (which draws black), it takes
+                customPen and customSurfaceId.
             use_custom (None | bool): The Custom setting of the cut faces, kept for the 3D
                 Cutting Planes settings; in the Archicad 29 3D window the cut faces take each
                 plane's cutSurfaceId either way. Left unchanged when omitted.
@@ -2272,7 +2303,9 @@ class NavigatorCommands:
             settings (Filter3DSettings): The settings to change, in the form
                 Get3DFilterAndCutSettings returns. Only the given keys are changed.
             rebuild (None | bool): If true, Archicad drops the partial conversion data, so the
-                next rebuild of the 3D window is a full one. Default: false.
+                next rebuild of the 3D window is a full one. When no setting changes, the
+                settings are left as they are and the 3D window, if it is the current window, is
+                rebuilt and regenerated at once. Default: false.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -2713,10 +2746,10 @@ class NavigatorCommands:
         """
         Sets settings of the given Section and Elevation elements: pens, line types, horizontal
         and vertical range, model effects, story handles and markers, and the marker reference
-        (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link
-        to a viewpoint, view or drawing is refused, as Archicad does not keep one written
-        through its API, and a change Archicad does not keep fails the item). The name and the
-        reference ID are changed with ModifySections.
+        (markerReference: makes a marker unlinked, links an unlinked or a linked one to a
+        viewpoint of the Project Map or a view of the View Map, and whether it refers to the
+        drawing; a link to a drawing is refused, and a change Archicad does not keep fails the
+        item). The name and the reference ID are changed with ModifySections.
 
         Args:
             elements_with_details (list[SectionOrElevationDetailsUpdate])
@@ -2775,22 +2808,27 @@ class NavigatorCommands:
     ) -> None:
         """
         Switches the current plan window to a model view option combination by index, and/or
-        changes the given model view options and on-screen view options. With an index, the
+        changes the given model view options, library part settings (gdlOptions, as
+        GetModelViewOptionDetails returns them) and on-screen view options. With an index, the
         model view options stored in the combination apply. The options are read back, and a
         given field Archicad did not keep (with an index, a given on-screen view option) fails
-        the call with the value it kept; the fields Archicad kept stay changed. Archicad 29 does
+        the call with the value it kept; the fields Archicad kept stay changed. A GDL option set
+        or parameter the project does not have is reported by name the same way. Archicad does
         not keep the railing components shown in the floor plan (modelViewOptions.railing,
-        railing2DDisplayComp*) changed this way, so such a change is reported as not kept;
-        GetViewOptions reads them.
+        railing2DDisplayComp*) changed this way (seen in Archicad 29 and 30), so such a change
+        is reported as not kept. The window only takes them from a stored combination, when it
+        is switched to it by its index, and any change without an index turns them all on again
+        (seen in Archicad 30).
 
         Args:
             model_view_option_index (None | int): Switches the window to the model view option
                 combination with this index, as GetViewOptions, FindModelViewOption and
                 GetModelViewOptionDetails return it. Archicad then applies the model view
                 options stored in the combination: viewOptions.modelViewOptions are not applied
-                together with an index, viewOptions.onScreenViewOptions are. Archicad may
-                renumber the combinations when the view options of a window change, so look the
-                index up by name with FindModelViewOption right before switching.
+                together with an index, viewOptions.onScreenViewOptions are, and
+                viewOptions.gdlOptions fail the call. Archicad may renumber the combinations
+                when the view options of a window change, so look the index up by name with
+                FindModelViewOption right before switching.
             view_options (None | ViewOptionsUpdate)
 
         Raises:
