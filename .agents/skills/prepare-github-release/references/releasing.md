@@ -5,15 +5,32 @@ The local helper requires Python 3.12+, `uv`, Git and an authenticated GitHub CL
 
 ```powershell
 git fetch origin --tags
+git switch main
+git merge --ff-only origin/main
+# Confirm HEAD matches origin/main before preparing the bump.
 # Invoke the documentation skill; update and validate affected guides.
 python scripts/release.py bump VERSION
-# Review/commit the version files with the source changes; review/merge and push.
+# Review and commit only the release changes on main.
+git push origin main
+# Finish the documentation review and checkpoint the final commit.
 python scripts/release.py check
+git fetch origin main
+if ($LASTEXITCODE -ne 0) { throw "Cannot verify origin/main." }
+if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) {
+    throw "Reviewed HEAD differs from origin/main. Stop before drafting."
+}
 python scripts/release.py draft --previous vPREVIOUS --notes-file PATH_TO_SUMMARY.md
 ```
 
 `bump` updates the package version and refreshes `uv.lock` while retaining existing
 dependency resolutions. Choose the target version explicitly.
+
+Stop if any step fails. If the direct push needs permission or automatic review
+denies it, ask the user to authorize pushing the reviewed release commit directly
+to `main`. Keep the draft pending until the push succeeds. Do not substitute a
+release branch. Recreating the same changes on `main` can produce a different
+commit hash, leaving the tag without matching CI. If `main` advances, review the
+new changes and repeat the checks before drafting.
 
 The notes file contains the descriptive summary following
 [the release-note style](release-notes.md). `draft` appends GitHub's exact generated
