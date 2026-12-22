@@ -79,7 +79,15 @@ Describe upstream changes in commit subjects rather than downstream patch debt. 
 
 In `publish` mode, open each validated branch as a draft PR without an intermediate approval or copy/paste step. Use the prepared title and body, check for an existing PR first, and verify `isDraft=true`.
 
-Manually request Claude review while the PR stays draft; see [Claude review](references/schema-review.md#claude-review). Wait for the run and read its summary and inline findings: a green Actions job means the review ran, not that it approved the change. Fix actionable findings within scope, repeat affected validation, and request at most one follow-up review. Stop with the findings if another round would be needed or a contract decision requires the user. Do not expand scope just to satisfy a bot suggestion.
+Manually request [Claude review](references/schema-review.md#claude-review) while the PR stays draft. Wait for the run and read its summary and inline findings. A green Actions job only confirms that the review ran.
+
+**Treat Claude's findings as advisory, including those marked blocking.** Independently verify each concern against the reviewed revision, the user's decisions and the applicable design rules. Assess the diagnosis and the proposed remedy separately.
+
+- **Fix independently** only when the evidence supports the finding, you agree with the remedy, it fits the authorized scope and no user decision is needed. Repeat affected validation and request at most one follow-up review per PR.
+- **Disagree or defer** when the evidence contradicts the finding, the remedy would violate an existing decision, or the real fix belongs elsewhere. Leave the disputed change unapplied and explain why. Report any remaining merge blocker honestly.
+- **Ask the user** before making an unresolved design, compatibility or scope trade-off. Give the relevant evidence, options and your recommendation. Continue independent work. Do not reopen decisions the user has already made.
+
+Distinguish Claude's verdict from your own assessment in the handoff. Summarize material fixes, disagreements and pending decisions. If another review round would be needed, stop with the remaining findings.
 
 Return a compact table of draft PR links, affected commands/names, validation, Claude's result, and remaining decisions. Human review happens on those PRs. Do not mark them ready or launch the merge action until the user explicitly authorizes merging. If the user chooses manual submission, provide copyable Markdown instead.
 
