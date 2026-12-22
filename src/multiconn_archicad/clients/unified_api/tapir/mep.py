@@ -1288,14 +1288,16 @@ class MepCommands:
         angles_to_delete: None | list[float] = None,
         *,
         angles_to_add: None | list[float] = None,
+        reference_ids_to_add: None | list[int] = None,
     ) -> ModifyMEPPreferenceTablesResult:
         """
         Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables
         returns them: adds tables, changes their names, segmentation lengths (from Archicad 29)
         and row values and descriptions, deletes or empties rows, adds rows to the rectangular
-        duct and cable carrier tables, deletes tables, deletes reference ids from the reference
-        set, and adds and deletes angles of the angle set (from Archicad 29). Each table is
-        changed in one undoable step. Available from Archicad 28.
+        duct and cable carrier tables, deletes tables, adds reference ids to the reference set
+        (first, so a new circular segment table has their rows) and deletes them from it, and
+        adds and deletes angles of the angle set (from Archicad 29). Each table is changed in
+        one undoable step. Available from Archicad 28.
 
         Args:
             domain (MEPPreferenceTableDomain): The MEP domain of the segment preference tables.
@@ -1315,6 +1317,12 @@ class MepCommands:
                 the angle set of the Piping or Ventilation domain, so that elbow and branch rows
                 can have them. They are added before the tables are changed. Available from
                 Archicad 29.
+            reference_ids_to_add (None | list[int]): Reference ids (nominal sizes, e.g. DN 25,
+                50, 100) to add to the reference set of the Piping or Ventilation domain, first,
+                before the tables are added and changed. A circular segment table has a row for
+                each reference id, so a project with an empty reference set needs them before a
+                pipe or circular duct can be sized by a table. An id already in the set is kept.
+                The set is read back: an id missing from it after the call is a failed result.
 
         Returns:
             ModifyMEPPreferenceTablesResult
@@ -1329,6 +1337,7 @@ class MepCommands:
             "tablesToAdd": tables_to_add,
             "tables": tables,
             "tablesToDelete": tables_to_delete,
+            "referenceIdsToAdd": reference_ids_to_add,
             "referenceIdsToDelete": reference_ids_to_delete,
             "anglesToAdd": angles_to_add,
             "anglesToDelete": angles_to_delete,

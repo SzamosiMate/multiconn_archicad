@@ -172,15 +172,16 @@ class ElementModificationCommands:
         dimension creation commands. The text and witness line settings are applied to every
         witness point. witnessPointTexts sets the text of single witness points: the measured
         value or a custom text (which can contain the measured value), superscript, the text
-        position and the reset to the automatic text position; GetDetailsOfElements reads them
-        back with the same keys. witnessPointCoordinates moves single static witness points (not
-        attached to an element), while the other points of the chain stay. The dimension is read
-        back, and a setting Archicad did not keep fails the item. Archicad does not keep
-        (#3422): staticDimension, which follows the witness points (static when they are all
-        coordinates); layeredElementDimensions; textPlacement.advanced without the Centered
-        method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad
-        places itself. Not written: the witness points attached to elements, the dimension line
-        position and direction (use MoveElements).
+        position, the reset to the automatic text position and a leader line of that text alone
+        (useLeaderLine, leaderLine), as a text dragged away by hand gets; GetDetailsOfElements
+        reads them back with the same keys. witnessPointCoordinates moves single static witness
+        points (not attached to an element), while the other points of the chain stay. The
+        dimension is read back, and a setting Archicad did not keep fails the item. Archicad
+        does not keep (#3422): staticDimension, which follows the witness points (static when
+        they are all coordinates); layeredElementDimensions; textPlacement.advanced without the
+        Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts
+        Archicad places itself. Not written: the witness points attached to elements, the
+        dimension line position and direction (use MoveElements).
 
         Args:
             dimensions_with_details (list[AssociativeDimensionWithDetails]): The linear
@@ -1010,7 +1011,8 @@ class ElementModificationCommands:
         """
         Modifies the structure (Basic or Composite, building material or composite), the
         thickness of Basic shells, the side of the reference surface the thickness is applied to
-        (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping
+        (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the
+        value the shell already has is left as it is, another is read back), the clipping
         contour and the holes (each with its polygon, plane and depth), the top, side (edge) and
         bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the
         floor plan and section settings (floor plan display, show on stories, cut fill pens,

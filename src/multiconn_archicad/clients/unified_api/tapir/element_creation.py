@@ -218,11 +218,13 @@ class ElementCreationCommands:
         """
         Creates associative dimensions from explicit witness point references: linear by
         default, or cumulative, baseline or elevation dimensions (appearance). A witness point
-        can also be static, given by its coordinate instead of an element. The settings are
-        those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox,
+        can also be static, given by its coordinate instead of an element, and can carry its own
+        dimension text (content and customText, as GetDimensionData returns them), e.g. a prefix
+        before the measured value of a level mark. The settings are those
+        ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox,
         textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine,
-        clipWitnessLine or witnessExtensionLine fails with the settings named and is deleted
-        again.
+        clipWitnessLine, witnessExtensionLine or a witness point's text fails with the settings
+        named and is deleted again.
 
         Args:
             dimensions_data (list[AssociativeDimensionData])
@@ -601,8 +603,9 @@ class ElementCreationCommands:
                 CreateDetails return), for a legend of symbols. The front window stays as it is:
                 a worksheet or detail whose window was never opened is opened once on Archicad
                 27 and later, and the front window is brought back. Without it the elements are
-                placed in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                placed in the current database, or on the floor plan when the current database
+                is a section, an elevation, an interior elevation or a 3D Document. If Archicad
+                cannot switch to it, nothing is created and the call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -782,8 +785,9 @@ class ElementCreationCommands:
                 CreateDetails return), for a legend of symbols. The front window stays as it is:
                 a worksheet or detail whose window was never opened is opened once on Archicad
                 27 and later, and the front window is brought back. Without it the elements are
-                placed in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                placed in the current database, or on the floor plan when the current database
+                is a section, an elevation, an interior elevation or a 3D Document. If Archicad
+                cannot switch to it, nothing is created and the call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.

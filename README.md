@@ -4,7 +4,7 @@ Python tools for Archicad automation: typed Tapir and official API commands,
 element queries, property workflows, and connection management for larger applications.
 
 [![Latest release](https://img.shields.io/github/v/release/SzamosiMate/multiconn_archicad)](https://github.com/SzamosiMate/multiconn_archicad/releases/latest)
-[![Supported Tapir version](https://img.shields.io/badge/Tapir_Add--On-3.0.0-blue)](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+[![Supported Tapir version](https://img.shields.io/badge/Tapir_Add--On-3.1.0-blue)](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
 [![CI status](https://github.com/SzamosiMate/multiconn_archicad/actions/workflows/test.yml/badge.svg)](https://github.com/SzamosiMate/multiconn_archicad/actions/workflows/test.yml)
 ![License](https://img.shields.io/github/license/SzamosiMate/multiconn_archicad)
 

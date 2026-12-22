@@ -712,7 +712,7 @@ class LibraryCommands:
         Args:
             name (str): The name of the library part to look up in the embedded library, for
                 example 'Chair 01'. Archicad takes it as the input of its lookup; it does not
-                return a name of its own.
+                return a name of its own. An empty name gives an error.
 
         Returns:
             GetLastValidEmbeddedLibraryPartNameResult
@@ -1450,7 +1450,11 @@ class LibraryCommands:
             add (None | list[LibraryLocation]): Library folders or container files to add, by
                 absolute path.
             remove (None | list[LibraryToRemove]): Loaded libraries to remove, each by its name
-                or by its path.
+                or by its path. Only the library on the given path is removed, also when another
+                loaded library has the same name; a name that several loaded libraries have is
+                refused, as it does not say which one to remove. The list is read back after the
+                change: an item fails when its library is still loaded, or when Archicad removed
+                another library in its place, which is then loaded again.
 
         Returns:
             ModifyLibraryListResult
@@ -1593,15 +1597,19 @@ class LibraryCommands:
         validated_response = TypeAdapter(SuccessfulExecutionResult).validate_python(response_dict)
         return validated_response
 
-    def set_libraries(self, libraries: list[LibraryLocation]) -> SuccessfulExecutionResult:
+    def set_libraries(self, libraries: list[Library | LibraryLocation]) -> SuccessfulExecutionResult:
         """
         Makes the given folders the project's local libraries; built-in, embedded, server and
         web libraries are kept. Set the libraries before opening a file that needs them and the
         missing-library dialog does not appear.
 
         Args:
-            libraries (list[LibraryLocation]): Local library folders or container files, by
-                absolute path.
+            libraries (list[Library | LibraryLocation]): The local library folders or container
+                files to load, by absolute path; the local libraries loaded now that are not in
+                the list are unloaded. The libraries GetLibraries returns can be given as they
+                are, so its answer sets the list back: an item whose type is not LocalLibrary is
+                skipped, as built-in, embedded, server and web libraries stay loaded as they
+                are.
 
         Returns:
             SuccessfulExecutionResult

@@ -1,8 +1,8 @@
 # Active Tapir schema refinements
 
-Client target: **Tapir 3.0.0**. Active classification updated **2026-12-14**. The executable calls live in [schema_patching.py](../shared/schema_patching.py); released adoption is recorded in [the 3.0.0 generation report](reports/codegen/tapir-3.0.0.md). This queue contains unresolved work and proposals awaiting release adoption, not retired-patch history.
+Client target: **Tapir 3.1.0**. Active classification updated **2026-12-21**. The executable calls live in [schema_patching.py](../shared/schema_patching.py); released adoption is recorded in [the 3.1.0 generation report](reports/codegen/tapir-3.1.0.md). This queue contains unresolved work and proposals awaiting release adoption, not retired-patch history.
 
-**Inventory:** 131 Permanent client-policy operations; 41 ordinary Temporary operations; two reference-validation-gated Temporary operations; seven Breaking source-review operations. Required-only union naming remains Permanent and is not an upstream backlog.
+**Inventory:** 132 Permanent client-policy operations; 52 ordinary Temporary operations; two reference-validation-gated Temporary operations; seven Breaking source-review operations. Required-only union naming remains Permanent and is not an upstream backlog.
 
 ## Temporary — gated on native reference validation
 
@@ -26,13 +26,22 @@ Both PRs were open on 2026-12-13. Continue to check their **entire diffs** and e
 
 Verify their current status and final scope before proposing work; merged changes remain covered while awaiting release adoption. Neither PR coverage nor source merge alone authorizes removing local patches.
 
+### Tapir 3.1.0 candidates
+
+Twelve ordinary Temporary operations await equivalent named definitions and references in released documentation. Preserve existing client names and field constraints on adoption.
+
+- Name the camera set filter in `GetCameras.cameraSets[]`, the segment change in `ModifyCurtainWalls.curtainWallsWithDetails[].segment` and the partial leader in `ModifyHatches.hatchesWithDetails[].areaTextLeaderPoints` (3). Keep the filter separate from the camera set response and preserve optional leader endpoints.
+- Share the segment type across curtain wall defaults, segment details and segment settings, the member category across information and edits, and the zone boundary method with zone edits (4). Keep the stair alias separate.
+- Share `SectionElevationDetails.distantAreaUncutSurfaceFillType` and `ModelViewOptionGDLOption.supersetGuid` with their respective settable and update fields (4). Preserve the required nested guid and the GDL option selector alternatives.
+- Share the three writable statuses at `SetRenovationStatusOfElements.elementsWithRenovationStatus[].renovationStatus` with `RenovationStatusName.status` (1). The four-value read enum remains distinct.
+
 ### Tapir 3.0.0 candidates
 
 The tagged documentation now supplies the 269 operations tracked under #3217–3221 and #4076–4077. See the [2.2.0 review](reports/upstream-patches/upstream-refinements-2.2.0-2026-12-13.md) and [2.0.2 review](reports/upstream-patches/upstream-refinements-2.0.2-2026-11-30.md) for proposal provenance.
 
-The 17 new ordinary operations in [schema_patching.py](../shared/schema_patching.py) remain local pending equivalent released definitions and references. Keep names through aliases if the released names differ.
+The 16 remaining ordinary operations in [schema_patching.py](../shared/schema_patching.py) remain local pending equivalent released definitions and references. Keep names through aliases if the released names differ.
 
-- Name curtain wall segment defaults, segment type, junction placement and member category, both section marker enums and the progress ring cancellation source (7). Keep the stair SegmentType alias separate.
+- Name curtain wall segment defaults, segment type and member category, both section marker enums and the progress ring cancellation source (6). Keep the stair SegmentType alias separate.
 - Share the post read model between default and placed railing nodes and reuse the partial node post update on default nodes (3). Keep the required read position and the nonempty update constraint distinct.
 - Reference the corresponding read enums from rail connection and end changes (7). Check both baseConnection consumers and all accepted values before retirement.
 

@@ -1204,9 +1204,10 @@ class ProjectCommands:
 
     def get_project_notes(self) -> GetProjectNotesResult:
         """
-        Gets the Project Notes of the project (File > Info > Project Notes): client, project
-        name, company, address, architect, draftsmen, project status, date of issue, keywords
-        and notes.
+        Gets the project notes fields of the Project Info (File > Info > Project Info): client,
+        project name, company, address, architect, draftsmen, project status, date of issue,
+        keywords and notes. notes is the Notes field of the Project Info, not the text of the
+        Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.
 
         Returns:
             GetProjectNotesResult
@@ -2291,11 +2292,14 @@ class ProjectCommands:
         notes: None | str = None,
     ) -> SuccessfulExecutionResult:
         """
-        Changes the Project Notes of the project (File > Info > Project Notes). Only the given
-        fields are changed; texts longer than the field Archicad stores are truncated. architect
-        and draftsmen are full names that Archicad keeps as name parts: a new name is stored in
-        the given name with the other parts cleared, and the parts of a name that is not given
-        or not changed are kept.
+        Changes the project notes fields of the Project Info (File > Info > Project Info); notes
+        is its Notes field, not the text of the Project Notes palette (File > Info > Project
+        Notes), which the Archicad API cannot write. Only the given fields are changed. Archicad
+        stores at most 1023 bytes of notes and 255 bytes of each other field, and a longer text
+        is truncated; a character outside plain ASCII can take more than one byte. architect and
+        draftsmen are full names that Archicad keeps as name parts: a new name is stored in the
+        given name with the other parts cleared, and the parts of a name that is not given or
+        not changed are kept.
 
         Args:
             client (None | str): Client.
@@ -2313,9 +2317,11 @@ class ProjectCommands:
             draftsmen (None | str): Draftsmen: the full name of the Project Info CAD technician,
                 kept as name parts like architect.
             project_status (None | str): Project status.
-            date_of_issue (None | str): Date of issue (free text, as typed in Project Notes).
+            date_of_issue (None | str): Date of issue (free text, as typed in Project Info).
             keywords (None | str): Keywords.
-            notes (None | str): Notes.
+            notes (None | str): The Notes field of the Project Info (File > Info > Project
+                Info), at most 1023 bytes. Not the text of the Project Notes palette (File >
+                Info > Project Notes), which the Archicad API cannot read or write.
 
         Returns:
             SuccessfulExecutionResult

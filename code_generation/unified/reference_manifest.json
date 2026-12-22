@@ -3200,7 +3200,7 @@
           "name": "reindex_attributes",
           "call": "api.tapir.attribute.reindex_attributes",
           "command": "ReindexAttributes",
-          "description": "Moves fills, line types, surfaces, building materials and zone categories to new indices, the way ReindexLayers moves layers. Archicad cannot renumber an attribute, so the attribute is recreated at its new index (free indices below it are filled with temporary attributes, which are deleted again) and every reference to the old index is rewritten to the new one: the fields of the elements in the floor plan and in every view and layout, the parameters of library part based elements, the memo data of roofs, slabs, meshes, morphs, curtain walls, beams, columns, stairs and interior elevations, the tool defaults, the Favorites (with their sub-elements: a curtain wall's frame and panel classes, a stair's structures), the other attributes that refer to it (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules. Only then is the old attribute deleted. The new attribute has a new attribute id (Archicad does not keep a given id); its name, definition and attribute folder are the old ones. Elements on a hidden or locked layer cannot be changed, so their layers are shown and unlocked for the move and put back afterwards (in the current window, as Archicad keeps these flags per window). If an element still cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is not moved. Elements from hotlinked modules cannot be changed and are listed; their module file has to be reindexed on its own. Indices typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the old index (Archicad does not take them from ACAPI_Favorite_Change, so such Favorites are left as they are and named in the warnings). dryRun lists every reference without changing anything. The whole call is one undo step. Pens, layers (see ReindexLayers) and the other attribute types are not supported. Available from Archicad 27.",
+          "description": "Moves fills, line types, surfaces, building materials and zone categories to new indices, the way ReindexLayers moves layers. Archicad cannot renumber an attribute, so the attribute is recreated at its new index (free indices below it are filled with temporary attributes, which are deleted again) and every reference to the old index is rewritten to the new one: the fields of the elements in the floor plan and in every view and layout, the parameters of library part based elements, the memo data of roofs, slabs, meshes, morphs, curtain walls, beams, columns, stairs and interior elevations, the tool defaults, the Favorites (with their sub-elements: a curtain wall's frame and panel classes, a stair's structures), the other attributes that refer to it (composites, building materials, surfaces, profiles, MEP systems) and the graphic override rules, both the style they override with and the conditions of their criterion that hold the attribute's index (Building Material, Surface, Zone Category, Fill, Line Type, ...). Only then is the old attribute deleted. The new attribute has a new attribute id (Archicad does not keep a given id); its name, definition and attribute folder are the old ones. Elements on a hidden or locked layer cannot be changed, so their layers are shown and unlocked for the move and put back afterwards (in the current window, as Archicad keeps these flags per window). If an element still cannot be changed (it is locked itself, or not reserved in Teamwork), everything is put back and that attribute is not moved. Elements from hotlinked modules cannot be changed and are listed; their module file has to be reindexed on its own. Indices typed into GDL scripts are not found, and the frame and panel classes of curtain wall Favorites and of the Curtain Wall tool default keep the old index (Archicad does not take them from ACAPI_Favorite_Change, so such Favorites are left as they are and named in the warnings). dryRun lists every reference without changing anything. The whole call is one undo step. Pens, layers (see ReindexLayers) and the other attribute types are not supported. Available from Archicad 27.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ReindexAttributesParameters",
@@ -3216,7 +3216,7 @@
           "name": "reindex_layers",
           "call": "api.tapir.attribute.reindex_layers",
           "command": "ReindexLayers",
-          "description": "Moves layers to new indices. Archicad cannot renumber an attribute, so each layer is recreated at its new index (free indices below it are filled with temporary layers, which are deleted again), gets the old layer's state in every layer combination, and then every element of the old layer is moved to it, in the floor plan and in every view and layout database, with the tool defaults on that layer. Only when the old layer is empty everywhere is it deleted, and the new layer gets its name, flags and folder. If an element cannot be moved (it is locked, not reserved in Teamwork, or comes from a hotlinked module), that layer is left as it was. The new layer has a new attribute id; Favorites that use the layer are not updated. Archicad keeps the shown, locked and wireframe state of a layer per open window: the new layer gets the old one's state in the current window and in every layer combination, and starts shown and unlocked in the other open windows. The model elements that sections, elevations, interior elevations and 3D documents show of the layer come back on the new layer when those views are rebuilt (listed as viewsToRebuild). dryRun lists the elements and tool defaults on each layer without changing anything. The whole call is one undo step. Available from Archicad 27.",
+          "description": "Moves layers to new indices. Archicad cannot renumber an attribute, so each layer is recreated at its new index (free indices below it are filled with temporary layers, which are deleted again), gets the old layer's state in every layer combination, and then every element of the old layer is moved to it, in the floor plan and in every view and layout database, with the tool defaults on that layer and the graphic override rules whose criterion holds its index (a Layer condition). Only when the old layer is empty everywhere is it deleted, and the new layer gets its name, flags and folder. If an element cannot be moved (it is locked, not reserved in Teamwork, or comes from a hotlinked module), that layer is left as it was. The new layer has a new attribute id; Favorites that use the layer are not updated. Archicad keeps the shown, locked and wireframe state of a layer per open window: the new layer gets the old one's state in the current window and in every layer combination, and starts shown and unlocked in the other open windows. The model elements that sections, elevations, interior elevations and 3D documents show of the layer come back on the new layer when those views are rebuilt (listed as viewsToRebuild). dryRun lists the elements, tool defaults and graphic override rules of each layer without changing anything. The whole call is one undo step. Available from Archicad 27.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ReindexLayersParameters",
@@ -4456,7 +4456,7 @@
           "name": "get_3d_bounding_boxes",
           "call": "api.tapir.element.get_3d_bounding_boxes",
           "command": "Get3DBoundingBoxes",
-          "description": "Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. The output is the array of the bounding boxes respective to the input array of elements. An element without 3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones and Stairs are measured on their 3D model, so the box of a Wall includes its connections to other walls. The current window does not need to show the element: it works with a layout or a section open as well.",
+          "description": "Get the 3D bounding box of elements. The bounding box is calculated from the global origin in the 3D view. The output is the array of the bounding boxes respective to the input array of elements. An element without 3D geometry of its own gets an error item instead of a bounding box. Walls, Slabs, Roofs, Zones, Stairs, Objects and Lamps are measured on their 3D model, so the box of a Wall includes its connections to other walls and the box of an Object is the body its 3D script builds. The current window does not need to show the element: it works with a layout or a section open as well.",
           "tapir_version": "1.1.2",
           "models": [
             "multiconn_archicad.models.tapir.commands.Get3DBoundingBoxesParameters",
@@ -4919,7 +4919,8 @@
           "tapir_version": "1.7.2",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetGridElementDefaultsParameters",
-            "multiconn_archicad.models.tapir.commands.GetGridElementDefaultsResult"
+            "multiconn_archicad.models.tapir.commands.GetGridElementDefaultsResult",
+            "multiconn_archicad.models.tapir.types.GridElementDetails"
           ]
         },
         {
@@ -4927,7 +4928,7 @@
           "name": "get_grid_elements",
           "call": "api.tapir.element.get_grid_elements",
           "command": "GetGridElements",
-          "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters. Needs Archicad 26 or later.",
+          "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters. A dimension attaches to a grid element like to any object: its snap points from GetSnapPointsOfElements give the inIndex of a CreateAssociativeDimensions witness point. Needs Archicad 26 or later.",
           "tapir_version": "1.7.2",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetGridElementsParameters",
@@ -5269,6 +5270,21 @@
             "multiconn_archicad.models.tapir.types.RoofOrShellRelationsOfElement",
             "multiconn_archicad.models.tapir.types.WallRelations",
             "multiconn_archicad.models.tapir.types.ZoneRelationsOfElement"
+          ]
+        },
+        {
+          "id": "multiconn_archicad.clients.unified_api.tapir.element.ElementCommands.get_renovation_status_of_elements",
+          "name": "get_renovation_status_of_elements",
+          "call": "api.tapir.element.get_renovation_status_of_elements",
+          "command": "GetRenovationStatusOfElements",
+          "description": "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included. The status is given by its language-independent name as GetRenovationStatusNames lists them, not by a localized category value as GetCategoryValuesOfElements gives it. An element that is not found gets an error item.",
+          "tapir_version": "3.1.0",
+          "models": [
+            "multiconn_archicad.models.tapir.commands.GetRenovationStatusOfElementsParameters",
+            "multiconn_archicad.models.tapir.commands.GetRenovationStatusOfElementsResult",
+            "multiconn_archicad.models.tapir.types.ElementIdArrayItem",
+            "multiconn_archicad.models.tapir.types.ElementRenovationStatus",
+            "multiconn_archicad.models.tapir.types.ErrorItem"
           ]
         },
         {
@@ -5868,7 +5884,7 @@
           "name": "run_parameter_script_of_elements",
           "call": "api.tapir.element.run_parameter_script_of_elements",
           "command": "RunParameterScriptOfElements",
-          "description": "Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements.",
+          "description": "Runs the parameter script of the library part of the given elements (objects, lamps, windows, doors, etc.), so that parameter values that depend on other parameters are updated, e.g. after SetGDLParametersOfElements. An element that is not placed from a library part (a wall, a slab) has no parameter script and gets an error item.",
           "tapir_version": "1.7.3",
           "models": [
             "multiconn_archicad.models.tapir.commands.RunParameterScriptOfElementsParameters",
@@ -5957,7 +5973,7 @@
           "name": "set_element_fields",
           "call": "api.tapir.element.set_element_fields",
           "command": "SetElementFields",
-          "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
+          "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
           "tapir_version": "2.0.1",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetElementFieldsParameters",
@@ -6157,6 +6173,19 @@
           ]
         },
         {
+          "id": "multiconn_archicad.clients.unified_api.tapir.element.ElementCommands.set_renovation_status_of_elements",
+          "name": "set_renovation_status_of_elements",
+          "call": "api.tapir.element.set_renovation_status_of_elements",
+          "command": "SetRenovationStatusOfElements",
+          "description": "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does. So it works for every element type, including those the built-in Renovation Status property refuses (a morph answers read-only, a dimension is not supported there), and takes the status by its language-independent name, where SetCategoryValuesOfElements needs the guid of a category value. A door or window in an Existing wall has a status of its own; in a New or Demolished wall it has the status of its wall, which Archicad keeps, and the command reports that as a failed execution result instead of a silent success. An element that is not found gets a failed execution result too; a status that is not one of the three is refused by the schema. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks gets wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue).",
+          "tapir_version": "3.1.0",
+          "models": [
+            "multiconn_archicad.models.tapir.commands.SetRenovationStatusOfElementsParameters",
+            "multiconn_archicad.models.tapir.commands.SetRenovationStatusOfElementsResult",
+            "multiconn_archicad.models.tapir.types.ElementWithRenovationStatus"
+          ]
+        },
+        {
           "id": "multiconn_archicad.clients.unified_api.tapir.element.ElementCommands.set_url_references_of_elements",
           "name": "set_url_references_of_elements",
           "call": "api.tapir.element.set_url_references_of_elements",
@@ -6219,7 +6248,7 @@
           "name": "split_elements",
           "call": "api.tapir.element.split_elements",
           "command": "SplitElements",
-          "description": "Splits each given element along a line (the infinite line through its begin and end point, like Archicad's Split command). The original element keeps one part, copies of it (Drag a Copy, so they keep the layer, classifications, properties and every other setting) get the others; all are returned, the original first. Supports straight walls without doors, windows or openings, straight unslanted single segment beams without holes or openings, and lines (their arrows stay at the original ends), which are split in two, the original keeping the part from its begin point; and slabs, meshes without level lines or points, fills and single contour polylines, whose polygon (holes and arcs included) or points are cut along the line into one part per piece, the original keeping the largest piece (a polyline: the piece with its begin point). Slab edges keep their trim and side surface, the edges along the line are vertical; the corners a mesh gets on the line take their height from the edge they lie on. An element the line does not cross is reported as notCut, an unsupported one as an error naming its type. One undo step.",
+          "description": "Splits each given element along a line (the infinite line through its begin and end point, like Archicad's Split command). The original element keeps one part, copies of it (Drag a Copy, so they keep the layer, classifications, properties and every other setting) get the others; all are returned, the original first. Supports straight walls (without Opening tool elements; each door and window stays on the part it lies in, and a line that crosses one is an error naming it), straight unslanted single segment beams without holes or openings, and lines (their arrows stay at the original ends), which are split in two, the original keeping the part from its begin point; and slabs, meshes without level lines or points, fills and single contour polylines, whose polygon (holes and arcs included) or points are cut along the line into one part per piece, the original keeping the largest piece (a polyline: the piece with its begin point). Slab edges keep their trim and side surface, the edges along the line are vertical; the corners a mesh gets on the line take their height from the edge they lie on. An element the line does not cross is reported as notCut, an unsupported one as an error naming its type. One undo step.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.SplitElementsParameters",
@@ -6236,7 +6265,7 @@
           "name": "triangulate_polygons_of_elements",
           "call": "api.tapir.element.triangulate_polygons_of_elements",
           "command": "TriangulatePolygonsOfElements",
-          "description": "Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a Slab, Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its three vertices. With convex: true, the faces of the 3D model of the elements (of any type) are decomposed into convex polygons instead, given by the 3D coordinates of their vertices. The output is aligned with the input array of elements; an element of another type gets an error item.",
+          "description": "Triangulates the plan polygon of the given elements, holes excluded, as Archicad does it: the outline of a Slab, Zone, Hatch or Mesh and the polygon of a Roof. Each triangle is given by the 2D coordinates of its three vertices. With convex: true, the faces of the 3D model of the elements (of any type) are decomposed into convex polygons instead, given by the 3D coordinates of their vertices, curved faces included; a face that cannot be decomposed is listed in leftOutFaces with the reason. The output is aligned with the input array of elements; an element of another type gets an error item.",
           "tapir_version": "1.7.3",
           "models": [
             "multiconn_archicad.models.tapir.commands.TriangulatePolygonsOfElementsParameters",
@@ -6334,7 +6363,7 @@
           "name": "create_associative_dimensions",
           "call": "api.tapir.element_creation.create_associative_dimensions",
           "command": "CreateAssociativeDimensions",
-          "description": "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine or witnessExtensionLine fails with the settings named and is deleted again.",
+          "description": "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance). A witness point can also be static, given by its coordinate instead of an element, and can carry its own dimension text (content and customText, as GetDimensionData returns them), e.g. a prefix before the measured value of a level mark. The settings are those ModifyAssociativeDimensions takes; a new dimension that did not keep its textBox, textFillOrder, textPlacement.advanced, elevationMarker.circleFill, clipDimensionLine, clipWitnessLine, witnessExtensionLine or a witness point's text fails with the settings named and is deleted again.",
           "tapir_version": "1.4.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.CreateAssociativeDimensionsParameters",
@@ -7118,7 +7147,7 @@
           "name": "modify_associative_dimensions",
           "call": "api.tapir.element_modification.modify_associative_dimensions",
           "command": "ModifyAssociativeDimensions",
-          "description": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
+          "description": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position, the reset to the automatic text position and a leader line of that text alone (useLeaderLine, leaderLine), as a text dragged away by hand gets; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ModifyAssociativeDimensionsParameters",
@@ -7436,7 +7465,7 @@
           "name": "modify_shells",
           "call": "api.tapir.element_modification.modify_shells",
           "command": "ModifyShells",
-          "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters. The reference surface stays in place when the thickness changes; a thickness for a Composite shell is refused, as it comes from the composite.",
+          "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters. The reference surface stays in place when the thickness changes; a thickness for a Composite shell is refused, as it comes from the composite.",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ModifyShellsParameters",
@@ -9153,6 +9182,7 @@
           "tapir_version": "1.5.9",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetLibrariesParameters",
+            "multiconn_archicad.models.tapir.types.Library",
             "multiconn_archicad.models.tapir.types.LibraryLocation",
             "multiconn_archicad.models.tapir.types.SuccessfulExecutionResult"
           ]
@@ -9777,7 +9807,7 @@
           "name": "modify_mep_preference_tables",
           "call": "api.tapir.mep.modify_mep_preference_tables",
           "command": "ModifyMEPPreferenceTables",
-          "description": "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes reference ids from the reference set, and adds and deletes angles of the angle set (from Archicad 29). Each table is changed in one undoable step. Available from Archicad 28.",
+          "description": "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference ids to the reference set (first, so a new circular segment table has their rows) and deletes them from it, and adds and deletes angles of the angle set (from Archicad 29). Each table is changed in one undoable step. Available from Archicad 28.",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.ModifyMEPPreferenceTablesParameters",
@@ -10483,11 +10513,13 @@
           "name": "get_cameras",
           "call": "api.tapir.navigator.get_cameras",
           "command": "GetCameras",
-          "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
+          "description": "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
           "tapir_version": "2.0.0",
           "models": [
+            "multiconn_archicad.models.tapir.commands.GetCamerasParameters",
             "multiconn_archicad.models.tapir.commands.GetCamerasResult",
-            "multiconn_archicad.models.tapir.types.CameraSet"
+            "multiconn_archicad.models.tapir.types.CameraSet",
+            "multiconn_archicad.models.tapir.types.CameraSetIdArrayItem"
           ]
         },
         {
@@ -10713,7 +10745,7 @@
           "name": "get_sections_and_elevations_details",
           "call": "api.tapir.navigator.get_sections_and_elevations_details",
           "command": "GetSectionsAndElevationsDetails",
-          "description": "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.",
+          "description": "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetSectionsAndElevationsDetailsParameters",
@@ -10755,9 +10787,10 @@
           "name": "get_view_options",
           "call": "api.tapir.navigator.get_view_options",
           "command": "GetViewOptions",
-          "description": "Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies.",
+          "description": "Gets the model view options and on-screen view options of the current plan window, and the index and name of the model view option combination it applies. With includeGDLOptions also the library part settings (viewOptions.gdlOptions).",
           "tapir_version": "1.8.0",
           "models": [
+            "multiconn_archicad.models.tapir.commands.GetViewOptionsParameters",
             "multiconn_archicad.models.tapir.commands.GetViewOptionsResult"
           ]
         },
@@ -11098,7 +11131,7 @@
           "name": "set_sections_and_elevations_details",
           "call": "api.tapir.navigator.set_sections_and_elevations_details",
           "command": "SetSectionsAndElevationsDetails",
-          "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
+          "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
           "tapir_version": "2.0.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetSectionsAndElevationsDetailsParameters",
@@ -11126,7 +11159,7 @@
           "name": "set_view_options",
           "call": "api.tapir.navigator.set_view_options",
           "command": "SetViewOptions",
-          "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options. With an index, the model view options stored in the combination apply. The options are read back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails the call with the value it kept; the fields Archicad kept stay changed. Archicad 29 does not keep the railing components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way, so such a change is reported as not kept; GetViewOptions reads them.",
+          "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options. With an index, the model view options stored in the combination apply. The options are read back, and a given field Archicad did not keep (with an index, a given on-screen view option) fails the call with the value it kept; the fields Archicad kept stay changed. A GDL option set or parameter the project does not have is reported by name the same way. Archicad does not keep the railing components shown in the floor plan (modelViewOptions.railing, railing2DDisplayComp*) changed this way (seen in Archicad 29 and 30), so such a change is reported as not kept. The window only takes them from a stored combination, when it is switched to it by its index, and any change without an index turns them all on again (seen in Archicad 30).",
           "tapir_version": "1.8.0",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetViewOptionsParameters",
@@ -11714,7 +11747,7 @@
           "name": "get_project_notes",
           "call": "api.tapir.project.get_project_notes",
           "command": "GetProjectNotes",
-          "description": "Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes.",
+          "description": "Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.",
           "tapir_version": "1.7.3",
           "models": [
             "multiconn_archicad.models.tapir.commands.GetProjectNotesResult"
@@ -12114,7 +12147,7 @@
           "name": "set_project_notes",
           "call": "api.tapir.project.set_project_notes",
           "command": "SetProjectNotes",
-          "description": "Changes the Project Notes of the project (File > Info > Project Notes). Only the given fields are changed; texts longer than the field Archicad stores are truncated. architect and draftsmen are full names that Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the parts of a name that is not given or not changed are kept.",
+          "description": "Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write. Only the given fields are changed. Archicad stores at most 1023 bytes of notes and 255 bytes of each other field, and a longer text is truncated; a character outside plain ASCII can take more than one byte. architect and draftsmen are full names that Archicad keeps as name parts: a new name is stored in the given name with the other parts cleared, and the parts of a name that is not given or not changed are kept.",
           "tapir_version": "1.7.3",
           "models": [
             "multiconn_archicad.models.tapir.commands.SetProjectNotesParameters",
@@ -19513,6 +19546,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.commands.GetCamerasParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "GetCamerasParameters",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.commands.GetCamerasResult",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
@@ -20693,7 +20733,8 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
       "name": "GetGridElementDefaultsResult",
-      "kind": "model"
+      "kind": "alias",
+      "target": "multiconn_archicad.models.tapir.types.GridElementDetails"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.GetGridElementsParameters",
@@ -22230,6 +22271,20 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.commands.GetRenovationStatusOfElementsParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "GetRenovationStatusOfElementsParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.GetRenovationStatusOfElementsResult",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "GetRenovationStatusOfElementsResult",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.commands.GetReservationStatusOfElementsParameters",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
@@ -22745,6 +22800,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
       "name": "GetView2DTransformationsResult",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.GetViewOptionsParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "GetViewOptionsParameters",
       "kind": "model"
     },
     {
@@ -26248,6 +26310,20 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.commands.SetRenovationStatusOfElementsParameters",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "SetRenovationStatusOfElementsParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.SetRenovationStatusOfElementsResult",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.commands",
+      "name": "SetRenovationStatusOfElementsResult",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.commands.SetSectionsAndElevationsDetailsParameters",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.commands",
@@ -28805,6 +28881,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.CameraSetIdArrayItem",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CameraSetIdArrayItem",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.CameraSetModificationData",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -29581,6 +29664,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameClassFields",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallFrameClassFields",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameClassUpdate",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -29606,6 +29696,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CurtainWallFrameDetails",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallFrameGeometry",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallFrameGeometry",
       "kind": "model"
     },
     {
@@ -29680,6 +29777,13 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallLibraryPart",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallLibraryPart",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallMemberCategory",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -29698,6 +29802,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CurtainWallMemberSettings",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallMemberType",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallMemberType",
       "kind": "model"
     },
     {
@@ -29792,11 +29903,32 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallSegmentGeometry",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallSegmentGeometry",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallSegmentSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallSegmentSettings",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallSegmentType",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "CurtainWallSegmentType",
       "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.CurtainWallSegmentUpdate",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "CurtainWallSegmentUpdate",
+      "kind": "model"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.CurtainWallWithDetails",
@@ -30325,6 +30457,13 @@
       "module": "multiconn_archicad.models.tapir.types",
       "name": "DimensionTextFillOrderOrUnknown",
       "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.DimensionTextLeaderLine",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "DimensionTextLeaderLine",
+      "kind": "model"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.DimensionTextPlacement",
@@ -31539,6 +31678,13 @@
       "kind": "alias"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.ElementOrMEPElementType",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ElementOrMEPElementType",
+      "kind": "alias"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.ElementPair",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -31642,6 +31788,20 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "ElementRelationsOrError",
+      "kind": "alias"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.ElementRenovationStatus",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ElementRenovationStatus",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.ElementRenovationStatusOrError",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ElementRenovationStatusOrError",
       "kind": "alias"
     },
     {
@@ -31880,6 +32040,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "ElementWithMarkerParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.ElementWithRenovationStatus",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ElementWithRenovationStatus",
       "kind": "model"
     },
     {
@@ -33065,6 +33232,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.HatchAreaTextLeaderPoints",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "HatchAreaTextLeaderPoints",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.HatchCategory",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -34115,6 +34289,13 @@
       "module": "multiconn_archicad.models.tapir.types",
       "name": "LeaderShape",
       "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.LeftOutFace",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "LeftOutFace",
+      "kind": "model"
     },
     {
       "id": "multiconn_archicad.models.tapir.types.LegacyPreferences",
@@ -36125,6 +36306,27 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "ModelViewOptionGDLOptionId",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.ModelViewOptionGDLOptionUpdate",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ModelViewOptionGDLOptionUpdate",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.ModelViewOptionGDLOptionUpdateWithGuid",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ModelViewOptionGDLOptionUpdateWithGuid",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.ModelViewOptionGDLOptionUpdateWithName",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "ModelViewOptionGDLOptionUpdateWithName",
       "kind": "model"
     },
     {
@@ -40283,6 +40485,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.tapir.types.StairSubelementSettings",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StairSubelementSettings",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.types.StairSymbolPart",
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
@@ -40422,6 +40631,13 @@
       "namespace": "tapir",
       "module": "multiconn_archicad.models.tapir.types",
       "name": "StoredGDLParameter",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.types.StoredGDLParameterUpdate",
+      "namespace": "tapir",
+      "module": "multiconn_archicad.models.tapir.types",
+      "name": "StoredGDLParameterUpdate",
       "kind": "model"
     },
     {
@@ -42525,6 +42741,10 @@
       "target": "multiconn_archicad.models.tapir.types.CameraSetData"
     },
     {
+      "id": "multiconn_archicad.models.tapir.commands.CameraSetIdArrayItem",
+      "target": "multiconn_archicad.models.tapir.types.CameraSetIdArrayItem"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.commands.CameraSetModificationData",
       "target": "multiconn_archicad.models.tapir.types.CameraSetModificationData"
     },
@@ -43297,6 +43517,10 @@
       "target": "multiconn_archicad.models.tapir.types.ElementQuantityDetails"
     },
     {
+      "id": "multiconn_archicad.models.tapir.commands.ElementRenovationStatus",
+      "target": "multiconn_archicad.models.tapir.types.ElementRenovationStatus"
+    },
+    {
       "id": "multiconn_archicad.models.tapir.commands.ElementReservationStatus",
       "target": "multiconn_archicad.models.tapir.types.ElementReservationStatus"
     },
@@ -43391,6 +43615,10 @@
     {
       "id": "multiconn_archicad.models.tapir.commands.ElementWithMarkerParameters",
       "target": "multiconn_archicad.models.tapir.types.ElementWithMarkerParameters"
+    },
+    {
+      "id": "multiconn_archicad.models.tapir.commands.ElementWithRenovationStatus",
+      "target": "multiconn_archicad.models.tapir.types.ElementWithRenovationStatus"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.Elements",
@@ -43679,10 +43907,6 @@
     {
       "id": "multiconn_archicad.models.tapir.commands.GridElementDetails",
       "target": "multiconn_archicad.models.tapir.types.GridElementDetails"
-    },
-    {
-      "id": "multiconn_archicad.models.tapir.commands.GridParameterDetails",
-      "target": "multiconn_archicad.models.tapir.types.GridParameterDetails"
     },
     {
       "id": "multiconn_archicad.models.tapir.commands.GridSettings",
