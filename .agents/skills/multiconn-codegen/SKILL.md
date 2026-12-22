@@ -161,7 +161,14 @@ Classify **Unified API breaking changes** separately from schema patch categorie
 
 Distinguish wire-schema acceptance from Python compatibility: widening an enum does not narrow JSON acceptance, but replacing its Python enum class can change equality and validation of enum instances. Do not present an enum-to-enum change as a new string-to-enum migration.
 
-Use a dedicated `Unified API breaking changes` section with a short entry per affected method: before/after behavior and concrete caller migration. Identify the exact schema source and cause here or refer to the relevant reason entry. This section owns migration; the reason entry owns the patch decision. Count breaks separately in the API summary, and do not hide them only among upstream additions.
+Use a dedicated `Caller migrations` section in both the detailed review and the PR body. Group actions by what readers need to change, using these headings in order and omitting empty subsections.
+
+- **Application code** covers changes to calls or logic that consumes live responses, including newly optional values that callers may assume are present. State which callers are affected and distinguish required edits from conditional checks. Do not infer that a live command omits a field just because the schema permits omission.
+- **Fixtures and saved responses** covers changes mainly affecting mocks, cached payloads, replayed responses and manually constructed models, such as newly required response fields supplied by the target API. Flag any known risk to live responses from older supported versions. Do not label a change fixture-only without evidence.
+
+Put a short impact summary immediately after the opening summary in both artifacts, before inventories or command tables. Say whether application code needs changes and which fixtures or saved responses need updating. When both apply to one method, list the distinct actions under their respective headings and count the method once in the review's total of affected methods. Keep additive features separate from migrations.
+
+Give the previous behavior, new behavior and concrete action for each affected method. In the review, identify the schema source and cause or link to the relevant reason entry. Keep patch decisions in the reason entries and migrations here. Count Unified API breaks separately from schema patch categories.
 
 When handwritten generator, cleaner, formatter, or audit behavior changes, explain its trigger, input-to-output transformation, owning layer, affected models, settings considered, and deliberate limitations. Omit this section when none changed.
 
@@ -213,9 +220,9 @@ References guide style; the current diff establishes the facts.
   useful. Use exact names, one-sentence descriptions, and material Archicad version
   restrictions. Distinguish similarly named APIs such as `Graphic` and `Graphical`.
 - Describe meaningful existing-command changes separately. Put incompatible
-  parameter, model, enum, and return-shape changes in `Caller migrations`, with
-  before/after behavior and short caller examples where helpful. Include restored
-  validation constraints affecting existing callers.
+  parameter, model, enum, and return-shape changes in `Caller migrations`. Follow
+  the impact summary and audience headings from `Review the result`. Include restored
+  validation constraints affecting existing callers and short examples where helpful.
 - Summarize meaningful generator, audit, and patch-retirement changes for review;
   link the repository-relative condensed generation record for lasting decisions.
   Keep detailed inventories in the temporary review; include separately retained
