@@ -16,7 +16,9 @@ Inspect SDK contracts precisely. A direct `Domain` return differs from `Result<D
 - Keep only unique caller defaults, restrictions, effects, field-name mappings or readback expectations at referencing properties. If there is nothing distinct to add, use a plain reference.
 - Split generic and contextual facts rather than copying whole descriptions. Preserve real limitations and supported-version facts; remove redundant explanations and investigation narratives. Never shorten away a default or restriction.
 
-Inspect the actual target-branch renderer. A sibling description can be swallowed when the renderer replaces the whole reference node. Where both descriptions are supported, verify that resolving a caller does not mutate the definition or leak context to another caller. Otherwise keep necessary facts in a rendered location or identify the renderer dependency. Record full strings/locations for retained double-description cases in the single run report.
+Check the target branch's parameter tables, raw schema viewer and schema expander separately. Verify that both descriptions survive without mutating the definition or leaking context to another caller. Record full strings and locations for retained double-description cases in the single run report.
+
+If a reviewer reports missing text, first locate the missing facts in the source. Restore genuinely omitted facts at the appropriate level. If both strings exist but a consumer hides one, preserve the split and report the consumer dependency. Do not duplicate general text on references to satisfy a review. If the consumer fix is outside scope, leave it for separate work.
 
 ## Compatibility and evidence
 
@@ -67,6 +69,8 @@ In publish mode, a failing joint check blocks submission of the conflicting set 
 Parallel preparation/review does not imply parallel integration. When authorized to merge, run the final validation-and-merge actions sequentially and capture main when each proposal's turn starts. Serializing only the merge API call leaves earlier validation stale. The current workflow uses per-PR concurrency, which permits different PRs to run against the same old main; do not dispatch those merge runs together. If another merge advances main during validation, retain the freshness failure, refresh/test the remaining candidate and start a new authorized run. Do not assume that an Actions concurrency group is a durable queue for every submitted proposal.
 
 ### Claude review
+
+Follow the [independent review decision rules](../SKILL.md#draft-pr-claude-review-then-human-review) before acting on any finding. A reviewer can correctly identify a symptom and still propose the wrong fix. For a documentation example, see [Descriptions](#descriptions).
 
 After opening a draft, request review without marking it ready:
 
