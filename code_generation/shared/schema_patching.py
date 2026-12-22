@@ -441,6 +441,9 @@ def apply_breaking_source_review_patches(master_defs: dict[str, Any]):
     require_object_type(master_defs, "LibraryPartTypeDetails", [])
     require_object_type(master_defs, "LibraryPartSubtypeCheck", [])
 
+    # ColorRGB rejects out-of-range components that Tapir currently clamps.
+    replace_inline_schema_with_ref(master_defs, "CreateGraphicalOverrideRuleParameters", ["surfaceRGB"], "ColorRGB", preserve_description=True)  # fmt: skip
+
 
 def apply_temporary_patches(master_defs: dict[str, Any]):
     """Named extractions and shared contracts pending released upstream adoption."""
@@ -513,8 +516,7 @@ def apply_temporary_patches(master_defs: dict[str, Any]):
     extract_inline_schema(master_defs, "CurtainWallClassModificationData", ["panelClasses", "items"], "CurtainWallPanelClassUpdate")  # fmt: skip
     extract_inline_schema(master_defs, "CurtainWallFrameClassUpdate", ["frameContour"], "CurtainWallClassFrameContourUpdate")  # fmt: skip
 
-    # Retain the client color bounds and three-value renovation status.
-    replace_inline_schema_with_ref(master_defs, "CreateGraphicalOverrideRuleParameters", ["surfaceRGB"], "ColorRGB", preserve_description=True)  # fmt: skip
+    # Retain the three-value renovation status.
     extract_inline_enum(master_defs, "RenovationStatusName", ["status"], "RenovationStatus")
     replace_inline_schema_with_ref(master_defs, "ElementWithRenovationStatus", ["renovationStatus"], "RenovationStatus", preserve_description=True)  # fmt: skip
 

@@ -223,6 +223,21 @@ def test_union_extraction_rejects_existing_definition():
     assert definitions == original
 
 
+def test_surface_rgb_bounds_belong_to_breaking_source_review():
+    schema_dir = Path(__file__).resolve().parents[2] / "code_generation/tapir/schema"
+    definitions = json.loads((schema_dir / "tapir_unpatched_schema.json").read_text(encoding="utf-8"))["$defs"]
+    fields = definitions["CreateGraphicalOverrideRuleParameters"]["properties"]
+    description = fields["surfaceRGB"]["description"]
+    assert all(channel == {"type": "number"} for channel in fields["surfaceRGB"]["properties"].values())
+
+    schema_patching.apply_breaking_source_review_patches(definitions)
+
+    assert fields["surfaceRGB"] == {"$ref": "#/$defs/ColorRGB", "description": description}
+    for channel in ("red", "green", "blue"):
+        bounds = definitions["ColorRGB"]["properties"][channel]
+        assert (bounds["minimum"], bounds["maximum"]) == (0, 1)
+
+
 def test_eligible_temporary_stage_keeps_inline_input_union_alternatives():
     schema_dir = Path(__file__).resolve().parents[2] / "code_generation/tapir/schema"
     definitions = json.loads((schema_dir / "tapir_unpatched_schema.json").read_text(encoding="utf-8"))["$defs"]
