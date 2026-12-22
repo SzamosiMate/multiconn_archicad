@@ -1,7 +1,7 @@
 # Check compatibility
 
 Use Python 3.12–3.14 and install the Tapir Add-On in the target Archicad instance.
-The package's current supported Tapir version is **3.0.0**. The
+The package's current supported Tapir version is **3.1.0**. The
 [package metadata](../../pyproject.toml) and
 [version constant](../../src/multiconn_archicad/constants.py) are authoritative.
 
@@ -38,6 +38,32 @@ unnecessary options, but it does not negotiate server capabilities. A nondefault
 new parameter may still be rejected by an older server. See
 [request serialization](../using-the-api/commands-and-models.md#convert-a-model-to-a-dictionary)
 and the underlying command's version requirements.
+
+## Migrate from v0.11.2 to v0.11.3
+
+Tapir 3.1.0 adds renovation status reads and edits. Use
+`get_renovation_status_of_elements()` to read the language-independent names
+`Existing`, `New` and `Demolished`. Before changing the project, preview
+`set_renovation_status_of_elements()` with `dry_run=True` and check each result.
+Doors and windows in a new or demolished wall inherit the wall's status.
+
+### Application code
+
+- Both grid calls keep their existing arguments. `get_grid_element_defaults()`
+  now returns `GridElementDetails`. The old name `GetGridElementDefaultsResult`
+  remains an alias. The `parameters` field can now be `None`. Use
+  `defaults.parameters or []` if missing parameters mean an empty list in your script.
+- If your script handles each `ElementType` separately, also handle
+  `MEPElementType` when reading element details.
+
+### Fixtures and saved responses
+
+Each record from `get_grid_elements()` and `get_grid_element_defaults()` now
+requires `begCoordinate` and `endCoordinate`. Refresh older responses or add both
+endpoints before validation. Grid defaults also require `elementId` with the
+zero GUID.
+
+See the [Tapir 3.1.0 generation record](../../code_generation/documentation/reports/codegen/tapir-3.1.0.md).
 
 ## Migrate from v0.11.1 to v0.11.2
 
