@@ -86,3 +86,9 @@ Based on [e4c2d6722](https://github.com/ENZYME-APD/tapir-archicad-automation/com
   - `ColorRGB` — RGB color.
 
 </details>
+
+## Analytical loads follow-up
+
+[Draft #4460](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4460) on `3ce1945fda2a`, head `d9d244f9007a`, replaces three inline alternatives with identical named load records. [#2520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2520) corrected reference paths and [#4042](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4042) tested the pattern elsewhere. [#4056](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4056) layer handling remains intact. No local substitutions retired.
+
+Preflight found zero structural changes across 849 commands and 1,879 definitions. Regenerated docs passed strict contracts across 776 checks with zero errors or notes. [Claude review](https://github.com/ENZYME-APD/tapir-archicad-automation/actions/runs/51287650636) flagged missing malformed-input coverage as blocking. The three related scenarios selected for `needs-test` do not exercise that failure path. The draft holds auto-merge. The schema queue excludes check files, so the PR description includes a standalone check for both malformed inputs and a liveness probe after each. Both schemas reject those inputs locally. Native confirmation remains outstanding.

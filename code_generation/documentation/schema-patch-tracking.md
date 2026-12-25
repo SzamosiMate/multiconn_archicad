@@ -63,7 +63,7 @@ For every proposal, retire each corresponding ordinary Temporary producer and co
 
 - `ModifyCurtainWallClasses.curtainWallsWithClasses[].frameClasses[]` and `panelClasses[]` are in #4454 after #4044. Its nested contour replacement needs a `CurtainWallClassFrameContourUpdate` compatibility alias to `CurtainWallFrameContourUpdate` on adoption.
 - Preserve the ignored optional fields in `NavigatorItemIdOrDatabaseIdAndWindowType.anyOf[0]`. For `GetElementTable.columns.items.oneOf[0,1]` and the field enum, check native selection, `PropertyIdArrayItem` reuse and the `ElementTablePropertyColumn` alias.
-- **Defer to a dedicated PR.** [#4056](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4056) deliberately restored inline alternatives at `CreateAnalyticalLoads.loads.items.oneOf[0,1,2]`. Require load-specific native evidence before restoring references. Preserve `layerIndex` and custom geometry.
+- **Await native tests on [#4460](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4460).** The draft restores references at `CreateAnalyticalLoads.loads.items.oneOf[0,1,2]` while retaining [#4056](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4056) layer handling and custom geometry. Check both malformed requests in the PR description and confirm Archicad still answers after each. Keep all three local substitutions until released documentation supplies the references.
 - Keep Tapir's four-value `RenovationStatus`. Draft #4454 uses `RenovationStatusWrite` for the three values shared by `RenovationStatusName.status` and `SetRenovationStatusOfElements.elementsWithRenovationStatus[].renovationStatus`. Preserve the two existing client identities on release adoption.
 
 ## Breaking source review
