@@ -1,5 +1,6 @@
 from argparse import Namespace
 from pprint import pformat
+from threading import RLock
 
 from multiconn_archicad.constants import DEFAULT_PORT_RANGE, DEFAULT_HOST, SUPPORTED_TAPIR_VERSION
 from multiconn_archicad.orchestration.system.network_utils import is_port_listening
@@ -54,6 +55,8 @@ class MultiConn:
         self._ui_mode = ui_mode
 
         self._fleet_scanned: bool = False
+        self._first_scan_running: bool = False
+        self._first_scan_lock = RLock()
 
         # load actions
         self.connect: Connect = Connect(self)
@@ -279,7 +282,16 @@ class MultiConn:
                 log.warning("Requested Archicad port %s is unavailable", port)
 
     def _ensure_fleet_scanned(self) -> None:
-        if not self._fleet_scanned:
-            self._fleet_scanned = True
-            log.info("Triggering on-demand fleet port scan...")
-            self.refresh.all_ports()
+        """Scan all ports on first use. Other threads wait until the connections are known."""
+        if self._fleet_scanned:
+            return
+        with self._first_scan_lock:
+            # The scan can change the primary connection, and a callback for that can get here again on this thread.
+            if self._fleet_scanned or self._first_scan_running:
+                return
+            self._first_scan_running = True
+            try:
+                log.info("Triggering on-demand fleet port scan...")
+                self.refresh.all_ports()
+            finally:
+                self._first_scan_running = False
