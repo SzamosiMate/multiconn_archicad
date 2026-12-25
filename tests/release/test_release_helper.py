@@ -49,16 +49,36 @@ class ReleasePreparationTests(unittest.TestCase):
                 release.check("v1.2.2")
         commands.assert_not_called()
 
-    def test_draft_uses_generated_credits_and_targets_reviewed_commit(self):
+    def git(self, *args):
+        return release.run("git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *args, capture=True)
+
+    def commit(self, contents):
+        (self.root / "module.py").write_text(contents, encoding="utf-8")
+        self.git("add", "module.py", "pyproject.toml", "uv.lock")
+        self.git("-c", "commit.gpgsign=false", "commit", "--quiet", "-m", contents)
+        return self.git("rev-parse", "HEAD")
+
+    def start_history(self):
+        """Create main with the previous release tagged on it."""
+        self.git("init", "--quiet", "--initial-branch=main")
+        self.commit("old")
+        previous = self.commit("previous")
+        self.git("tag", "v1.2.2")
+        return previous
+
+    def draft(self):
+        """Draft against real Git history, with the local main standing in for GitHub's."""
         summary = self.root / "summary.md"
         summary.write_text("A descriptive summary.", encoding="utf-8")
         created = []
+        real_run = release.run
 
         def fake_run(*args, **kwargs):
-            if args[:3] == ("git", "status", "--porcelain"):
-                return ""
-            if args[:3] == ("git", "rev-parse", "HEAD") or "/commits/" in " ".join(map(str, args)):
-                return "a" * 40
+            if args[:2] == ("git", "fetch"):
+                self.assertEqual(args[-2:], ("https://github.com/owner/repo.git", "refs/heads/main"))
+                return real_run("git", "fetch", "--quiet", ".", "refs/heads/main")
+            if args[0] == "git":
+                return real_run(*args, **kwargs)
             if "matching-refs" in " ".join(map(str, args)):
                 return "[]"
             if args[:3] == ("gh", "release", "create"):
@@ -68,12 +88,61 @@ class ReleasePreparationTests(unittest.TestCase):
             return ""
 
         with patch.object(release, "run", side_effect=fake_run):
-            release.draft("v1.2.2", summary)
+            try:
+                release.draft("v1.2.2", summary)
+            except ValueError:
+                self.assertEqual(created, [])
+                raise
         self.assertEqual(len(created), 1)
-        self.assertIn("--draft", created[0])
-        self.assertIn("--generate-notes", created[0])
-        self.assertEqual(created[0][created[0].index("--notes-start-tag") + 1], "v1.2.2")
-        self.assertEqual(created[0][created[0].index("--target") + 1], "a" * 40)
+        return created[0]
+
+    def test_draft_uses_generated_credits_and_targets_reviewed_commit(self):
+        self.start_history()
+        head = self.commit("release")
+        created = self.draft()
+        self.assertIn("--draft", created)
+        self.assertIn("--generate-notes", created)
+        self.assertEqual(created[created.index("--notes-start-tag") + 1], "v1.2.2")
+        self.assertEqual(created[created.index("--target") + 1], head)
+
+    def test_previous_tag_on_a_release_branch_matches_main_by_contents(self):
+        self.start_history()
+        self.git("switch", "--quiet", "-c", "release", "HEAD~1")
+        self.commit("previous on the release branch")
+        self.commit("previous")
+        self.git("tag", "--force", "v1.2.2")
+        self.git("switch", "--quiet", "main")
+        head = self.commit("release")
+        created = self.draft()
+        self.assertEqual(created[created.index("--notes-start-tag") + 1], "v1.2.2")
+        self.assertEqual(created[created.index("--target") + 1], head)
+
+    def test_head_with_identical_contents_targets_the_commit_on_main(self):
+        previous = self.start_history()
+        on_main = self.commit("release")
+        self.git("switch", "--quiet", "-c", "release", previous)
+        self.commit("unreviewed step")
+        head = self.commit("release")
+        self.assertNotEqual(head, on_main)
+        created = self.draft()
+        self.assertEqual(created[created.index("--target") + 1], on_main)
+
+    def test_head_with_other_contents_than_main_is_refused(self):
+        self.start_history()
+        self.git("switch", "--quiet", "-c", "release")
+        self.commit("not on main")
+        with self.assertRaisesRegex(ValueError, "Push the reviewed release commit to main"):
+            self.draft()
+
+    def test_previous_tag_with_contents_missing_from_main_is_refused(self):
+        self.start_history()
+        self.git("switch", "--quiet", "-c", "release")
+        self.commit("never merged")
+        self.git("tag", "--force", "v1.2.2")
+        self.git("switch", "--quiet", "main")
+        self.commit("release")
+        with self.assertRaisesRegex(ValueError, "Neither v1.2.2 nor a commit with identical contents"):
+            self.draft()
 
 
 if __name__ == "__main__":

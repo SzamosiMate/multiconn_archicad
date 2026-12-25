@@ -35,8 +35,8 @@ repository root; `scripts/release.py` handles deterministic preparation.
   Markdown file. Omit attribution from this helper input: the helper appends
   GitHub's exact generated PR list, authors and contributor credits.
 - Run `python scripts/release.py check`, then
-  verify that the reviewed HEAD matches the current `origin/main` commit
-  [as described in the procedure](references/releasing.md). Stop on a mismatch.
+  verify that the reviewed HEAD has the same contents as the current `origin/main`
+  [as described in the procedure](references/releasing.md). Stop on a difference.
   Automatic publishing requires successful push CI on `main` for the exact
   tagged commit. Create the draft with
   `python scripts/release.py draft --previous vPREVIOUS --notes-file TEMP_FILE`.

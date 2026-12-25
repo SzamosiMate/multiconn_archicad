@@ -48,6 +48,15 @@ def bump(version):
     print("Review and commit the version files with the release changes before drafting.")
 
 
+def matching_commit(ref, history):
+    """Return ref's commit if history contains it, otherwise the newest commit there with identical contents."""
+    commit, tree = run("git", "show", "--no-patch", "--format=%H %T", f"{ref}^{{commit}}", capture=True).split()
+    entries = [line.split() for line in run("git", "log", "--format=%H %T", history, capture=True).splitlines()]
+    if any(candidate == commit for candidate, _ in entries):
+        return commit
+    return next((candidate for candidate, contents in entries if contents == tree), None)
+
+
 def draft(previous, notes_file):
     if run("git", "status", "--porcelain", "--untracked-files=no", capture=True):
         raise ValueError("Commit or stash tracked changes before creating the draft.")
@@ -61,11 +70,14 @@ def draft(previous, notes_file):
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError("project.urls.Homepage must identify the GitHub repository.")
     tag = f"v{project()['version']}"
-    commit = run("git", "rev-parse", "HEAD", capture=True)
-    run("git", "merge-base", "--is-ancestor", previous, commit)
-    remote = run("gh", "api", f"repos/{repo}/commits/{commit}", "--jq", ".sha", capture=True)
-    if remote != commit:
-        raise ValueError("Push the reviewed release commit before drafting.")
+    run("git", "fetch", "--quiet", f"https://github.com/{repo}.git", "refs/heads/main")
+    # Publishing needs CI for the exact tagged commit on main, so tag main's copy of the reviewed contents.
+    commit = matching_commit("HEAD", "FETCH_HEAD")
+    if commit is None:
+        raise ValueError("Push the reviewed release commit to main before drafting.")
+    if matching_commit(previous, commit) is None:
+        raise ValueError(f"Neither {previous} nor a commit with identical contents precedes the release on main.")
+    print(f"Release commit on main: {commit}")
     refs = json.loads(run("gh", "api", f"repos/{repo}/git/matching-refs/tags/{tag}", capture=True))
     if any(ref["ref"] == f"refs/tags/{tag}" for ref in refs):
         tagged = run("gh", "api", f"repos/{repo}/commits/{tag}", "--jq", ".sha", capture=True)

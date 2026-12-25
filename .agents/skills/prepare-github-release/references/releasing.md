@@ -16,9 +16,8 @@ git push origin main
 python scripts/release.py check
 git fetch origin main
 if ($LASTEXITCODE -ne 0) { throw "Cannot verify origin/main." }
-if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) {
-    throw "Reviewed HEAD differs from origin/main. Stop before drafting."
-}
+git diff --quiet HEAD origin/main
+if ($LASTEXITCODE -ne 0) { throw "Reviewed HEAD differs from origin/main. Stop before drafting." }
 python scripts/release.py draft --previous vPREVIOUS --notes-file PATH_TO_SUMMARY.md
 ```
 
@@ -28,15 +27,17 @@ dependency resolutions. Choose the target version explicitly.
 Stop if any step fails. If the direct push needs permission or automatic review
 denies it, ask the user to authorize pushing the reviewed release commit directly
 to `main`. Keep the draft pending until the push succeeds. Do not substitute a
-release branch. Recreating the same changes on `main` can produce a different
-commit hash, leaving the tag without matching CI. If `main` advances, review the
-new changes and repeat the checks before drafting.
+release branch. If `main` advances, review the new changes and repeat the checks
+before drafting.
 
 The notes file contains the descriptive summary following
 [the release-note style](release-notes.md). `draft` appends GitHub's exact generated
-PR list, authors, contributor credits and comparison link. It targets committed,
-pushed HEAD and never moves an existing tag. Use an OS temporary file for notes;
-no local release-state directory is needed.
+PR list, authors, contributor credits and comparison link. It targets HEAD when that
+commit is on `main`. Merging a PR can recreate the same contents under a different
+commit hash. In that case it targets the commit on `main`, because publishing needs
+CI for the exact tagged commit. The previous tag can also match a commit on `main`
+by contents. The helper stops if the contents differ and never moves an existing tag.
+Use an OS temporary file for notes; no local release-state directory is needed.
 
 Review the draft in GitHub. Edit it, discard it or click **Publish release**.
 Publishing triggers `.github/workflows/release.yml`, which requires a successful
