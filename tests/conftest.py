@@ -4,7 +4,6 @@ import socket
 import threading
 import importlib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-import concurrent.futures
 from pathlib import Path
 from typing import Dict, Any, Callable
 import pytest
@@ -14,6 +13,7 @@ from pydantic import BaseModel
 import multiconn_archicad.orchestration.multi_conn as multi_conn
 import multiconn_archicad.orchestration.system.cli_parser as cli_parser
 from multiconn_archicad.orchestration.basic_types import Port
+from multiconn_archicad.orchestration.system.thread_utils import PrestartedThreadPoolExecutor
 from multiconn_archicad.models import config
 from multiconn_archicad.models.mixins import _MODEL_KEYS_CACHE
 
@@ -175,7 +175,7 @@ def isolate_executor(monkeypatch):
     Gives every test a completely blank, isolated ThreadPool.
     Prevents zombie threads from previous tests from exhausting the worker pool.
     """
-    executor = concurrent.futures.ThreadPoolExecutor(max_workers=25, thread_name_prefix="MultiConnWorker")
+    executor = PrestartedThreadPoolExecutor(max_workers=25, thread_name_prefix="MultiConnWorker")
     monkeypatch.setattr("multiconn_archicad.orchestration.multi_conn.EXECUTOR", executor)
     monkeypatch.setattr("multiconn_archicad.orchestration.conn_header.EXECUTOR", executor)
     yield
