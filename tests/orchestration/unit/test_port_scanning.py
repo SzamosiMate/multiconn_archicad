@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Event, get_ident
+from time import sleep
 from types import SimpleNamespace
 
 import pytest
@@ -145,3 +146,71 @@ def test_closed_explicit_port_is_unavailable_in_ui_mode_but_still_errors_in_cli_
     assert conn.primary is None
     with pytest.raises(KeyError):
         MultiConn(port=port)
+
+
+def test_first_access_from_several_threads_waits_for_one_scan(monkeypatch):
+    ports = [Port(19723), Port(19724)]
+    readers = 6
+    probes = []
+    start = Barrier(readers)
+    monkeypatch.setattr(MultiConn, "_port_range", ports)
+    monkeypatch.setattr(ConnHeader, "refresh_metadata", lambda self: None)
+
+    def slow_probe(host, port):
+        probes.append(port)
+        sleep(0.05)
+        return True
+
+    monkeypatch.setattr("multiconn_archicad.orchestration.multi_conn.is_port_listening", slow_probe)
+    conn = MultiConn()
+
+    def read(_):
+        start.wait(timeout=5)
+        return set(conn.open_port_headers)
+
+    with ThreadPoolExecutor(max_workers=readers) as executor:
+        seen = list(executor.map(read, range(readers)))
+
+    assert seen == [set(ports)] * readers
+    assert sorted(probes) == ports
+
+
+def test_callback_during_the_first_scan_can_read_the_connections(monkeypatch):
+    ports = [Port(19723), Port(19724)]
+    listening = {ports[0]}
+    monkeypatch.setattr(MultiConn, "_port_range", ports)
+    monkeypatch.setattr(ConnHeader, "refresh_metadata", lambda self: None)
+    monkeypatch.setattr(
+        "multiconn_archicad.orchestration.multi_conn.is_port_listening", lambda host, port: port in listening
+    )
+    conn = MultiConn(port=ports[0])
+    seen = []
+
+    def on_change(previous, current):
+        if current is None:
+            seen.append(set(conn.open_port_headers))
+
+    conn.events.subscribe_primary_changed(on_change)
+    # The selected Archicad closes before the first scan, so the scan itself changes the selection.
+    listening.clear()
+    listening.add(ports[1])
+
+    assert set(conn.open_port_headers) == {ports[1]}
+    assert seen == [set()]
+
+
+def test_first_scan_is_repeated_after_it_failed(monkeypatch):
+    port = Port(19723)
+    monkeypatch.setattr(MultiConn, "_port_range", [port])
+    monkeypatch.setattr(ConnHeader, "refresh_metadata", lambda self: None)
+
+    def broken_probe(host, port):
+        raise RuntimeError("no sockets left")
+
+    monkeypatch.setattr("multiconn_archicad.orchestration.multi_conn.is_port_listening", broken_probe)
+    conn = MultiConn()
+    with pytest.raises(RuntimeError):
+        _ = conn.open_port_headers
+
+    monkeypatch.setattr("multiconn_archicad.orchestration.multi_conn.is_port_listening", lambda host, port: True)
+    assert set(conn.open_port_headers) == {port}
