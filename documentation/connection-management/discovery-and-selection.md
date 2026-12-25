@@ -18,6 +18,9 @@ for port, header in conn.open_port_headers.items():
 `MultiConn()` normally defers discovery until you access connections. Discovery
 probes the configured ports and starts background metadata reads. In normal
 script mode, reading a header's metadata can wait for those reads.
+If several threads access connections before discovery has run, one thread probes
+the ports and the others wait for the result. If that first discovery raises an
+error, the next access tries again.
 See [lifecycle and events](lifecycle-and-events.md) for GUI behavior.
 
 ## Select one connection
