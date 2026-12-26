@@ -129,6 +129,7 @@
       "type": "string",
       "description": "The type of an element.",
       "enum": [
+        "All",
         "Wall",
         "Column",
         "Beam",
@@ -690,6 +691,25 @@
       "items": {
         "$ref": "#/definitions/ElementComponentsOrError"
       }
+    },
+    "OwnerUser": {
+      "type": "object",
+      "description": "Represents the owner user of an element.",
+      "properties": {
+        "userId": {
+          "type": "integer",
+          "description": "The unique identifier of the user."
+        },
+        "userName": {
+          "type": "string",
+          "description": "The name of the user."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "userId",
+        "userName"
+      ]
     }
   }
 }

@@ -51,11 +51,11 @@
 					"commanddocumentation" : "API.CreateAttributeFolders.json"
 				},
 				{
-					"name": "DeleteAttributeFolders",
+					"name" : "DeleteAttributeFolders",
 					"commanddocumentation" : "API.DeleteAttributeFolders.json"
 				},
 				{
-					"name": "DeleteAttributes",
+					"name" : "DeleteAttributes",
 					"commanddocumentation" : "API.DeleteAttributes.json"
 				},
 				{
@@ -73,6 +73,10 @@
 				{
 					"name" : "GetAttributesIndices",
 					"commanddocumentation" : "API.GetAttributesIndices.json"
+				},
+				{
+					"name" : "GetAttributesCreationInfo",
+					"commanddocumentation" : "API.GetAttributesCreationInfo.json"
 				},
 				{
 					"name" : "GetAttributesByType",
@@ -93,7 +97,7 @@
 				{
 					"name" : "GetLayerAttributes",
 					"commanddocumentation" : "API.GetLayerAttributes.json"
-				},				
+				},
 				{
 					"name" : "GetLayerCombinationAttributes",
 					"commanddocumentation" : "API.GetLayerCombinationAttributes.json"
@@ -101,6 +105,14 @@
 				{
 					"name" : "GetLineAttributes",
 					"commanddocumentation" : "API.GetLineAttributes.json"
+				},
+				{
+					"name" : "GetMEPSystemAttributes",
+					"commanddocumentation" : "API.GetMEPSystemAttributes.json"
+				},
+				{
+					"name" : "GetOperationProfileAttributes",
+					"commanddocumentation" : "API.GetOperationProfileAttributes.json"
 				},
 				{
 					"name" : "GetPenTableAttributes",
@@ -186,24 +198,24 @@
 					"commanddocumentation" : "API.GetClassificationSystems.json"
 				},
 				{
-					"name": "GetAllClassificationsInSystem",
-					"commanddocumentation": "API.GetAllClassificationsInSystem.json"
+					"name" : "GetAllClassificationsInSystem",
+					"commanddocumentation" : "API.GetAllClassificationsInSystem.json"
 				},
 				{
-					"name": "GetDetailsOfClassificationItems",
-					"commanddocumentation": "API.GetDetailsOfClassificationItems.json"
+					"name" : "GetDetailsOfClassificationItems",
+					"commanddocumentation" : "API.GetDetailsOfClassificationItems.json"
 				},
 				{
-					"name": "GetClassificationItemAvailability",
-					"commanddocumentation": "API.GetClassificationItemAvailability.json"
+					"name" : "GetClassificationItemAvailability",
+					"commanddocumentation" : "API.GetClassificationItemAvailability.json"
 				},
 				{
-					"name": "GetClassificationsOfElements",
-					"commanddocumentation": "API.GetClassificationsOfElements.json"
+					"name" : "GetClassificationsOfElements",
+					"commanddocumentation" : "API.GetClassificationsOfElements.json"
 				},
 				{
-					"name": "SetClassificationsOfElements",
-					"commanddocumentation": "API.SetClassificationsOfElements.json"
+					"name" : "SetClassificationsOfElements",
+					"commanddocumentation" : "API.SetClassificationsOfElements.json"
 				}
 			]
 		},
@@ -215,43 +227,43 @@
 					"commanddocumentation" : "API.GetPropertyIds.json"
 				},
 				{
-					"name": "GetAllPropertyIds",
-					"commanddocumentation": "API.GetAllPropertyIds.json"
+					"name" : "GetAllPropertyIds",
+					"commanddocumentation" : "API.GetAllPropertyIds.json"
 				},
 				{
-					"name": "GetAllPropertyNames",
-					"commanddocumentation": "API.GetAllPropertyNames.json"
+					"name" : "GetAllPropertyNames",
+					"commanddocumentation" : "API.GetAllPropertyNames.json"
 				},
 				{
-					"name": "GetDetailsOfProperties",
-					"commanddocumentation": "API.GetDetailsOfProperties.json"
+					"name" : "GetDetailsOfProperties",
+					"commanddocumentation" : "API.GetDetailsOfProperties.json"
 				},
 				{
-					"name": "GetPropertyDefinitionAvailability",
-					"commanddocumentation": "API.GetPropertyDefinitionAvailability.json"
+					"name" : "GetPropertyDefinitionAvailability",
+					"commanddocumentation" : "API.GetPropertyDefinitionAvailability.json"
 				},
 				{
-					"name": "GetPropertyGroups",
-					"commanddocumentation": "API.GetPropertyGroups.json"
+					"name" : "GetPropertyGroups",
+					"commanddocumentation" : "API.GetPropertyGroups.json"
 				},
 				{
-					"name": "GetAllPropertyGroupIds",
-					"commanddocumentation": "API.GetAllPropertyGroupIds.json"
+					"name" : "GetAllPropertyGroupIds",
+					"commanddocumentation" : "API.GetAllPropertyGroupIds.json"
 				},
 				{
-					"name": "GetPropertyValuesOfElements",
-					"commanddocumentation": "API.GetPropertyValuesOfElements.json"
+					"name" : "GetPropertyValuesOfElements",
+					"commanddocumentation" : "API.GetPropertyValuesOfElements.json"
 				},
 				{
-					"name": "GetAllPropertyIdsOfElements",
-					"commanddocumentation": "API.GetAllPropertyIdsOfElements.json"
-				},				
+					"name" : "GetAllPropertyIdsOfElements",
+					"commanddocumentation" : "API.GetAllPropertyIdsOfElements.json"
+				},
 				{
-					"name": "SetPropertyValuesOfElements",
-					"commanddocumentation": "API.SetPropertyValuesOfElements.json"
+					"name" : "SetPropertyValuesOfElements",
+					"commanddocumentation" : "API.SetPropertyValuesOfElements.json"
 				}
 			]
-		},		
+		},
 		{
 			"name" : "Navigator Tree Commands",
 			"menuitems" : [
@@ -325,7 +337,7 @@
 					"commanddocumentation" : "API.CreateViewMapFolder.json"
 				}
 			]
-		},		
+		},
 		{
 			"name" : "Layout Book Commands",
 			"menuitems" : [
@@ -346,20 +358,29 @@
 					"commanddocumentation" : "API.SetLayoutSettings.json"
 				}
 			]
-		},		
+		},
 		{
 			"name" : "Element Geometry Commands",
-			"menuitems" : [
+			"menuitems": [
 				{
-					"name" : "Get2DBoundingBoxes",
-					"commanddocumentation" : "API.Get2DBoundingBoxes.json"
+					"name": "Get2DBoundingBoxes",
+					"commanddocumentation": "API.Get2DBoundingBoxes.json"
 				},
 				{
-					"name" : "Get3DBoundingBoxes",
-					"commanddocumentation" : "API.Get3DBoundingBoxes.json"
+					"name": "Get3DBoundingBoxes",
+					"commanddocumentation": "API.Get3DBoundingBoxes.json"
 				}
 			]
-		},		
+		},
+		{
+			"name" : "Element Ownership Commands",
+			"menuitems" : [
+				{
+					"name" : "GetElementOwner",
+					"commanddocumentation" : "API.GetElementOwner.json"
+				}
+			]
+		},
 		{
 			"name" : "Element Relation Commands",
 			"menuitems" : [
@@ -370,15 +391,15 @@
 			]
 		},
 		{
-			"name": "Component Commands",
-			"menuitems": [
+			"name" : "Component Commands",
+			"menuitems" : [
 				{
-					"name": "GetComponentsOfElements",
-					"commanddocumentation": "API.GetComponentsOfElements.json"
+					"name" : "GetComponentsOfElements",
+					"commanddocumentation" : "API.GetComponentsOfElements.json"
 				},
 				{
-					"name": "GetPropertyValuesOfElementComponents",
-					"commanddocumentation": "API.GetPropertyValuesOfElementComponents.json"
+					"name" : "GetPropertyValuesOfElementComponents",
+					"commanddocumentation" : "API.GetPropertyValuesOfElementComponents.json"
 				}
 			]
 		}

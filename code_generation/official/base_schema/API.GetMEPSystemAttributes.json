@@ -1,0 +1,108 @@
+  {
+  "$schema": "http://json-schema.org/draft-04/schema",
+  "description": "Returns the detailed MEP system attributes identified by their GUIDs.",
+  "definitions": {
+    "command_parameters": {
+      "type": "object",
+      "properties": {
+        "attributeIds": {
+          "$ref": "APIAttributeTypes.json#/definitions/AttributeIds"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeIds"
+      ]
+    },
+    "response_parameters": {
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "$ref": "APIAttributeTypes.json#/definitions/MEPSystemAttributes"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributes"
+      ]
+    },
+    "examples": [
+      {
+        "command_example": {
+          "command": "API.GetMEPSystemAttributes",
+          "parameters": {
+            "attributeIds": [
+            {
+                "attributeId": {
+                    "guid": "0FDF5FD9-172B-4788-9332-E3FBF623951C"
+                }
+            },
+            {
+                "attributeId": {
+                    "guid": "29EE690D-089C-4573-94C8-DEC75CFA0950"
+                }
+            },
+            {
+                "attributeId": {
+                    "guid": "00000BAD-1111-2222-3333-000000000000"
+                }
+            }
+        ]
+          }
+        },
+        "response_example": {
+          "succeeded": true,
+           "result": {
+            "attributes": [
+              {
+                "mepSystemAttribute": {
+                    "attributeId": {
+                        "guid": "0FDF5FD9-172B-4788-9332-E3FBF623951C"
+                    },
+                    "name": "Heating [Pipework]",
+                    "domain": "Piping",
+                    "contourPenIndex": 1,
+                    "fillPenIndex": 108,
+                    "fillBgPenIndex": -1,
+                    "centerLinePenIndex": 1,
+                    "fillId": {
+                        "attributeId": {
+                            "guid": "64306F90-0B79-41DD-92C1-082F61B1CE09"
+                        }
+                    },
+                    "centerLineTypeId": {
+                        "attributeId": {
+                            "guid": "28A7C677-9234-418F-9E4D-D10C22581DF6"
+                        }
+                    },
+                    "materialId": {
+                        "attributeId": {
+                            "guid": "BEF45D4F-77F2-4663-95DE-00F7FE845F0D"
+                        }
+                    },
+                    "insulationMaterialId": {
+                        "attributeId": {
+                            "guid": "BEF45D4F-77F2-4663-95DE-00F7FE845F0D"
+                        }
+                    }
+                }
+            },
+              {
+                "error": {
+                    "code": 6103,
+                    "message": "Attribute specified by guid has wrong type (GUID: 29EE690D-089C-4573-94C8-DEC75CFA0950)"
+                }
+              },
+              {
+                "error": {
+                    "code": 6100,
+                    "message": "Attribute is missing"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
