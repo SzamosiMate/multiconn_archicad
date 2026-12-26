@@ -423,7 +423,6 @@ from .types import (
     Group,
     GroupIdArrayItem,
     GroupUserDataResult,
-    Guid,
     GuidId,
     HatchData,
     HatchWithDetails,
@@ -6583,7 +6582,7 @@ class GetMEPDistributionSystemsResult(APIModel):
     distributionSystems: list[MEPDistributionSystem] = Field(
         ..., description="The distribution systems of the project."
     )
-    ports: list[Guid] | None = Field(
+    ports: list[UUID] | None = Field(
         None,
         description="The ports in the distribution systems graph (see GetMEPPorts).",
     )

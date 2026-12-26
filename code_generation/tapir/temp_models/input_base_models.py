@@ -4828,7 +4828,6 @@ class GetCurrentToolResult(APIModel):
     classId: UUID | None = Field(
         None,
         description="The class id (a guid) of the tool of an add-on, whose elementType is Unknown. Archicad 26 and later.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -6036,7 +6035,6 @@ class ToolboxItem(APIModel):
     classId: UUID | None = Field(
         None,
         description="The class id (a guid) of the tool of an add-on, whose elementType is Unknown. Archicad 26 and later.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -6061,7 +6059,6 @@ class CurrentTool(APIModel):
     classId: UUID | None = Field(
         None,
         description="The class id (a guid) of the tool of an add-on, whose elementType is Unknown. Archicad 26 and later.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -6855,7 +6852,6 @@ class Guid(RootModel[UUID]):
     root: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -6870,7 +6866,6 @@ class GuidId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -7024,7 +7019,6 @@ class HotlinkNodeId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -7638,7 +7632,6 @@ class IssueId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -7685,7 +7678,6 @@ class KeynoteFolderId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -7730,7 +7722,6 @@ class KeynoteItemId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -8037,7 +8028,6 @@ class LibPartUnId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -8330,17 +8320,14 @@ class LibraryPartIdentity(APIModel):
     mainGuid: UUID | None = Field(
         None,
         description="The main GUID of the unique ID. It stays the same across the revisions of a library part.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     revisionGuid: UUID | None = Field(
         None,
         description="The revision GUID of the unique ID. It changes whenever the library part is saved.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     refGuid: UUID | None = Field(
         None,
         description="The reference GUID of the library part file. Missing when Archicad could not tell it.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     lockStatus: LockStatus | None = Field(
         None,
@@ -9324,7 +9311,6 @@ class RoutingSegment(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     anchor: str | None = Field(
         None,
@@ -9349,7 +9335,6 @@ class Elbow(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -9365,9 +9350,7 @@ class Transition(APIModel):
     offsetY: float | None = None
     offsetZ: float | None = None
     preferenceTableId: UUID | None = Field(
-        None,
-        description="Available from Archicad 29.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        None, description="Available from Archicad 29."
     )
 
 
@@ -9416,7 +9399,6 @@ class MEPElbowDefaults(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="The guid of an elbow preference table of the domain (see GetMEPPreferenceTables with includeFittingTables).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     factorRadius: float | None = Field(
         None, description="The radius factor of the elbows placed at the nodes."
@@ -9435,7 +9417,6 @@ class MEPElbowParameters(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="An elbow preference table, as returned by GetMEPPreferenceTables.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -9547,7 +9528,6 @@ class MEPPhysicalSystemId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -9582,9 +9562,7 @@ class MEPPortModificationData(APIModel):
         extra="forbid",
     )
     portId: UUID = Field(
-        ...,
-        description="The port to modify, as returned by GetMEPPorts.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        ..., description="The port to modify, as returned by GetMEPPorts."
     )
     shape: MEPCrossSectionShape | None = Field(
         None, description="New shape of the port."
@@ -9618,14 +9596,10 @@ class MEPPortPair(APIModel):
         extra="forbid",
     )
     portId: UUID = Field(
-        ...,
-        description="The port to check, as returned by GetMEPPorts.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        ..., description="The port to check, as returned by GetMEPPorts."
     )
     otherPortId: UUID = Field(
-        ...,
-        description="The port to connect it to, as returned by GetMEPPorts.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        ..., description="The port to connect it to, as returned by GetMEPPorts."
     )
 
 
@@ -9705,7 +9679,6 @@ class MEPPreferenceTableId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -9831,12 +9804,10 @@ class MEPRoutingRebuildGuidMapItem(APIModel):
     oldGuid: UUID | None = Field(
         None,
         description="The guid of the part of the old route. Left out for a new part without an old counterpart.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     newGuid: UUID | None = Field(
         None,
         description="The guid of the part of the rebuilt route. Left out for an old part without a new counterpart.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -9858,7 +9829,6 @@ class MEPRoutingSegmentDefaults(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="A segment preference table, as returned by GetMEPPreferenceTables.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -9877,7 +9847,6 @@ class MEPRoutingSegmentParameters(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     anchor: str | None = None
     referenceLineOffsetX: float | None = None
@@ -9927,7 +9896,6 @@ class MEPSystemGroupId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -9970,7 +9938,6 @@ class MEPTransitionDefaults(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="A transition preference table of the routing domain, as returned by GetMEPPreferenceTables with includeFittingTables.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -9988,7 +9955,6 @@ class MEPTransitionParameters(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -10160,7 +10126,6 @@ class OverrideRuleId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -10253,7 +10218,6 @@ class ModelViewOptionGDLOptionId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -10268,7 +10232,6 @@ class ModelViewOptionId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -10571,7 +10534,6 @@ class NavigatorItemId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -12146,7 +12108,6 @@ class ProjectInfoFieldId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -12207,7 +12168,6 @@ class ProjectInfoGroupId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -12506,7 +12466,6 @@ class PropertyGroupId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -12541,7 +12500,6 @@ class PropertyId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -12811,7 +12769,6 @@ class RailingHandrailModel(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the handrails are drawn with (API_RailingHandrailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -13019,7 +12976,6 @@ class RailingRailModel(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the rails are drawn with (API_RailingRailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -13078,7 +13034,6 @@ class RailingToprailModel(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the top rail is drawn with (API_RailingToprailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -13513,7 +13468,6 @@ class RevisionCustomSchemeEntry(APIModel):
     customSchemeKey: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     customSchemeValue: str
 
@@ -13525,7 +13479,6 @@ class RevisionIssueCustomSchemeItem(APIModel):
     customSchemeKey: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     customSchemeName: str
 
@@ -13537,7 +13490,6 @@ class RevisionIssueCustomSchemeValue(APIModel):
     customSchemeKey: UUID | None = Field(
         None,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     customSchemeName: str | None = None
     customSchemeValue: str
@@ -13554,7 +13506,6 @@ class RevisionIssueId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -14586,7 +14537,6 @@ class SetCurrentToolParameters(APIModel):
     classId: UUID | None = Field(
         None,
         description="The class id (a guid) of the tool of an add-on, whose elementType is Unknown. Archicad 26 and later.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -16169,7 +16119,6 @@ class StairRiserSettings(APIModel):
     libraryPartGuid: UUID | None = Field(
         None,
         description="The GUID of the library part the risers of this part are built from (API_StairRiserType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -16495,7 +16444,6 @@ class StairTreadPartSettings(APIModel):
     libraryPartGuid: UUID | None = Field(
         None,
         description="The GUID of the library part the treads of this part are built from (API_StairTreadType::libId).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -16529,7 +16477,6 @@ class StairTreadSettings(APIModel):
     libraryPartGuid: UUID | None = Field(
         None,
         description="The GUID of the library part the treads of this part are built from (API_StairTreadType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -17000,7 +16947,6 @@ class SupersetGuid(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -18741,7 +18687,6 @@ class AddOnViewpointId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -19325,7 +19270,6 @@ class AttributeId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -20164,7 +20108,6 @@ class ClassificationItemId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -20231,7 +20174,6 @@ class ClassificationSystemId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -20344,7 +20286,6 @@ class ComponentId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -21180,7 +21121,6 @@ class CurtainWallFrameInfo(APIModel):
     libraryPartGuid: UUID = Field(
         ...,
         description="The object identifier of the frame's library part (API_CWFrameType::symbolID); a null GUID when it has none.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libraryPartIndex: int = Field(
         ...,
@@ -21285,9 +21225,7 @@ class CurtainWallLibraryPart(APIModel):
         None, description="True when it is a GDL object (hasSymbol)."
     )
     libraryPartGuid: UUID | None = Field(
-        None,
-        description="The object identifier of the library part (symbolID).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        None, description="The object identifier of the library part (symbolID)."
     )
     libraryPartIndex: int | None = Field(
         None,
@@ -21316,7 +21254,6 @@ class CurtainWallMemberInfo(APIModel):
     libraryPartGuid: UUID = Field(
         ...,
         description="The object identifier of its library part (symbolID); a null GUID when it has none.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libraryPartIndex: int = Field(
         ...,
@@ -21563,7 +21500,6 @@ class DatabaseId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -21979,7 +21915,6 @@ class DesignOptionCombinationId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -22009,7 +21944,6 @@ class DesignOptionId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -22059,7 +21993,6 @@ class DesignOptionSetId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -22473,7 +22406,6 @@ class DocumentRevisionId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -22815,7 +22747,6 @@ class ElementCategoryId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -22830,7 +22761,6 @@ class ElementCategoryValueId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -23013,7 +22943,6 @@ class ElementId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -23235,7 +23164,6 @@ class ElementSetId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -23280,7 +23208,6 @@ class ElementStateId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -24508,11 +24435,7 @@ class Comment(APIModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    guid: UUID = Field(
-        ...,
-        description="Comment identifier",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-    )
+    guid: UUID = Field(..., description="Comment identifier")
     author: str = Field(..., description="Comment author")
     text: str = Field(..., description="Comment text")
     status: IssueCommentStatus
@@ -27204,7 +27127,6 @@ class GraphicOverrideCombinationId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -29050,7 +28972,6 @@ class GraphicOverrideRuleId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -29263,7 +29184,6 @@ class GroupId(APIModel):
     guid: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -31691,7 +31611,6 @@ class RoutingElement(APIModel):
     branchPreferenceTableId: UUID | None = Field(
         None,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     cutPlanePosition: MEPCutPlanePosition | None = None
     floorPlanDisplayOption: MEPFloorPlanDisplayOption | None = None
@@ -31880,7 +31799,6 @@ class MEPPortDetails(APIModel):
     portId: UUID = Field(
         ...,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     mepElementId: ElementId | None = Field(
         None, description="The MEP element the port belongs to."
@@ -31925,7 +31843,6 @@ class MEPPortDetails(APIModel):
     connectedPortId: UUID | None = Field(
         None,
         description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     connectedElementId: ElementId | None = None
 
@@ -32156,12 +32073,10 @@ class MEPRoutingElementModificationData(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="New segment preference table (guid as returned by GetMEPPreferenceTables) applied to all segments. Not applicable to the CableCarrier domain.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     branchPreferenceTableId: UUID | None = Field(
         None,
         description="New branch preference table (guid as returned by GetMEPPreferenceTables) of the routing element.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     anchor: MEPRoutingAnchor | None = Field(
         None, description="Applied to all segments of the routing element."
@@ -32349,7 +32264,6 @@ class MEPRoutingSegmentDetails(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="The guid of the segment preference table used by the segment (see GetMEPPreferenceTables).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     beginNodeId: ElementId | None = Field(
         None, description="The routing node at the beginning of the segment."
@@ -34618,12 +34532,10 @@ class OpeningDefaultFloorPlanParameters(APIModel):
     cutSymbolLibPartId: UUID | None = Field(
         None,
         description="The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     unCutSymbolLibPartId: UUID | None = Field(
         None,
         description="The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -34757,12 +34669,10 @@ class OpeningFloorPlanParameters(APIModel):
     cutSymbolLibPartId: UUID | None = Field(
         None,
         description="The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     unCutSymbolLibPartId: UUID | None = Field(
         None,
         description="The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -34827,12 +34737,10 @@ class OpeningFloorPlanParametersUpdate(APIModel):
     cutSymbolLibPartId: UUID | None = Field(
         None,
         description="The id of the library part drawn as the symbol of the cut opening. Left out when the opening has no cut symbol.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     unCutSymbolLibPartId: UUID | None = Field(
         None,
         description="The id of the library part drawn as the symbol of the uncut opening. Left out when the opening has no uncut symbol.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     clearCutSymbol: bool | None = Field(
         None,
@@ -36234,7 +36142,6 @@ class RailingEndFinishDetails(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libPart: RailingComponentLibPart | None = None
 
@@ -36387,7 +36294,6 @@ class RailingInnerPostDetails(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libPart: RailingComponentLibPart | None = None
     doublePostOffset: float = Field(
@@ -36444,7 +36350,6 @@ class RailingNodePost(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the posts of the node are drawn with (API_RailingPostType::symbID), as Archicad stores it. Left out when it is empty. ModifyRailings changes it with nodes[].post.symbolId.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -36476,7 +36381,6 @@ class RailingPanelDetails(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libPart: RailingComponentLibPart | None = None
     visible: bool = Field(
@@ -36625,7 +36529,6 @@ class RailingPostDetails(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libPart: RailingComponentLibPart | None = None
     verticalPosition: RailingVerticalPosition
@@ -36725,7 +36628,6 @@ class RailingRailConnectionDetails(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libPart: RailingComponentLibPart | None = None
     connectionType: RailingRailConnectionType
@@ -36772,7 +36674,6 @@ class RailingRailDetails(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libPart: RailingComponentLibPart | None = None
     visible: bool = Field(
@@ -36879,7 +36780,6 @@ class RailingRailEndDetails(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libPart: RailingComponentLibPart | None = None
     endType: RailingRailEndType
@@ -36910,7 +36810,6 @@ class RailingRailEndDetails(APIModel):
     finishSymbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the finish at the end is drawn with (API_RailingRailEndType::finishDef.symbID), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -40909,7 +40808,6 @@ class StairRiserDetails(APIModel):
     libraryPartGuid: UUID = Field(
         ...,
         description="The GUID of the library part the riser is built from (API_StairRiserType::libId). Read only: Archicad sets it when it builds the stair.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     stepNumber: int = Field(
         ...,
@@ -40943,7 +40841,6 @@ class StairRiserPartSettings(APIModel):
     libraryPartGuid: UUID | None = Field(
         None,
         description="The GUID of the library part the risers of this part are built from (API_StairRiserType::libId).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -41127,7 +41024,6 @@ class StairTreadDetails(APIModel):
     libraryPartGuid: UUID = Field(
         ...,
         description="The GUID of the library part the tread is built from (API_StairTreadType::libId). Read only: Archicad sets it when it builds the stair.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     stepNumber: int = Field(
         ...,
@@ -48006,7 +47902,6 @@ class CurtainWallAccessoryDetails(APIModel):
     libraryPartGuid: UUID = Field(
         ...,
         description="The object identifier of the accessory's library part (API_CWAccessoryType::symbolID); a null GUID when it has none. Read only.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -48417,7 +48312,6 @@ class CurtainWallJunctionDetails(APIModel):
     libraryPartGuid: UUID = Field(
         ...,
         description="The object identifier of the junction's library part (API_CWJunctionType::symbolID); a null GUID when it has none. Read only.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     clampingFrameOrientationCount: int = Field(
         ...,
@@ -51328,7 +51222,6 @@ class EnumValue(APIModel):
     guid: UUID | None = Field(
         None,
         description="The identifier of the enumeration value, as reported by GetAllProperties. An element's stored value refers to the value by this.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     displayValue: str = Field(..., description="Displayed value of the enumeration.")
     nonLocalizedValue: str | None = Field(
@@ -54272,17 +54165,14 @@ class MEPRoutingElementDetails(APIModel):
     branchPreferenceTableId: UUID | None = Field(
         None,
         description="The guid of the branch preference table used by the routing element (see GetMEPPreferenceTables). Not present when the routing element has none.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     logicallyConnectedPortIdAtRouteBegin: UUID | None = Field(
         None,
         description="The port logically connected to the beginning of the route (see GetMEPPorts). Not present when nothing is connected there.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     logicallyConnectedPortIdAtRouteEnd: UUID | None = Field(
         None,
         description="The port logically connected to the end of the route (see GetMEPPorts). Not present when nothing is connected there.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     cutPlanePosition: MEPCutPlanePosition | None = None
     floorPlanDisplayOption: MEPFloorPlanDisplayOption | None = None
@@ -55462,7 +55352,6 @@ class RailingBalusterDetails(APIModel):
     symbolId: UUID | None = Field(
         None,
         description="Archicad's identifier of the symbol the component is drawn with (symbID of its API_Railing*Type struct), as Archicad stores it. Left out when it is empty.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     libPart: RailingComponentLibPart | None = None
     horizontalPosition: RailingHorizontalPosition
@@ -57968,7 +57857,6 @@ class StairStructureDetails(APIModel):
     libraryPartGuid: UUID | None = Field(
         None,
         description="The GUID of the library part the structure is built from (API_StairStructureType::libId). On a StairStructure subelement it is read only: Archicad sets it when it builds the stair; in a stair's structures it is the library part of that part and side, which CreateStairs and ModifyStairs write.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     stepNumber: int | None = Field(
         None,
@@ -58014,7 +57902,6 @@ class StairStructureSettings(APIModel):
     libraryPartGuid: UUID | None = Field(
         None,
         description="The GUID of the library part the structures of this part and side are built from (API_StairStructureType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
 
 
@@ -59964,7 +59851,7 @@ class GetMEPDistributionSystemsResult(APIModel):
     distributionSystems: list[MEPDistributionSystem] = Field(
         ..., description="The distribution systems of the project."
     )
-    ports: list[Guid] | None = Field(
+    ports: list[UUID] | None = Field(
         None,
         description="The ports in the distribution systems graph (see GetMEPPorts).",
     )
@@ -60385,7 +60272,6 @@ class MEPElementDetails(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="The guid of the elbow or transition preference table (see GetMEPPreferenceTables). Elbow and Transition, from Archicad 29.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     branchAngle: float | None = Field(
         None,
@@ -60405,12 +60291,10 @@ class MEPElementDetails(APIModel):
     widerPortId: UUID | None = Field(
         None,
         description="The port at the wider end of the transition (see GetMEPPorts). Transition.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     narrowerPortId: UUID | None = Field(
         None,
         description="The port at the narrower end of the transition (see GetMEPPorts). Transition.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     isControlledByPreference: bool | None = Field(
         None,
@@ -60551,7 +60435,6 @@ class MEPRoutingElementData(APIModel):
     preferenceTableId: UUID | None = Field(
         None,
         description="Optional guid of the segment preference table (see GetMEPPreferenceTables) applied to all segments. Not applicable to the CableCarrier domain.",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     mepSystemId: AttributeId | None = Field(
         None, description="Optional MEP system attribute."
@@ -62024,7 +61907,6 @@ class InteriorElevationDetails(APIModel):
     commonMarkerGuid: UUID | None = Field(
         None,
         description="The GUID Archicad keeps for the common marker (API_InteriorElevationType::markerGuid).",
-        pattern="^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
     )
     commonMarkerPenIndex: int | None = Field(
         None, description="Pen index of the common marker."

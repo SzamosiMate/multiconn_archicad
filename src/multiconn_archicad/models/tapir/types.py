@@ -3520,7 +3520,7 @@ class GridSettings(APIModel):
     gridColor: GridColor | None = None
 
 
-Guid: TypeAlias = Annotated[UUID, Field()]
+Guid: TypeAlias = UUID
 
 
 class GuidId(APIModel):
@@ -5220,10 +5220,7 @@ class Transition(APIModel):
     angle: float | None = None
     offsetY: float | None = None
     offsetZ: float | None = None
-    preferenceTableId: UUID | None = Field(
-        None,
-        description="Available from Archicad 29.",
-    )
+    preferenceTableId: UUID | None = Field(None, description="Available from Archicad 29.")
 
 
 class RigidSegment(APIModel):
@@ -5358,10 +5355,7 @@ class MEPPortConnectability(APIModel):
 
 
 class MEPPortModificationData(APIModel):
-    portId: UUID = Field(
-        ...,
-        description="The port to modify, as returned by GetMEPPorts.",
-    )
+    portId: UUID = Field(..., description="The port to modify, as returned by GetMEPPorts.")
     shape: MEPCrossSectionShape | None = Field(None, description="New shape of the port.")
     width: float | None = Field(
         None,
@@ -5386,14 +5380,8 @@ class MEPPortModificationData(APIModel):
 
 
 class MEPPortPair(APIModel):
-    portId: UUID = Field(
-        ...,
-        description="The port to check, as returned by GetMEPPorts.",
-    )
-    otherPortId: UUID = Field(
-        ...,
-        description="The port to connect it to, as returned by GetMEPPorts.",
-    )
+    portId: UUID = Field(..., description="The port to check, as returned by GetMEPPorts.")
+    otherPortId: UUID = Field(..., description="The port to connect it to, as returned by GetMEPPorts.")
 
 
 class MEPPreferenceRowAdditionResult(APIModel):
@@ -11704,10 +11692,7 @@ class CurtainWallFrameSettings(APIModel):
 class CurtainWallLibraryPart(APIModel):
     """The library part of a curtain wall frame, junction or accessory (API_CWFrameType, API_CWJunctionType or API_CWAccessoryType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo, junctionInfo, accessoryInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep."""
     hasLibraryPart: bool | None = Field(None, description="True when it is a GDL object (hasSymbol).")
-    libraryPartGuid: UUID | None = Field(
-        None,
-        description="The object identifier of the library part (symbolID).",
-    )
+    libraryPartGuid: UUID | None = Field(None, description="The object identifier of the library part (symbolID).")
     libraryPartIndex: int | None = Field(
         None,
         description="The index of the library part in the loaded libraries (libInd).",
@@ -13246,10 +13231,7 @@ class Collision(APIModel):
 
 
 class Comment(APIModel):
-    guid: UUID = Field(
-        ...,
-        description="Comment identifier",
-    )
+    guid: UUID = Field(..., description="Comment identifier")
     author: str = Field(..., description="Comment author")
     text: str = Field(..., description="Comment text")
     status: IssueCommentStatus

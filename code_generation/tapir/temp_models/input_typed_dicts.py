@@ -13339,8 +13339,8 @@ GraphicOverrideCombinationIdOrError: TypeAlias = (
 GraphicOverrideCriterion = TypedDict(
     "GraphicOverrideCriterion",
     {
-        "and": NotRequired[list[GraphicOverrideCriterion]],
-        "or": NotRequired[list[GraphicOverrideCriterion]],
+        "and": NotRequired[list["GraphicOverrideCriterion"]],
+        "or": NotRequired[list["GraphicOverrideCriterion"]],
         "criterionXML": NotRequired[str],
         "elementType": NotRequired[GraphicOverrideElementType],
         "elementTypeNot": NotRequired[GraphicOverrideElementType],

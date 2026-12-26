@@ -592,7 +592,7 @@ class ElementId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -885,7 +885,7 @@ class ComponentId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -1144,7 +1144,7 @@ class AttributeFolderId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -1160,7 +1160,7 @@ class AttributeId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -1176,7 +1176,7 @@ class AttributeIndexAndGuid(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
     index: Annotated[float, Field(description="The index of an attribute.", ge=1.0)]
@@ -1608,13 +1608,13 @@ class ZoneCategoryAttribute(APIModel):
     stampMainGuid: Annotated[
         UUID,
         Field(
-            description="The main part of the stamp library part's unique identifier.",
+            description="The main part of the stamp library part's unique identifier."
         ),
     ]
     stampRevisionGuid: Annotated[
         UUID,
         Field(
-            description="The revision part of the stamp library part's unique identifier.",
+            description="The revision part of the stamp library part's unique identifier."
         ),
     ]
     color: RGBColor
@@ -1692,7 +1692,7 @@ class ClassificationSystemId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -1708,7 +1708,7 @@ class ClassificationItemId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -1823,7 +1823,7 @@ class NavigatorItemId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -2021,7 +2021,7 @@ class PropertyId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -2037,7 +2037,7 @@ class PropertyGroupId(APIModel):
     guid: Annotated[
         UUID,
         Field(
-            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+            description="A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122."
         ),
     ]
 
@@ -2981,10 +2981,9 @@ class GetPropertyDefinitionAvailabilityResult(APIModel):
 
 
 class GetAllClassificationsInSystemResult(APIModel):
-    classificationItems: Annotated[
-        list[ClassificationItemArrayItem],
-        Field(description="A list of classification items."),
-    ]
+    classificationItems: list[ClassificationItemArrayItem] = Field(
+        ..., description="A list of classification items."
+    )
 
 
 class GetAttributeFolderStructureResult(APIModel):

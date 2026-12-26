@@ -964,10 +964,7 @@ class GetPropertyDefinitionAvailabilityResult(APIModel):
 
 
 class GetAllClassificationsInSystemResult(APIModel):
-    classificationItems: Annotated[
-        list[ClassificationItemArrayItem],
-        Field(description="A list of classification items."),
-    ]
+    classificationItems: list[ClassificationItemArrayItem] = Field(..., description="A list of classification items.")
 
 
 class GetAttributeFolderStructureResult(APIModel):
