@@ -1,6 +1,6 @@
 # Check compatibility
 
-Use Python 3.12–3.14 and install the Tapir Add-On in the target Archicad instance.
+Use Python 3.12–3.15 and install the Tapir Add-On in the target Archicad instance.
 The package's current supported Tapir version is **3.1.0**. The
 [package metadata](../../pyproject.toml) and
 [version constant](../../src/multiconn_archicad/constants.py) are authoritative.

@@ -58,10 +58,11 @@ def fix_forward_reference_aliases(content: str) -> str:
 
 def fix_graphic_override_forward_refs(content: str) -> str:
     """Defer the two recursive keyword fields, then resolve their runtime types."""
-    reference = "NotRequired[list[GraphicOverrideCriterion]]"
-    if reference not in content:
+    # Newer datamodel-code-generator releases already quote the recursive references.
+    deferred = 'NotRequired[list["GraphicOverrideCriterion"]]'
+    content = content.replace("NotRequired[list[GraphicOverrideCriterion]]", deferred)
+    if deferred not in content or "GraphicOverrideCriterion.__annotations__ =" in content:
         return content
-    content = content.replace(reference, 'NotRequired[list["GraphicOverrideCriterion"]]')
     return re.sub(
         r"(?ms)^(GraphicOverrideCriterion = TypedDict\(.*?^\))",
         r"\1\nGraphicOverrideCriterion.__annotations__ = get_type_hints(GraphicOverrideCriterion, include_extras=True)",

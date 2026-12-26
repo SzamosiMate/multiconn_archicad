@@ -6,13 +6,15 @@ from typing import get_type_hints
 
 import pytest
 from typeguard import TypeCheckError, check_type
+from typing_extensions import NotRequired
 
 cleaner = importlib.import_module("code_generation.tapir.model_generators.06_typed_dict_cleaner")
 pytestmark = pytest.mark.unit
 
 
+@pytest.mark.parametrize("reference", ["GraphicOverrideCriterion", '"GraphicOverrideCriterion"'])
 @pytest.mark.parametrize("operator", ["and", "or"])
-def test_graphic_override_keyword_fields_remain_optional_and_validate_nested_values(monkeypatch, operator):
+def test_graphic_override_keyword_fields_remain_optional_and_validate_nested_values(monkeypatch, operator, reference):
     source = """from __future__ import annotations
 from typing import TypedDict, get_type_hints
 from typing_extensions import NotRequired
@@ -25,7 +27,7 @@ GraphicOverrideCriterion = TypedDict(
         "layer": NotRequired[str],
     },
 )
-"""
+""".replace("list[GraphicOverrideCriterion]", f"list[{reference}]")
     cleaned = cleaner.fix_graphic_override_forward_refs(source)
     module = types.ModuleType("_test_graphic_override_typed_dict")
     monkeypatch.setitem(sys.modules, module.__name__, module)
@@ -33,6 +35,7 @@ GraphicOverrideCriterion = TypedDict(
     criterion = module.GraphicOverrideCriterion
     assert criterion.__required_keys__ == frozenset()
     assert criterion.__optional_keys__ == frozenset({"and", "or", "layer"})
+    assert criterion.__annotations__[operator] == NotRequired[list[criterion]]
     assert get_type_hints(criterion)[operator] == list[criterion]
     with warnings.catch_warnings():
         warnings.simplefilter("error")

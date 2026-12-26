@@ -16,7 +16,7 @@ Install the Tapir Add-On and uv as described in the
 
 ```python
 # /// script
-# requires-python = ">=3.12,<3.15"
+# requires-python = ">=3.12,<3.16"
 # dependencies = ["multiconn_archicad"]
 # ///
 

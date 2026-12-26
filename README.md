@@ -12,7 +12,7 @@ element queries, property workflows, and connection management for larger applic
 
 Install the [Tapir Add-On](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
 in Archicad. **Tapir is required setup**: it supplies most commands and the script
-palette. Use Python 3.12–3.14 and add the library to your Python project:
+palette. Use Python 3.12–3.15 and add the library to your Python project:
 
 ```bash
 uv add multiconn_archicad
