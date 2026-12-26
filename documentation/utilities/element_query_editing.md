@@ -40,7 +40,24 @@ saved GUID is invalid.
 
 ### Offer fields in a picker
 
-Property descriptors have `property_id`, `is_custom`, `is_editable` and `data_type`
+`browse_fields()` and `search(text)` return what a user should be able to choose:
+
+```python
+for entry in fields.search("slab thickness"):
+    print(entry.field.qualified_name)
+```
+
+Two groups of properties are left out by default:
+
+- **Retired properties.** Archicad keeps old built-in properties and adds a version to
+  their name, such as "Slab Thickness (Archicad 20)". Pass `include_retired=True` to
+  `browse_fields()` or `search()` to offer them too.
+- **Unsupported properties**, which a query cannot test. A picker that only reads or
+  writes values can pass `include_unsupported=True` to `browse_fields()`.
+
+`resolve(reference)` finds both, so saved queries that use a retired property keep working.
+
+Property descriptors also have `property_id`, `is_custom`, `is_editable` and `data_type`
 for filtering. `data_type` uses the names of the official API, such as `"length"`,
 `"string"`, `"stringList"` or `"singleEnum"`:
 
@@ -53,6 +70,11 @@ editable_lengths = [
     if isinstance(entry.field, PropertyInfo) and entry.field.is_editable and entry.field.data_type == "length"
 ]
 ```
+
+A few current built-in properties share both group and name. Tell them apart by
+`property_id`, for example by showing the start of the GUID for those names.
+
+A catalogue is a snapshot, and the library does not keep or refresh it.
 
 Individual `PropertyCatalogue` and `ClassificationCatalogue` snapshots support
 iteration, identity lookup, `.get()`, `.supported`, `.unsupported`, `.search()`,
