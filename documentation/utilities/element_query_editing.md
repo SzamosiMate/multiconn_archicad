@@ -38,6 +38,22 @@ availability information to restrict offered properties. Direct lookup is not
 restricted by that browse policy. An absent browse choice does not prove a
 saved GUID is invalid.
 
+### Offer fields in a picker
+
+Property descriptors have `property_id`, `is_custom`, `is_editable` and `data_type`
+for filtering. `data_type` uses the names of the official API, such as `"length"`,
+`"string"`, `"stringList"` or `"singleEnum"`:
+
+```python
+from multiconn_archicad.utilities.queries import PropertyInfo
+
+editable_lengths = [
+    entry.field
+    for entry in fields.browse_fields()
+    if isinstance(entry.field, PropertyInfo) and entry.field.is_editable and entry.field.data_type == "length"
+]
+```
+
 Individual `PropertyCatalogue` and `ClassificationCatalogue` snapshots support
 iteration, identity lookup, `.get()`, `.supported`, `.unsupported`, `.search()`,
 and `.describe()`. They hold no live API/cache connection. Refresh explicitly
