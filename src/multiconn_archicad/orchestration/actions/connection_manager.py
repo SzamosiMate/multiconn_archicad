@@ -46,6 +46,7 @@ class Connect(ConnectionManager):
                     conn_header.archicad_id.projectName if is_id_initialized(conn_header.archicad_id) else "Unknown"
                 )
                 log.info(f"Added project {project_name} at port {conn_header.port} to active batch worklist")
+        self.multi_conn.events._active_changed()
         return conn_headers
 
     def failed(self) -> None:
@@ -61,4 +62,5 @@ class Disconnect(ConnectionManager):
                     conn_header.archicad_id.projectName if is_id_initialized(conn_header.archicad_id) else "Unknown"
                 )
                 log.info(f"Removed project {project_name} at port {conn_header.port} from active batch worklist")
+        self.multi_conn.events._active_changed()
         return conn_headers

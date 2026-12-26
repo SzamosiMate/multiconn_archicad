@@ -1,6 +1,6 @@
 """Print when the property list of an open project changes, and what is new in it.
 
-Needs a Tapir whose SetElementNotificationClient command accepts clientId (3.1.1 does not).
+Needs Tapir 3.1.1 or newer.
 """
 
 import queue
@@ -16,8 +16,8 @@ if __name__ == "__main__":
     header = conn.primary
     if header is None:
         raise SystemExit("Open a project in Archicad first.")
-    discover = header.unified.utilities.element.discover_query_fields
-    catalogue = discover()
+    discover_catalogue = header.unified.utilities.element.discover_query_fields
+    catalogue = discover_catalogue()
     outdated = False
 
     def on_change(change: ProjectChange) -> None:
@@ -38,7 +38,7 @@ if __name__ == "__main__":
             if outdated:
                 outdated = False
                 before = {entry.field.qualified_name for entry in catalogue.browse_fields()}
-                catalogue = discover()
+                catalogue = discover_catalogue()
                 after = {entry.field.qualified_name for entry in catalogue.browse_fields()}
                 print("Added:", sorted(after - before), "Removed:", sorted(before - after))
     except KeyboardInterrupt:

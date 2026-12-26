@@ -29,7 +29,7 @@ def metadata_api(monkeypatch):
 
 
 def _events_for(headers, dispatcher=None):
-    return ConnectionEvents(dispatcher, get_primary=lambda: None, get_headers=headers.copy)
+    return ConnectionEvents(dispatcher, get_primary=lambda: None, get_active=tuple, get_headers=headers.copy)
 
 
 def _complete_fetch(header, token=None):
@@ -107,6 +107,48 @@ def test_primary_replay_and_changes_are_delivered_in_order():
     tasks.pop(0)()
     assert seen == [(None, None), (None, first), (first, second), (second, None)]
     unsubscribe()
+
+
+def test_active_replay_and_changes_are_delivered_in_order(monkeypatch):
+    monkeypatch.setattr(MultiConn, "_ensure_fleet_scanned", lambda self: None)
+    conn = MultiConn(ui_mode=True)
+    first, second = (ConnHeader(Port(port), initialize=False) for port in (19723, 19724))
+    conn._open_port_headers = {second.port: second, first.port: first}
+    conn.connect.from_headers(second)
+    seen = []
+    unsubscribe = conn.events.subscribe_active_changed(lambda old, new: seen.append((old, new)))
+    conn.connect.from_headers(first, second)
+    conn.connect.from_headers(first)
+    conn.disconnect.from_headers(first)
+    assert seen == [((), (second,)), ((second,), (first, second)), ((first, second), (second,))]
+
+    unsubscribe()
+    conn.disconnect.from_headers(second)
+    assert len(seen) == 3
+
+
+def test_active_event_reports_replaced_and_closed_connections(monkeypatch):
+    monkeypatch.setattr(MultiConn, "_ensure_fleet_scanned", lambda self: None)
+    monkeypatch.setattr(ConnHeader, "refresh_metadata", lambda self: None)
+    conn = MultiConn(ui_mode=True)
+    port = Port(19723)
+    header, replacement = ConnHeader(port, initialize=False), ConnHeader(port, initialize=False)
+    conn._attach_header(port, header)
+    conn._commit_primary(header)
+    conn.connect.from_headers(header)
+    seen = []
+    conn.events.subscribe_active_changed(lambda old, new: seen.append((old, new, conn._primary)))
+
+    conn._attach_header(port, replacement)
+    old, new, primary = seen[-1]
+    assert old[0] is header and new[0] is replacement and primary is replacement
+    conn.close_if_open(port)
+    old, new, primary = seen[-1]
+    assert old[0] is replacement and new == () and primary is None
+
+    conn._attach_header(port, ConnHeader(port, initialize=False))
+    conn.close_if_open(port)
+    assert len(seen) == 3  # A connection that is not active is not reported.
 
 
 def test_dispatcher_and_handler_failures_do_not_block_other_handlers(caplog):
