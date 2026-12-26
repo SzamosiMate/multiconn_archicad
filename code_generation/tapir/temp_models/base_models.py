@@ -10777,6 +10777,11 @@ class PropertyMeasureType(Enum):
     VOLUME = "Volume"
     ANGLE = "Angle"
 
+    @classmethod
+    def _missing_(cls, value: object) -> PropertyMeasureType | None:
+        # Tapir up to 3.1.0 sends "" for the measure types that Archicad 30 added.
+        return cls.DEFAULT if value == "" else None
+
 
 class PropertyObjectToolDefault(APIModel):
     elementType: ElementType = Field(

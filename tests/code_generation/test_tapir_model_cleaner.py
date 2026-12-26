@@ -115,3 +115,20 @@ def test_nonempty_record_rejects_omitted_values_but_accepts_false(monkeypatch, t
         with pytest.raises(ValidationError, match="At least one field"):
             change(enabled=None)
         assert change(enabled=False).enabled is False
+
+
+def test_empty_measure_type_is_read_as_default():
+    source = "from enum import Enum\n\nclass PropertyMeasureType(Enum):\n    DEFAULT = 'Default'\n    AREA = 'Area'\n"
+    namespace = {}
+    exec(cleaner.assemble_final_file(cleaner.accept_empty_measure_type(source)), namespace)
+    measure_type = namespace["PropertyMeasureType"]
+    assert measure_type("") is measure_type.DEFAULT
+    assert measure_type("Area") is measure_type.AREA
+    with pytest.raises(ValueError):
+        measure_type("PenIndex")
+
+
+@pytest.mark.parametrize("name", ["PropertyMeasureType", "Renamed"])
+def test_measure_type_step_fails_when_the_schema_changes(name):
+    with pytest.raises(ValueError, match="Review the empty measure type"):
+        cleaner.accept_empty_measure_type(f"class {name}(Enum):\n    AREA = 'Area'\n")

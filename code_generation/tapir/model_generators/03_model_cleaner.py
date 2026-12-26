@@ -22,6 +22,7 @@ def main():
     content = configure_conditional_objects(content)
     content = remove_guid_pattern(content)
     content = remove_redundant_model_configs(content)
+    content = accept_empty_measure_type(content)
     content = assemble_final_file(content)
 
     tapir_paths.CLEANED_PYDANTIC_MODELS.write_text(content, encoding="utf-8")
@@ -422,6 +423,31 @@ def remove_redundant_model_configs(content: str) -> str:
         print("      - Warning: No redundant config blocks were found to remove.")
 
     return cleaned_content
+
+
+def accept_empty_measure_type(content: str) -> str:
+    """Read the empty measure type of released Tapir versions as Default.
+
+    Archicad 30 added measure types that Tapir up to 3.1.0 sends as "", which its schema
+    does not allow. One such property would make the whole property list invalid.
+    """
+    name = "PropertyMeasureType"
+    classes = [node for node in ast.parse(content).body if isinstance(node, ast.ClassDef) and node.name == name]
+    if len(classes) != 1 or not any(
+        isinstance(item, ast.Assign) and ast.unparse(item) == "DEFAULT = 'Default'" for item in classes[0].body
+    ):
+        raise ValueError(f"Review the empty measure type: {name} has no DEFAULT member")
+    lines = content.splitlines(keepends=True)
+    lines.insert(
+        classes[0].end_lineno,
+        """
+    @classmethod
+    def _missing_(cls, value: object) -> PropertyMeasureType | None:
+        # Tapir up to 3.1.0 sends "" for the measure types that Archicad 30 added.
+        return cls.DEFAULT if value == "" else None
+""",
+    )
+    return "".join(lines)
 
 
 def assemble_final_file(content: str) -> str:
