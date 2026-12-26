@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from typing import TYPE_CHECKING, Any, TypeAlias
 from uuid import UUID
 
@@ -98,8 +98,36 @@ class ClassificationCatalogue(FieldCatalogue[ClassificationInfo, ClassificationS
         return normalize_classification_system_id(identifier).classificationSystemId.guid
 
 
-def _legacy_browsable_property_ids(api: UnifiedApi) -> set[UUID]:
-    """Exclude fundamental built-ins from the picker below Archicad 28."""
+def discover_row_catalogue(api: UnifiedApi, references: Iterable[Mapping[str, object]] | None) -> QueryFieldCatalogue:
+    """Discover every field for browsing, or only the referenced ones."""
+    metadata = api.read_header_metadata()
+    require_query_tapir_version(api, metadata)
+    if references is None:
+        return _discover_browse_catalogue(api, read_archicad_major(api, metadata))
+    return discover_referenced_catalogue(api, references)
+
+
+def _discover_browse_catalogue(api: UnifiedApi, archicad_major: int) -> QueryFieldCatalogue:
+    """Discover every field, and which of them a picker should offer."""
+    properties = api.utilities.property.discover_query_fields()
+    classifications = api.utilities.classification.discover_query_fields()
+
+    # Below Archicad 28 the properties include fundamental built-ins, which repeat the user level ones.
+    # They stay in the catalogue, so saved references to them resolve, but are not offered.
+    browse_ids_by_kind = None
+    if archicad_major < 28:
+        browse_ids_by_kind = {"property": _property_ids_offered_before_28(api)}
+
+    return QueryFieldCatalogue(
+        [properties, classifications],
+        fields=[*BUILTIN_QUERY_FIELDS, *_discover_layer_fields(api, LAYER_FIELD_KINDS)],
+        browse_ids_by_kind=browse_ids_by_kind,
+        retired_ids=retired_property_ids(archicad_major),
+    )
+
+
+def _property_ids_offered_before_28(api: UnifiedApi) -> set[UUID]:
+    """Return the custom and user level built-in properties, without the fundamental built-ins."""
     # API.GetAllPropertyIds would do this in one call, but Archicad 25 does not have it.
     names = api.official.property.get_all_property_names()
     resolved = api.official.property.get_property_ids(names)
@@ -112,53 +140,6 @@ def _legacy_browsable_property_ids(api: UnifiedApi) -> set[UUID]:
         if isinstance(result, ToolDefaultProperties):
             ids.update(prop.propertyId.guid for prop in result.properties)
     return ids
-
-
-def discover_query_catalogue(
-    api: UnifiedApi,
-    *,
-    property_ids: Sequence[UUID] | None,
-    classification_ids: Sequence[UUID] | None,
-    browse_ids_by_kind: Mapping[str, set[UUID]] | None = None,
-    layer_kinds: Collection[str] = (),
-    retired_ids: Collection[UUID] = (),
-) -> QueryFieldCatalogue:
-    catalogues: list[FieldCatalogue[Any, Any]] = []
-    if property_ids is None or property_ids:
-        catalogues.append(api.utilities.property.discover_query_fields(property_ids=property_ids))
-    if classification_ids is None or classification_ids:
-        catalogues.append(api.utilities.classification.discover_query_fields(classification_ids))
-    fields = list(BUILTIN_QUERY_FIELDS)
-    for attribute_type, field_models in (
-        (AttributeType.LAYER, (LayerInfo, LayerNameInfo)),
-        (AttributeType.LAYER_COMBINATION, (LayerCombinationInfo, LayerCombinationNameInfo)),
-    ):
-        selected = [model for model in field_models if model._kind in layer_kinds]
-        if selected:
-            attributes = read_attribute_choices(api, attribute_type)
-            fields.extend(model(attributes) for model in selected)
-    return QueryFieldCatalogue(
-        catalogues, fields=fields, browse_ids_by_kind=browse_ids_by_kind, retired_ids=retired_ids
-    )
-
-
-def discover_row_catalogue(api: UnifiedApi, references: Iterable[Mapping[str, object]] | None) -> QueryFieldCatalogue:
-    metadata = api.read_header_metadata()
-    require_query_tapir_version(api, metadata)
-    if references is None:
-        browse_ids_by_kind = None
-        archicad_major = read_archicad_major(api, metadata)
-        if archicad_major < 28:
-            browse_ids_by_kind = {"property": _legacy_browsable_property_ids(api)}
-        return discover_query_catalogue(
-            api,
-            property_ids=None,
-            classification_ids=None,
-            browse_ids_by_kind=browse_ids_by_kind,
-            layer_kinds=LAYER_FIELD_KINDS,
-            retired_ids=retired_property_ids(archicad_major),
-        )
-    return discover_referenced_catalogue(api, references)
 
 
 def discover_referenced_catalogue(
@@ -176,9 +157,22 @@ def discover_referenced_catalogue(
             layer_kinds.add(kind)
         if field_id is not None:
             ids_by_kind.setdefault(kind, {}).setdefault(field_id, None)
-    return discover_query_catalogue(
-        api,
-        property_ids=tuple(ids_by_kind.get("property", ())),
-        classification_ids=tuple(ids_by_kind.get("classification", ())),
-        layer_kinds=layer_kinds,
-    )
+
+    catalogues: list[FieldCatalogue[Any, Any]] = []
+    if property_ids := tuple(ids_by_kind.get("property", ())):
+        catalogues.append(api.utilities.property.discover_query_fields(property_ids=property_ids))
+    if classification_ids := tuple(ids_by_kind.get("classification", ())):
+        catalogues.append(api.utilities.classification.discover_query_fields(classification_ids))
+    return QueryFieldCatalogue(catalogues, fields=[*BUILTIN_QUERY_FIELDS, *_discover_layer_fields(api, layer_kinds)])
+
+
+def _discover_layer_fields(api: UnifiedApi, kinds: Collection[str]) -> Iterator[FieldInfo[Any]]:
+    """Build the requested layer fields, reading each attribute type at most once."""
+    for attribute_type, field_models in (
+        (AttributeType.LAYER, (LayerInfo, LayerNameInfo)),
+        (AttributeType.LAYER_COMBINATION, (LayerCombinationInfo, LayerCombinationNameInfo)),
+    ):
+        selected = [model for model in field_models if model._kind in kinds]
+        if selected:
+            attributes = read_attribute_choices(api, attribute_type)
+            yield from (model(attributes) for model in selected)
