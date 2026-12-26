@@ -44,6 +44,11 @@ and `.describe()`. They hold no live API/cache connection. Refresh explicitly
 when project metadata changes. Unsupported properties remain visible with a
 reason; duplicate labels can coexist, but duplicate identities are rejected.
 
+`QueryFieldCatalogue.is_affected_by(kinds)` tells whether a change of the given
+`multiconn_archicad.orchestration.project_changes.ChangeKind` values can make a catalogue out
+of date. [Project change events](../connection-management/lifecycle-and-events.md#react-to-changes-in-a-project)
+deliver those values.
+
 Descriptors expose `name`, `group`, `group_path`, `qualified_name`, `reference`,
 `supported`, `unsupported_reason`, `test_model`, and test operations:
 

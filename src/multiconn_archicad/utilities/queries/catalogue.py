@@ -10,6 +10,8 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Generic, TypeVar
 from uuid import UUID
 
+from multiconn_archicad.orchestration.project_changes import ChangeKind
+
 if TYPE_CHECKING:
     from .fields import FieldInfo
 
@@ -113,6 +115,16 @@ def _reference_key(reference: Mapping[str, object]) -> tuple[str, UUID | None] |
     return None
 
 
+_CHANGE_KIND_BY_FIELD_KIND = {
+    "property": ChangeKind.PROPERTIES,
+    "classification": ChangeKind.CLASSIFICATIONS,
+    "layer": ChangeKind.ATTRIBUTES,
+    "layer_name": ChangeKind.ATTRIBUTES,
+    "layer_combination": ChangeKind.ATTRIBUTES,
+    "layer_combination_name": ChangeKind.ATTRIBUTES,
+}
+
+
 class QueryFieldCatalogue:
     """Resolve exact field references and expose a separate browse view."""
 
@@ -131,6 +143,14 @@ class QueryFieldCatalogue:
         self.catalogues = MappingProxyType(by_kind)
         self._fields = {_reference_key(field.reference): field for field in fields}
         self._browse_ids_by_kind = {kind: frozenset(ids) for kind, ids in (browse_ids_by_kind or {}).items()}
+
+    def is_affected_by(self, kinds: Collection[ChangeKind]) -> bool:
+        """Whether a change of these kinds can make this snapshot out of date."""
+        if ChangeKind.PROJECT in kinds:
+            return True
+        sources = {_CHANGE_KIND_BY_FIELD_KIND.get(kind) for kind in self.catalogues}
+        sources |= {_CHANGE_KIND_BY_FIELD_KIND.get(field.reference["kind"]) for field in self._fields.values()}
+        return not sources.isdisjoint(kinds)
 
     def resolve(self, reference: Mapping[str, object]) -> FieldInfo[Any] | None:
         key = _reference_key(reference)

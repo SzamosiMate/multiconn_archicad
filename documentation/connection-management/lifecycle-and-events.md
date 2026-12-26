@@ -76,5 +76,47 @@ Do not assume metadata resolution means success: check
 changes and refresh. If background work finishes after the user changes projects,
 discard that old result rather than displaying it for the new selection.
 
+## React to changes in a project
+
+`subscribe_project_changed()` tells when something in an open project has changed that
+a property list, a classification tree or a layer list may be built from:
+
+```python
+from multiconn_archicad import MultiConn
+from multiconn_archicad.orchestration.project_changes import ProjectChange
+
+
+def keep_catalogue_current(conn: MultiConn, catalogue, mark_outdated):
+    def on_change(change: ProjectChange):
+        if change.header is conn.primary and catalogue.is_affected_by(change.kinds):
+            mark_outdated()
+
+    return conn.events.subscribe_project_changed(on_change)
+```
+
+`change.header` is the connection that changed, and `change.kinds` contains one or more
+`ChangeKind` values: `PROPERTIES`, `CLASSIFICATIONS`, `ATTRIBUTES` or `PROJECT` (another
+project was opened, or Teamwork changes were received). The event says *that* something
+changed, not what: read the data again.
+
+The first subscription starts one local HTTP listener, and every connected Archicad is
+registered automatically, also those that connect later. Call the returned function to
+unsubscribe; the last one stops the listener.
+
+Know these limits:
+
+- **Tapir version.** The Tapir command `SetElementNotificationClient` has to accept
+  `clientId`, which 3.1.1 does not. An older Tapir sends no events. That is not an error;
+  it is only logged.
+- **Archicad 25** reports only `PROJECT` changes.
+- **Several events for one change.** A new property also changes its group. Wait a moment,
+  then read once, away from the UI thread.
+- **Lost messages.** Tapir does not send a message again. Keep a manual refresh.
+- **Killed processes.** Registrations are removed when Python exits, but not when the
+  process is killed. Archicad then waits about two seconds at every change until it is
+  restarted. Let the application close normally.
+
+[Watch property changes](../../examples/watch_property_changes.py) is a complete script.
+
 See [GUI application patterns](../building-applications/gui-applications.md) for
 the relationship between connection events and long-running script work.
