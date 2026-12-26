@@ -9,13 +9,13 @@
           "$ref": "APITypes.json#/definitions/Elements"
         },
         "elementTypes": {
-          "description": "If this parameter is given, then only related elements with the requested types will be listed.",
           "$ref": "APITypes.json#/definitions/ElementTypes"
         }
       },
       "additionalProperties": false,
       "required": [
-        "zones"
+        "zones",
+        "elementTypes"
       ]
     },
     "response_parameters": {
@@ -47,6 +47,9 @@
                   "guid": "00000000-1111-2222-3333-444444444444"
                 }
               }
+            ],
+            "elementTypes": [
+              "All"
             ]
           }
         },

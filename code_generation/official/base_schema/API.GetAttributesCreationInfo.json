@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema",
+  "description": "Returns the creation information of attributes identified by their GUIDs.",
+  "definitions": {
+    "command_parameters": {
+      "type": "object",
+      "properties": {
+        "attributeIds": {
+          "$ref": "APIAttributeTypes.json#/definitions/AttributeIds"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeIds"
+      ]
+    },
+    "response_parameters": {
+      "type": "object",
+      "properties": {
+        "attributeCreationInfos": {
+            "$ref": "APIAttributeTypes.json#/definitions/AttributeCreationInfos"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeCreationInfos"
+      ]
+    },
+    "examples": [
+      {
+        "command_example": {
+          "command": "API.GetAttributesCreationInfo",
+          "parameters": {
+            "attributeIds": [
+              {
+                "attributeId": {
+                  "guid": "692A8CF4-2CD6-4863-80FB-864EEC1515C0"
+                }
+              },
+              {
+                "attributeId": {
+                  "guid": "15BD4085-04A2-42C8-AA7E-0E932566586E"
+                }
+              },
+              {
+                "attributeId": {
+                  "guid": "11111BAD-0000-0000-0000-BAD111111111"
+                }
+              }
+            ]
+          }
+        },
+        "response_example": {
+            "succeeded": true,
+            "result": {
+                "attributeCreationInfos": [
+                {
+                    "attributeIDAndCreationInfo": {
+                      "attributeId": {
+                          "guid": "692A8CF4-2CD6-4863-80FB-864EEC1515C0"
+                      },
+                      "hasCreationInfo": true,
+                      "creationInfo": {
+                          "createdBy": "UserA",
+                          "creationTime": "2024-01-01T12:00:00Z",
+                          "creationMethod": "Copy-Paste",
+                          "source": "SomeFile.pln"
+                      }
+                    }  
+                },
+                {
+                  "attributeIDAndCreationInfo": {
+                    "attributeId": {
+                      "guid": "15BD4085-04A2-42C8-AA7E-0E932566586E"
+                    },
+                    "hasCreationInfo": false
+                  }
+                },
+                {
+                    "error": {
+                        "code": 6100,
+                        "message": "Attribute is missing"
+                    }
+                }
+                ]
+            }
+        }
+      }
+    ]
+  }
+}

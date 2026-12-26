@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema",
+  "description": "Returns the detailed operation profile attributes identified by their GUIDs.",
+  "definitions": {
+    "command_parameters": {
+      "type": "object",
+      "properties": {
+        "attributeIds": {
+          "$ref": "APIAttributeTypes.json#/definitions/AttributeIds"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeIds"
+      ]
+    },
+    "response_parameters": {
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "$ref": "APIAttributeTypes.json#/definitions/OperationProfileAttributes"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributes"
+      ]
+    },
+    "examples": [
+      {
+        "command_example": {
+          "command": "API.GetOperationProfileAttributes",
+          "parameters": {
+            "attributeIds": [
+                {
+                    "attributeId": {
+                        "guid": "32B250C9-2C62-4C6F-9A3D-488271A06472"
+                    }
+                },
+                {
+                    "attributeId": {
+                        "guid": "3F4231BB-FF3C-4484-A51A-DA1B7F67D88F"
+                    }
+                },
+                {
+                    "attributeId": {
+                        "guid": "00000BAD-1111-2222-3333-000000000000"
+                    }
+                }
+            ]
+          }
+        },
+        "response_example": {
+          "succeeded": true,
+          "result": {
+             "attributes": [
+                {
+                    "operationProfileAttribute": {
+                    "attributeId": {
+                        "guid": "32B250C9-2C62-4C6F-9A3D-488271A06472"
+                    },
+                    "name": "Personal office",
+                    "occupancyType": "Non-Residential",
+                    "hotWaterLoad": 70,
+                    "humanHeatGain": 120,
+                    "humidity": 10
+                    }
+                },
+                {
+                    "error": {
+                        "code": 6103,
+                        "message": "Attribute specified by guid has wrong type (GUID: 3F4231BB-FF3C-4484-A51A-DA1B7F67D88F)"
+                    }
+                },
+                {
+                    "error": {
+                        "code": 6100,
+                        "message": "Attribute is missing"
+                    }
+                }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

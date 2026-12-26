@@ -10,6 +10,10 @@
         },
         "properties": {
           "$ref": "APIPropertyTypes.json#/definitions/PropertyIds"
+        },
+        "onlySupportedTypes": {
+          "type": "boolean",
+          "description": "Optional parameter. When it is set to true, only elements with types that are supported by any other JSON API command will be returned."
         }
       },
       "additionalProperties": false,
@@ -264,6 +268,47 @@
                           }
                         }
                       ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "description": "Getting a property value of a normally non-supported element",
+        "command_example": {
+          "command": "API.GetPropertyValuesOfElements",
+          "parameters": {
+            "elements": [
+              {
+                "elementId": {
+                  "guid": "D986B8C6-073E-4CE3-B77C-2D87A6B1F7C2"
+                }
+              }
+            ],
+            "properties": [
+              {
+                "propertyId": {
+                  "guid": "7E221F33-829B-4FBC-A670-E74DABCE6289"
+                }
+              }
+            ],
+		      "onlySupportedTypes": false
+          }
+        },
+        "response_example": {
+          "succeeded": true,
+          "result": {
+            "propertyValuesForElements": [
+              {
+                "propertyValues": [
+                  {
+                    "propertyValue": {
+                      "type": "string",
+                      "status": "normal",
+                      "value": "DUCT ROUTE - 001"
                     }
                   }
                 ]

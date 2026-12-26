@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema",
+  "description": "Get the owner user of an element identified by its GUID. The response contains the owner user information.",
+  "definitions": {
+    "command_parameters": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "$ref": "APITypes.json#/definitions/ElementId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "elementId"
+      ]
+    },
+    "response_parameters": {
+      "type": "object",
+      "properties": {
+        "ownerUser": {
+          "$ref": "APITypes.json#/definitions/OwnerUser"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ownerUser"
+      ]
+    },
+    "examples": [
+      {
+        "command_example": {
+          "command": "API.GetElementOwner",
+          "parameters": {
+            "elementId": {
+              "guid": "63BA003E-4F4D-AA4A-8FBC-57379F2CDB98"
+            }
+          }
+        },
+        "response_example": {
+            "succeeded": true,
+            "result": {
+              "ownerUser": {
+                "userId": 12,
+                "userName": "John Doe"
+              }
+            }
+        }
+      }
+    ],
+    "see_also": [
+      "Element Information"
+    ]
+  }
+}

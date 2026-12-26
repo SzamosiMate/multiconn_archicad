@@ -11,8 +11,8 @@ Run commands from the repository root with the project environment active. On Wi
 | Audit current Tapir outputs without generating | `python -m code_generation.tapir.generation_audit --strict` |
 | Regenerate pinned Tapir release | `python -m code_generation.tapir.run_tapir_pipeline --check-reproducibility` |
 | Update the Tapir pin and regenerate | `python -m code_generation.tapir.run_tapir_pipeline --tapir-version <version> --check-reproducibility` |
-| Regenerate Official models from downloaded inputs | `python -m code_generation.official.run_official_pipeline` |
-| Refresh Official downloaded inputs explicitly | `python -m code_generation.official.model_generators.01_crawl_site` |
+| Refresh Official inputs and regenerate the models | `python -m code_generation.official.run_official_pipeline` |
+| Refresh Official downloaded inputs only | `python -m code_generation.official.model_generators.01_crawl_site` |
 | Regenerate unified methods and method tests | `python -m code_generation.unified.api_generator.run_pipeline` |
 | Refresh the shipped Unified API signatures after a release | `python -m code_generation.unified.api_generator.shipped_signatures <release-tag>` |
 | Run the routine suite used by PR and main CI | `python -m pytest` |
@@ -101,7 +101,9 @@ Retire a patch only after confirming its correction and consumers in the target 
 
 ## Official model pipeline
 
-[`official/run_official_pipeline.py`](../official/run_official_pipeline.py) currently starts with master-schema assembly. **Its crawler stage is commented out**, so regeneration consumes previously downloaded files in `official/base_schema/`. Refresh inputs explicitly when needed; a normal run is not a fresh upstream fetch.
+[`official/run_official_pipeline.py`](../official/run_official_pipeline.py) starts by crawling Graphisoft's documentation site into `official/base_schema/`, so a normal run can bring in upstream changes. Review the `base_schema` diff for changes to existing commands before accepting the generated output. If the site or a file cannot be fetched, the crawler prints a warning and the run continues with the files already stored.
+
+Master-schema assembly also applies local fixes. One keeps `elementTypes` optional in `GetElementsRelatedToZones`, which Graphisoft made required in Archicad 29, so that existing callers do not break.
 
 Enabled stages assemble `official_api_master_schema.json`, build command metadata, generate Pydantic/TypedDict files, clean and split both representations, generate Official model tests, and run the shared formatter. Paths are defined in [`official/paths.py`](../official/paths.py).
 

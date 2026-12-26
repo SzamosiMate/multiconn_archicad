@@ -608,7 +608,7 @@
                     "name": "General Parameters"
                   },
                   "name": "Structure Type",
-                  "description": "",
+                  "description": "Basic, Composite, or Complex Profile",
                   "isEditable": true,
                   "type": "singleEnum",
                   "possibleEnumValues": [

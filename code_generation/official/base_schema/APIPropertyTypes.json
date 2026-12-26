@@ -727,6 +727,66 @@
       "additionalProperties": false,
       "required": [ "type", "status" ]
     },
+    "NormalPropertyValue": {
+      "type": "object",
+      "description": "A normal property value.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/NormalNumberPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalIntegerPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalStringPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalBooleanPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalLengthPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalAreaPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalVolumePropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalAnglePropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalNumberListPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalIntegerListPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalStringListPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalBooleanListPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalLengthListPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalAreaListPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalVolumeListPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalAngleListPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalSingleEnumPropertyValue"
+        },
+        {
+          "$ref": "#/definitions/NormalMultiEnumPropertyValue"
+        }
+      ]
+    },
     "NormalOrUserUndefinedPropertyValue": {
       "type": "object",
       "description": "A normal or a userUndefined property value.",

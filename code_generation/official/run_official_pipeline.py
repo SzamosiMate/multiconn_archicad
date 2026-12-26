@@ -5,7 +5,7 @@ import subprocess
 
 
 STEPS = [
-#    ("Crawl Official Site", "code_generation.official.model_generators.01_crawl_site"),
+    ("Crawl Official Site", "code_generation.official.model_generators.01_crawl_site"),
     ("Assemble Master Schema", "code_generation.official.model_generators.02_generate_master_schema"),
     ("Command Details Generator", "code_generation.official.model_generators.03_generate_command_details"),
     ("Code Generator (Models & Dicts)", "code_generation.official.model_generators.04_generate_dicts_and_models"),

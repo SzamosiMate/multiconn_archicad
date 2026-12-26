@@ -69,6 +69,16 @@ def apply_schema_fixes(master_schema: dict) -> dict:
             del master_schema["$defs"]["AttributeIndex"]["minLength"]
             master_schema["$defs"]["AttributeIndex"]["minimum"] = 1
             print("    - Patched 'AttributeIndex': Replaced 'minLength' with 'minimum'.")
+
+    # Optional through Archicad 28, required since 29. Keep it optional so existing callers do not break.
+    zone_params = master_schema["$defs"].get("GetElementsRelatedToZonesParameters", {})
+    if "elementTypes" in zone_params.get("required", []):
+        zone_params["required"].remove("elementTypes")
+        zone_params["properties"]["elementTypes"]["description"] = (
+            "If this parameter is given, then only related elements with the requested types will be listed. "
+            "Graphisoft documents it as required since Archicad 29."
+        )
+        print("    - Patched 'GetElementsRelatedToZonesParameters': Kept 'elementTypes' optional.")
     return master_schema
 
 def main():
