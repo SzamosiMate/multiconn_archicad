@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, TypeAlias
 from uuid import UUID
 
+from multiconn_archicad.models.official import types as official
 from multiconn_archicad.models.tapir.types import (
     ElementType,
     AttributeType,
@@ -97,8 +98,11 @@ class ClassificationCatalogue(FieldCatalogue[ClassificationInfo, ClassificationS
 
 
 def _legacy_browsable_property_ids(api: UnifiedApi) -> set[UUID]:
-    """Exclude fundamental built-ins from the picker on Archicad 26/27."""
-    ids = {item.propertyId.guid for item in api.official.property.get_all_property_ids()}
+    """Exclude fundamental built-ins from the picker below Archicad 28."""
+    # API.GetAllPropertyIds would do this in one call, but Archicad 25 does not have it.
+    names = api.official.property.get_all_property_names()
+    resolved = api.official.property.get_property_ids(names)
+    ids = {item.propertyId.guid for item in resolved if not isinstance(item, official.ErrorItem)}
     defaults = api.tapir.property.get_properties_of_tool_defaults(
         [kind for kind in ElementType if kind is not ElementType.UNKNOWN],
         filter=ToolDefaultPropertyFilter.USER_LEVEL_BUILT_IN,

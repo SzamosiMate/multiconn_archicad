@@ -13,7 +13,7 @@ older installed add-on.
 | --- | --- |
 | Tapir commands | Tapir installed, with the commands required by the task. |
 | Header-based project identification | Tapir metadata commands. |
-| Element-query discovery and execution | Tapir 2.0.0 or newer. |
+| Element-query discovery and execution | Tapir 2.0.0 or newer. Discovery works on Archicad 25 or newer. |
 | Precise SI property strings | Tapir 2.0.0 or newer; angles remain in degrees. |
 | Availability-aware property reads | Requested on Tapir 1.7.3 or newer. |
 | Element owner, attribute creation information, MEP system and operation profile attributes (official API) | Archicad 30 or newer: `get_element_owner()`, `get_attributes_creation_info()`, `get_mep_system_attributes()` and `get_operation_profile_attributes()`. |
