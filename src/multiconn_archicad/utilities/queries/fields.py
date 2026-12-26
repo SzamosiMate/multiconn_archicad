@@ -12,7 +12,14 @@ from uuid import UUID
 from pydantic import JsonValue
 
 from multiconn_archicad.models.official import types as official
-from multiconn_archicad.models.tapir.types import ElementType, PropertyDetails, PropertyType
+from multiconn_archicad.models.tapir.types import (
+    ElementType,
+    PropertyCollectionType,
+    PropertyDetails,
+    PropertyMeasureType,
+    PropertyType,
+    PropertyValueType,
+)
 from multiconn_archicad.utilities.identifiers import ClassificationItemIdLike, normalize_classification_item_id
 
 from .errors import (
@@ -282,6 +289,20 @@ class LayerCombinationNameInfo(_LayerFieldInfo[TextTest]):
         return TextTest
 
 
+_ENUM_DATA_TYPES = {
+    PropertyCollectionType.SINGLE_CHOICE_ENUMERATION: "singleEnum",
+    PropertyCollectionType.MULTIPLE_CHOICE_ENUMERATION: "multiEnum",
+}
+_MEASURES = frozenset(
+    {
+        PropertyMeasureType.LENGTH,
+        PropertyMeasureType.AREA,
+        PropertyMeasureType.VOLUME,
+        PropertyMeasureType.ANGLE,
+    }
+)
+
+
 class _PropertyMetadata(FieldInfo[PropertyTestModel]):
     """Share immutable-by-interface metadata snapshots across property outcomes."""
 
@@ -307,6 +328,28 @@ class _PropertyMetadata(FieldInfo[PropertyTestModel]):
     def property_id(self) -> UUID:
         """Return the property's identity independently of its display labels."""
         return self._details.propertyId.guid
+
+    @property
+    def is_custom(self) -> bool:
+        return self._details.propertyType is PropertyType.CUSTOM
+
+    @property
+    def is_editable(self) -> bool:
+        return self._details.propertyIsEditable
+
+    @property
+    def data_type(self) -> str:
+        """Name the type as Archicad's own API does, such as "length" or "stringList"."""
+        collection = self._details.propertyCollectionType
+        if collection in _ENUM_DATA_TYPES:
+            return _ENUM_DATA_TYPES[collection]
+        value_type = self._details.propertyValueType
+        measure = self._details.propertyMeasureType
+        if value_type is PropertyValueType.REAL and measure in _MEASURES:
+            name = measure.value.lower()
+        else:
+            name = "number" if value_type is PropertyValueType.REAL else value_type.value.lower()
+        return f"{name}List" if collection is PropertyCollectionType.LIST else name
 
     @property
     def reference(self) -> dict[str, str]:
