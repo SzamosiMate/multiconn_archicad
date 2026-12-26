@@ -69,6 +69,8 @@ Tapir installation.
 Register the returned cleanup function with the view's deletion lifecycle, such
 as NiceGUI's `ui.context.client.on_delete`. Keep user settings that are independent
 of the project, but refresh project-derived IDs and query catalogues.
+To learn when properties, classifications or layers change while the project stays open,
+see [React to changes in a project](../connection-management/lifecycle-and-events.md#react-to-changes-in-a-project).
 
 ## Capture the form's inputs
 

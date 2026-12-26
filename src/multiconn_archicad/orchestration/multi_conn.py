@@ -202,6 +202,7 @@ class MultiConn:
         previous = self._open_port_headers.get(port)
         if previous is not None and previous is not header:
             previous.cancel()
+            self.events._listener.forget(previous)
         header._bind(events=self.events, ui_mode=self._ui_mode)
         self._open_port_headers[port] = header
         header.refresh_metadata()
@@ -214,6 +215,7 @@ class MultiConn:
         if header is None:
             return None
         header.cancel()
+        self.events._listener.forget(header)
         self._replace_primary(header, None)
         return header
 
