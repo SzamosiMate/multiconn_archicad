@@ -43925,10 +43925,6 @@
       "target": "multiconn_archicad.models.tapir.types.GroupUserDataResult"
     },
     {
-      "id": "multiconn_archicad.models.tapir.commands.Guid",
-      "target": "multiconn_archicad.models.tapir.types.Guid"
-    },
-    {
       "id": "multiconn_archicad.models.tapir.commands.GuidId",
       "target": "multiconn_archicad.models.tapir.types.GuidId"
     },
