@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import Annotated, Literal, TypeAlias
 from uuid import UUID
 from enum import Enum
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, RootModel
 
 from multiconn_archicad.models.base import APIModel
 
@@ -36,6 +36,23 @@ class AddOnCommandResponse(APIModel):
     )
 
 
+class AttributeCreationInfo(APIModel):
+    """Contains information about the creation of an attribute."""
+    createdBy: Annotated[str | None, Field(description="The name of the user who created the attribute.")] = None
+    creationTime: Annotated[
+        str | None,
+        Field(description="The date and time when the attribute was created."),
+    ] = None
+    creationMethod: Annotated[
+        str | None,
+        Field(description="Name of the command or workflow that created the attribute."),
+    ] = None
+    source: Annotated[
+        str | None,
+        Field(description="The source of the attribute (plan file or add-on)"),
+    ] = None
+
+
 class AttributeType(Enum):
     """The type of an attribute."""
     BUILDING_MATERIAL = "BuildingMaterial"
@@ -48,6 +65,8 @@ class AttributeType(Enum):
     PROFILE = "Profile"
     SURFACE = "Surface"
     ZONE_CATEGORY = "ZoneCategory"
+    MEP_SYSTEM = "MEPSystem"
+    OPERATION_PROFILE = "OperationProfile"
 
 
 AttributeFolderName: TypeAlias = str
@@ -136,6 +155,19 @@ class DashItem(APIModel):
 class DashItemWrapperItem(APIModel):
     """A dash or line item."""
     dashItem: DashItem
+
+
+class MEPDomain(Enum):
+    """The domain of the MEP system."""
+    VENTILATION = "Ventilation"
+    PIPING = "Piping"
+    CABLE_CARRIER = "CableCarrier"
+
+
+class OccupancyType(Enum):
+    """Occupancy type of an Operation Profile."""
+    RESIDENTIAL = "Residential"
+    NON_RESIDENTIAL = "Non-Residential"
 
 
 class Point2D(APIModel):
@@ -445,6 +477,7 @@ class ElementIdArrayItem(APIModel):
 
 class ElementType(Enum):
     """The type of an element."""
+    ALL = "All"
     WALL = "Wall"
     COLUMN = "Column"
     BEAM = "Beam"
@@ -661,6 +694,12 @@ class ElementComponentsWrapper(APIModel):
     ]
 
 
+class OwnerUser(APIModel):
+    """Represents the owner user of an element."""
+    userId: Annotated[int, Field(description="The unique identifier of the user.")]
+    userName: Annotated[str, Field(description="The name of the user.")]
+
+
 class AttributeFolderId(APIModel):
     """The identifier of an attribute folder."""
     guid: Annotated[
@@ -702,6 +741,21 @@ class AttributeIndexAndGuid(APIModel):
 
 class AttributeIndexAndGuidWrapperItem(APIModel):
     attributeIndexAndGuid: AttributeIndexAndGuid
+
+
+class AttributeIDAndCreationInfo(APIModel):
+    """The identifier and creation information of an attribute."""
+    attributeId: AttributeId
+    hasCreationInfo: Annotated[
+        bool,
+        Field(description="Indicates whether the attribute has creation info or not."),
+    ]
+    creationInfo: AttributeCreationInfo | None = None
+
+
+class AttributeCreationInfoWrapperItem(APIModel):
+    """The attribute's guid and creation info - or an error, if the attribute doesn't exist."""
+    attributeIDAndCreationInfo: AttributeIDAndCreationInfo
 
 
 class AttributeFolder(APIModel):
@@ -883,7 +937,7 @@ class CompositeLine(APIModel):
         AttributeIdWrapperItem | ErrorItem,
         Field(description="The attribute's identifier or an error."),
     ]
-    linePenIndex: Annotated[int | None, Field(description="The index of the line pen.", ge=0, le=255)] = None
+    linePenIndex: Annotated[int | None, Field(description="The index of the line pen.", ge=-1, le=255)] = None
 
 
 class CompositeLineListItem(APIModel):
@@ -896,7 +950,7 @@ class CompositeSkin(APIModel):
         AttributeIdWrapperItem | ErrorItem,
         Field(description="The attribute's identifier or an error."),
     ]
-    framePenIndex: Annotated[int | None, Field(description="The index of the frame pen.", ge=0, le=255)] = None
+    framePenIndex: Annotated[int | None, Field(description="The index of the frame pen.", ge=-1, le=255)] = None
     thickness: Annotated[float, Field(description="The thickness of the composite skin.")]
     isCore: Annotated[
         bool,
@@ -938,7 +992,7 @@ class CompositeAttributeWrapperItem(APIModel):
 
 class Pen(APIModel):
     """A pen attribute."""
-    index: Annotated[int, Field(description="The index of the pen.", ge=0, le=255)]
+    index: Annotated[int, Field(description="The index of the pen.", ge=-1, le=255)]
     color: Annotated[RGBColor, Field(description="The color of the pen.")]
     weight: Annotated[
         float,
@@ -1049,7 +1103,11 @@ class BuildingMaterialAttribute(APIModel):
     ]
     cutFillPenIndex: Annotated[
         int,
-        Field(description="The cut fill pen index of the building material.", ge=0, le=255),
+        Field(
+            description="The cut fill pen index of the building material.",
+            ge=-1,
+            le=255,
+        ),
     ]
     cutSurfaceId: Annotated[
         AttributeIdWrapperItem | ErrorItem,
@@ -1077,6 +1135,60 @@ class LayerCombinationAttribute(APIModel):
 class LayerCombinationAttributeWrapperItem(APIModel):
     """A layer combination attribute or an error."""
     layerCombinationAttribute: LayerCombinationAttribute
+
+
+class MEPSystemAttribute(APIModel):
+    """An MEP system attribute"""
+    attributeId: AttributeId
+    name: Annotated[str, Field(description="The name of an attribute.", min_length=1)]
+    domain: MEPDomain
+    contourPenIndex: Annotated[int, Field(description="The index of the contour pen.", ge=-1, le=255)]
+    fillPenIndex: Annotated[int, Field(description="The index of the fill (foreground) pen.", ge=-1, le=255)]
+    fillBgPenIndex: Annotated[
+        int,
+        Field(
+            description="The index of the fill background pen. The special 0 value means transparent background.",
+            ge=-1,
+            le=255,
+        ),
+    ]
+    centerLinePenIndex: Annotated[int, Field(description="The index of the center line pen.", ge=-1, le=255)]
+    fillId: Annotated[
+        AttributeIdWrapperItem | ErrorItem,
+        Field(description="The identifier of the fill pattern attribute."),
+    ]
+    centerLineTypeId: Annotated[
+        AttributeIdWrapperItem | ErrorItem,
+        Field(description="The identifier of the center line type attribute."),
+    ]
+    materialId: Annotated[
+        AttributeIdWrapperItem | ErrorItem,
+        Field(description="The identifier of the body material attribute."),
+    ]
+    insulationMaterialId: Annotated[
+        AttributeIdWrapperItem | ErrorItem,
+        Field(description="The identifier of the insulation material attribute."),
+    ]
+
+
+class MEPSystemAttributeWrapperItem(APIModel):
+    """An MEP system attribute or an error."""
+    mepSystemAttribute: MEPSystemAttribute
+
+
+class OperationProfileAttribute(APIModel):
+    """An operation profile attribute"""
+    attributeId: AttributeId
+    name: Annotated[str, Field(description="The name of an attribute.", min_length=1)]
+    occupancyType: OccupancyType
+    hotWaterLoad: Annotated[float, Field(description="Service hot water load per capita.")]
+    humanHeatGain: Annotated[float, Field(description="Human heat gain per capita.")]
+    humidity: Annotated[float, Field(description="Humidity load.")]
+
+
+class OperationProfileAttributeWrapperItem(APIModel):
+    """An operation profile attribute or an error."""
+    operationProfileAttribute: OperationProfileAttribute
 
 
 class ClassificationSystemId(APIModel):
@@ -1364,6 +1476,51 @@ class NormalMultiEnumPropertyValue(APIModel):
     type: Literal["multiEnum"] = "multiEnum"
     status: Literal["normal"] = "normal"
     value: Annotated[list[EnumValueIdWrapperItem], Field(description="A list of enumeration identifiers.")]
+
+
+class NormalPropertyValue(
+    RootModel[
+        NormalNumberPropertyValue
+        | NormalIntegerPropertyValue
+        | NormalStringPropertyValue
+        | NormalBooleanPropertyValue
+        | NormalLengthPropertyValue
+        | NormalAreaPropertyValue
+        | NormalVolumePropertyValue
+        | NormalAnglePropertyValue
+        | NormalNumberListPropertyValue
+        | NormalIntegerListPropertyValue
+        | NormalStringListPropertyValue
+        | NormalBooleanListPropertyValue
+        | NormalLengthListPropertyValue
+        | NormalAreaListPropertyValue
+        | NormalVolumeListPropertyValue
+        | NormalAngleListPropertyValue
+        | NormalSingleEnumPropertyValue
+        | NormalMultiEnumPropertyValue
+    ]
+):
+    root: Annotated[
+        NormalNumberPropertyValue
+        | NormalIntegerPropertyValue
+        | NormalStringPropertyValue
+        | NormalBooleanPropertyValue
+        | NormalLengthPropertyValue
+        | NormalAreaPropertyValue
+        | NormalVolumePropertyValue
+        | NormalAnglePropertyValue
+        | NormalNumberListPropertyValue
+        | NormalIntegerListPropertyValue
+        | NormalStringListPropertyValue
+        | NormalBooleanListPropertyValue
+        | NormalLengthListPropertyValue
+        | NormalAreaListPropertyValue
+        | NormalVolumeListPropertyValue
+        | NormalAngleListPropertyValue
+        | NormalSingleEnumPropertyValue
+        | NormalMultiEnumPropertyValue,
+        Field(description="A normal property value."),
+    ]
 
 
 class PropertyValueWrapperItem(APIModel):

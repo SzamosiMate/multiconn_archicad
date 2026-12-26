@@ -11,6 +11,7 @@ from .types import (
     AddOnCommandId,
     AddOnCommandParameters,
     AddOnCommandResponse,
+    AttributeCreationInfos,
     AttributeFolderCreationParameters,
     AttributeFolderId,
     AttributeFolderIds,
@@ -42,6 +43,7 @@ from .types import (
     ElementClassificationsOrErrors,
     ElementComponents,
     ElementComponentsOrErrorArray,
+    ElementId,
     ElementPropertyValues,
     ElementType,
     ElementTypes,
@@ -57,11 +59,14 @@ from .types import (
     LayerCombinationAttributes,
     LayoutParameters,
     LineAttributes,
+    MEPSystemAttributes,
     NavigatorItemId,
     NavigatorItemIdAndTypeList,
     NavigatorItemIds,
     NavigatorTree,
     NavigatorTreeId,
+    OperationProfileAttributes,
+    OwnerUser,
     PenTableAttributes,
     ProfileAttributes,
     PropertyDefinitionAvailabilityList,
@@ -192,6 +197,14 @@ class GetComponentsOfElementsParameters(TypedDict):
 
 class GetComponentsOfElementsResult(TypedDict):
     componentsOfElements: ElementComponentsOrErrorArray
+
+
+class GetElementOwnerParameters(TypedDict):
+    elementId: ElementId
+
+
+class GetElementOwnerResult(TypedDict):
+    ownerUser: OwnerUser
 
 
 class GetElementsByClassificationResult(TypedDict):
@@ -347,6 +360,14 @@ class GetAttributesByTypeResult(TypedDict):
     attributeIds: AttributeIds
 
 
+class GetAttributesCreationInfoParameters(TypedDict):
+    attributeIds: AttributeIds
+
+
+class GetAttributesCreationInfoResult(TypedDict):
+    attributeCreationInfos: AttributeCreationInfos
+
+
 class GetAttributesIndicesParameters(TypedDict):
     attributeIds: AttributeIds
 
@@ -480,12 +501,28 @@ class GetLineAttributesResult(TypedDict):
     attributes: LineAttributes
 
 
+class GetMEPSystemAttributesParameters(TypedDict):
+    attributeIds: AttributeIds
+
+
+class GetMEPSystemAttributesResult(TypedDict):
+    attributes: MEPSystemAttributes
+
+
 class GetNavigatorItemsTypeParameters(TypedDict):
     navigatorItemIds: NavigatorItemIds
 
 
 class GetNavigatorItemsTypeResult(TypedDict):
     navigatorItemIdAndTypeList: NavigatorItemIdAndTypeList
+
+
+class GetOperationProfileAttributesParameters(TypedDict):
+    attributeIds: AttributeIds
+
+
+class GetOperationProfileAttributesResult(TypedDict):
+    attributes: OperationProfileAttributes
 
 
 class GetPenTableAttributesParameters(TypedDict):
@@ -535,6 +572,7 @@ class GetPropertyValuesOfElementComponentsResult(TypedDict):
 class GetPropertyValuesOfElementsParameters(TypedDict):
     elements: Elements
     properties: PropertyIds
+    onlySupportedTypes: NotRequired[bool]
 
 
 class GetPropertyValuesOfElementsResult(TypedDict):

@@ -531,6 +531,30 @@
         "attributeIds"
       ]
     },
+    "GetAttributesCreationInfoParameters": {
+      "type": "object",
+      "properties": {
+        "attributeIds": {
+          "$ref": "#/$defs/AttributeIds"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeIds"
+      ]
+    },
+    "GetAttributesCreationInfoResult": {
+      "type": "object",
+      "properties": {
+        "attributeCreationInfos": {
+          "$ref": "#/$defs/AttributeCreationInfos"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeCreationInfos"
+      ]
+    },
     "GetAttributesIndicesParameters": {
       "type": "object",
       "properties": {
@@ -836,6 +860,30 @@
         "navigatorItems"
       ]
     },
+    "GetElementOwnerParameters": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "$ref": "#/$defs/ElementId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "elementId"
+      ]
+    },
+    "GetElementOwnerResult": {
+      "type": "object",
+      "properties": {
+        "ownerUser": {
+          "$ref": "#/$defs/OwnerUser"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ownerUser"
+      ]
+    },
     "GetElementsByClassificationParameters": {
       "type": "object",
       "properties": {
@@ -891,8 +939,8 @@
           "$ref": "#/$defs/Elements"
         },
         "elementTypes": {
-          "description": "If this parameter is given, then only related elements with the requested types will be listed.",
-          "$ref": "#/$defs/ElementTypes"
+          "$ref": "#/$defs/ElementTypes",
+          "description": "If this parameter is given, then only related elements with the requested types will be listed. Graphisoft documents it as required since Archicad 29."
         }
       },
       "additionalProperties": false,
@@ -1080,6 +1128,30 @@
         "attributes"
       ]
     },
+    "GetMEPSystemAttributesParameters": {
+      "type": "object",
+      "properties": {
+        "attributeIds": {
+          "$ref": "#/$defs/AttributeIds"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeIds"
+      ]
+    },
+    "GetMEPSystemAttributesResult": {
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "$ref": "#/$defs/MEPSystemAttributes"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributes"
+      ]
+    },
     "GetNavigatorItemsTypeParameters": {
       "type": "object",
       "properties": {
@@ -1126,6 +1198,30 @@
       "additionalProperties": false,
       "required": [
         "navigatorTree"
+      ]
+    },
+    "GetOperationProfileAttributesParameters": {
+      "type": "object",
+      "properties": {
+        "attributeIds": {
+          "$ref": "#/$defs/AttributeIds"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeIds"
+      ]
+    },
+    "GetOperationProfileAttributesResult": {
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "$ref": "#/$defs/OperationProfileAttributes"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributes"
       ]
     },
     "GetPenTableAttributesParameters": {
@@ -1349,6 +1445,10 @@
         },
         "properties": {
           "$ref": "#/$defs/PropertyIds"
+        },
+        "onlySupportedTypes": {
+          "type": "boolean",
+          "description": "Optional parameter. When it is set to true, only elements with types that are supported by any other JSON API command will be returned."
         }
       },
       "additionalProperties": false,
@@ -1970,6 +2070,80 @@
         "$ref": "#/$defs/AttributeIndexAndGuidOrError"
       }
     },
+    "AttributeCreationInfo": {
+      "type": "object",
+      "description": "Contains information about the creation of an attribute.",
+      "properties": {
+        "createdBy": {
+          "type": "string",
+          "description": "The name of the user who created the attribute."
+        },
+        "creationTime": {
+          "type": "string",
+          "description": "The date and time when the attribute was created."
+        },
+        "creationMethod": {
+          "type": "string",
+          "description": "Name of the command or workflow that created the attribute."
+        },
+        "source": {
+          "type": "string",
+          "description": "The source of the attribute (plan file or add-on)"
+        }
+      },
+      "additionalProperties": false,
+      "required": []
+    },
+    "AttributeIDAndCreationInfo": {
+      "type": "object",
+      "description": "The identifier and creation information of an attribute.",
+      "properties": {
+        "attributeId": {
+          "$ref": "#/$defs/AttributeId"
+        },
+        "hasCreationInfo": {
+          "type": "boolean",
+          "description": "Indicates whether the attribute has creation info or not."
+        },
+        "creationInfo": {
+          "$ref": "#/$defs/AttributeCreationInfo"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeId",
+        "hasCreationInfo"
+      ]
+    },
+    "AttributeCreationInfoOrError": {
+      "type": "object",
+      "description": "The attribute's guid and creation info - or an error, if the attribute doesn't exist.",
+      "oneOf": [
+        {
+          "title": "attributeIDAndCreationInfo",
+          "properties": {
+            "attributeIDAndCreationInfo": {
+              "$ref": "#/$defs/AttributeIDAndCreationInfo"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "attributeIDAndCreationInfo"
+          ]
+        },
+        {
+          "title": "error",
+          "$ref": "#/$defs/ErrorItem"
+        }
+      ]
+    },
+    "AttributeCreationInfos": {
+      "type": "array",
+      "description": "A list of attributes with their creation infos, if they have any.",
+      "items": {
+        "$ref": "#/$defs/AttributeCreationInfoOrError"
+      }
+    },
     "AttributeType": {
       "type": "string",
       "description": "The type of an attribute.",
@@ -1983,7 +2157,9 @@
         "PenTable",
         "Profile",
         "Surface",
-        "ZoneCategory"
+        "ZoneCategory",
+        "MEPSystem",
+        "OperationProfile"
       ]
     },
     "AttributeName": {
@@ -2200,7 +2376,7 @@
     "PenIndex": {
       "type": "integer",
       "description": "The index number of a pen.",
-      "minimum": 0,
+      "minimum": -1,
       "maximum": 255
     },
     "PenTableAttribute": {
@@ -3267,6 +3443,178 @@
           "$ref": "#/$defs/ErrorItem"
         }
       ]
+    },
+    "MEPDomain": {
+      "type": "string",
+      "description": "The domain of the MEP system.",
+      "enum": [
+        "Ventilation",
+        "Piping",
+        "CableCarrier"
+      ]
+    },
+    "MEPSystemAttribute": {
+      "type": "object",
+      "description": "An MEP system attribute",
+      "properties": {
+        "attributeId": {
+          "$ref": "#/$defs/AttributeId"
+        },
+        "name": {
+          "$ref": "#/$defs/AttributeName"
+        },
+        "domain": {
+          "$ref": "#/$defs/MEPDomain"
+        },
+        "contourPenIndex": {
+          "$ref": "#/$defs/PenIndex",
+          "description": "The index of the contour pen."
+        },
+        "fillPenIndex": {
+          "$ref": "#/$defs/PenIndex",
+          "description": "The index of the fill (foreground) pen."
+        },
+        "fillBgPenIndex": {
+          "$ref": "#/$defs/PenIndex",
+          "description": "The index of the fill background pen. The special 0 value means transparent background."
+        },
+        "centerLinePenIndex": {
+          "$ref": "#/$defs/PenIndex",
+          "description": "The index of the center line pen."
+        },
+        "fillId": {
+          "$ref": "#/$defs/AttributeIdOrError",
+          "description": "The identifier of the fill pattern attribute."
+        },
+        "centerLineTypeId": {
+          "$ref": "#/$defs/AttributeIdOrError",
+          "description": "The identifier of the center line type attribute."
+        },
+        "materialId": {
+          "$ref": "#/$defs/AttributeIdOrError",
+          "description": "The identifier of the body material attribute."
+        },
+        "insulationMaterialId": {
+          "$ref": "#/$defs/AttributeIdOrError",
+          "description": "The identifier of the insulation material attribute."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeId",
+        "name",
+        "domain",
+        "contourPenIndex",
+        "fillPenIndex",
+        "fillBgPenIndex",
+        "centerLinePenIndex",
+        "fillId",
+        "centerLineTypeId",
+        "materialId",
+        "insulationMaterialId"
+      ]
+    },
+    "MEPSystemAttributeOrError": {
+      "type": "object",
+      "description": "An MEP system attribute or an error.",
+      "oneOf": [
+        {
+          "title": "MEPSystemAttribute",
+          "properties": {
+            "mepSystemAttribute": {
+              "$ref": "#/$defs/MEPSystemAttribute"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "mepSystemAttribute"
+          ]
+        },
+        {
+          "title": "error",
+          "$ref": "#/$defs/ErrorItem"
+        }
+      ]
+    },
+    "MEPSystemAttributes": {
+      "type": "array",
+      "description": "A list of MEP system attributes and potential errors.",
+      "items": {
+        "$ref": "#/$defs/MEPSystemAttributeOrError"
+      }
+    },
+    "OccupancyType": {
+      "type": "string",
+      "description": "Occupancy type of an Operation Profile.",
+      "enum": [
+        "Residential",
+        "Non-Residential"
+      ]
+    },
+    "OperationProfileAttribute": {
+      "type": "object",
+      "description": "An operation profile attribute",
+      "properties": {
+        "attributeId": {
+          "$ref": "#/$defs/AttributeId"
+        },
+        "name": {
+          "$ref": "#/$defs/AttributeName"
+        },
+        "occupancyType": {
+          "$ref": "#/$defs/OccupancyType"
+        },
+        "hotWaterLoad": {
+          "type": "number",
+          "description": "Service hot water load per capita."
+        },
+        "humanHeatGain": {
+          "type": "number",
+          "description": "Human heat gain per capita."
+        },
+        "humidity": {
+          "type": "number",
+          "description": "Humidity load."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributeId",
+        "name",
+        "occupancyType",
+        "hotWaterLoad",
+        "humanHeatGain",
+        "humidity"
+      ]
+    },
+    "OperationProfileAttributeOrError": {
+      "type": "object",
+      "description": "An operation profile attribute or an error.",
+      "oneOf": [
+        {
+          "title": "OperationProfileAttribute",
+          "properties": {
+            "operationProfileAttribute": {
+              "$ref": "#/$defs/OperationProfileAttribute"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationProfileAttribute"
+          ]
+        },
+        {
+          "title": "error",
+          "$ref": "#/$defs/ErrorItem"
+        }
+      ]
+    },
+    "OperationProfileAttributes": {
+      "type": "array",
+      "description": "A list of operation profile attributes and potential errors.",
+      "items": {
+        "$ref": "#/$defs/OperationProfileAttributeOrError"
+      }
     },
     "ClassificationItemAvailability": {
       "type": "object",
@@ -5302,6 +5650,66 @@
         "status"
       ]
     },
+    "NormalPropertyValue": {
+      "type": "object",
+      "description": "A normal property value.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NormalNumberPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalIntegerPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalStringPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalBooleanPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalLengthPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalAreaPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalVolumePropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalAnglePropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalNumberListPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalIntegerListPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalStringListPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalBooleanListPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalLengthListPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalAreaListPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalVolumeListPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalAngleListPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalSingleEnumPropertyValue"
+        },
+        {
+          "$ref": "#/$defs/NormalMultiEnumPropertyValue"
+        }
+      ]
+    },
     "NormalOrUserUndefinedPropertyValue": {
       "type": "object",
       "description": "A normal or a userUndefined property value.",
@@ -5756,6 +6164,7 @@
       "type": "string",
       "description": "The type of an element.",
       "enum": [
+        "All",
         "Wall",
         "Column",
         "Beam",
@@ -6323,6 +6732,25 @@
       "items": {
         "$ref": "#/$defs/ElementComponentsOrError"
       }
+    },
+    "OwnerUser": {
+      "type": "object",
+      "description": "Represents the owner user of an element.",
+      "properties": {
+        "userId": {
+          "type": "integer",
+          "description": "The unique identifier of the user."
+        },
+        "userName": {
+          "type": "string",
+          "description": "The name of the user."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "userId",
+        "userName"
+      ]
     }
   }
 }

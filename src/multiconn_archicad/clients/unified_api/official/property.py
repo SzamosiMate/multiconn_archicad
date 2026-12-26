@@ -279,7 +279,11 @@ class PropertyCommands:
         return validated_response.properties
 
     def get_property_values_of_elements(
-        self, elements: list[ElementIdArrayItem], properties: list[PropertyIdArrayItem]
+        self,
+        elements: list[ElementIdArrayItem],
+        properties: list[PropertyIdArrayItem],
+        *,
+        only_supported_types: None | bool = None,
     ) -> list[ErrorItem | PropertyValuesWrapperItem]:
         """
         Returns the property values of the elements for the given property.
@@ -287,6 +291,9 @@ class PropertyCommands:
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
             properties (list[PropertyIdArrayItem]): A list of property identifiers.
+            only_supported_types (None | bool): Optional parameter. When it is set to true, only
+                elements with types that are supported by any other JSON API command will be
+                returned.
 
         Returns:
             list[ErrorItem | PropertyValuesWrapperItem]: List of property value lists. The order
@@ -301,6 +308,7 @@ class PropertyCommands:
         params_dict = {
             "elements": elements,
             "properties": properties,
+            "onlySupportedTypes": only_supported_types,
         }
         validated_params = GetPropertyValuesOfElementsParameters(**params_dict)
         response_dict = self._core.post_command(

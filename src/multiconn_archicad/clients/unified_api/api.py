@@ -14,6 +14,7 @@ from .official.classification import ClassificationCommands as OfficialClassific
 from .official.component import ComponentCommands as OfficialComponentCommands
 from .official.element_geometry import ElementGeometryCommands as OfficialElementGeometryCommands
 from .official.element_listing import ElementListingCommands as OfficialElementListingCommands
+from .official.element_ownership import ElementOwnershipCommands as OfficialElementOwnershipCommands
 from .official.element_relation import ElementRelationCommands as OfficialElementRelationCommands
 from .official.layout_book import LayoutBookCommands as OfficialLayoutBookCommands
 from .official.navigator_tree import NavigatorTreeCommands as OfficialNavigatorTreeCommands
@@ -93,6 +94,7 @@ class OfficialApi:
         self.component = OfficialComponentCommands(core)
         self.element_geometry = OfficialElementGeometryCommands(core)
         self.element_listing = OfficialElementListingCommands(core)
+        self.element_ownership = OfficialElementOwnershipCommands(core)
         self.element_relation = OfficialElementRelationCommands(core)
         self.layout_book = OfficialLayoutBookCommands(core)
         self.navigator_tree = OfficialNavigatorTreeCommands(core)
