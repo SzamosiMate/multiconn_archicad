@@ -17,16 +17,18 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 
-requires-python = ">=3.12, <3.15"
+requires-python = ">=3.12, <3.16"
 dependencies = [
-    "archicad>=29.3000",
+    "archicad>=30.3000",
     "httpx>=0.28.1",
     "packaging>=24.0",
     "psutil>=6.1.1, <8.0",
-    "pydantic>=2.12.0, <3.0",
+    "pydantic>=2.12.0, <3.0; python_version < '3.15'",
+    "pydantic>=2.14.0, <3.0; python_version >= '3.15'",
     "typing-extensions>=4.13.0",
 ]
 
@@ -38,6 +40,7 @@ Repository = "https://github.com/SzamosiMate/multiconn_archicad"
 [project.optional-dependencies]
 dialog-handlers = [
     "pywinauto>=0.6.9; platform_system=='Windows'",
+    "comtypes>=1.5.0; platform_system=='Windows' and python_version >= '3.15'",
 ]
 
 [build-system]
@@ -51,13 +54,13 @@ include = [
 [dependency-groups]
 dev = [
     "twine>=6.1.0",
-    "datamodel-code-generator>=0.64.0",
+    "datamodel-code-generator>=0.85.0",
     "hypothesis>=6.135.27",
     "hypothesis-jsonschema>=0.23.1",
     "mypy>=2.2.0",
     "pytest>=8.3.4",
     "ruff>=0.8.4",
-    "typeguard>=4.4.2",
+    "typeguard>=4.6.0",
     "pytest-cov>=7.1.0",
 ]
 docs = [
@@ -79,6 +82,10 @@ follow_untyped_imports = true
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint]
+# Ruff's original default rules; newer releases enable many more by default.
+select = ["E4", "E7", "E9", "F"]
 
 [tool.ruff.format]
 indent-style = "space"
