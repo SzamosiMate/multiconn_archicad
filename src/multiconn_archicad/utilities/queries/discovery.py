@@ -38,6 +38,7 @@ from .fields import (
 from .sources import read_attribute_choices
 from .registry import TestRegistry
 from .errors import UnsupportedPropertyTypeError
+from .retired_properties import retired_property_ids
 from .versioning import require_query_tapir_version
 
 if TYPE_CHECKING:
@@ -120,6 +121,7 @@ def discover_query_catalogue(
     classification_ids: Sequence[UUID] | None,
     browse_ids_by_kind: Mapping[str, set[UUID]] | None = None,
     layer_kinds: Collection[str] = (),
+    retired_ids: Collection[UUID] = (),
 ) -> QueryFieldCatalogue:
     catalogues: list[FieldCatalogue[Any, Any]] = []
     if property_ids is None or property_ids:
@@ -135,7 +137,9 @@ def discover_query_catalogue(
         if selected:
             attributes = read_attribute_choices(api, attribute_type)
             fields.extend(model(attributes) for model in selected)
-    return QueryFieldCatalogue(catalogues, fields=fields, browse_ids_by_kind=browse_ids_by_kind)
+    return QueryFieldCatalogue(
+        catalogues, fields=fields, browse_ids_by_kind=browse_ids_by_kind, retired_ids=retired_ids
+    )
 
 
 def discover_row_catalogue(api: UnifiedApi, references: Iterable[Mapping[str, object]] | None) -> QueryFieldCatalogue:
@@ -143,7 +147,8 @@ def discover_row_catalogue(api: UnifiedApi, references: Iterable[Mapping[str, ob
     require_query_tapir_version(api, metadata)
     if references is None:
         browse_ids_by_kind = None
-        if read_archicad_major(api, metadata) < 28:
+        archicad_major = read_archicad_major(api, metadata)
+        if archicad_major < 28:
             browse_ids_by_kind = {"property": _legacy_browsable_property_ids(api)}
         return discover_query_catalogue(
             api,
@@ -151,6 +156,7 @@ def discover_row_catalogue(api: UnifiedApi, references: Iterable[Mapping[str, ob
             classification_ids=None,
             browse_ids_by_kind=browse_ids_by_kind,
             layer_kinds=LAYER_FIELD_KINDS,
+            retired_ids=retired_property_ids(archicad_major),
         )
     return discover_referenced_catalogue(api, references)
 

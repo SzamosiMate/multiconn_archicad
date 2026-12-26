@@ -134,6 +134,7 @@ class QueryFieldCatalogue:
         *,
         fields: Iterable[FieldInfo[Any]] = (),
         browse_ids_by_kind: Mapping[str, Collection[UUID]] | None = None,
+        retired_ids: Collection[UUID] = (),
     ) -> None:
         by_kind: dict[str, FieldCatalogue[Any, Any]] = {}
         for catalogue in catalogues:
@@ -143,6 +144,7 @@ class QueryFieldCatalogue:
         self.catalogues = MappingProxyType(by_kind)
         self._fields = {_reference_key(field.reference): field for field in fields}
         self._browse_ids_by_kind = {kind: frozenset(ids) for kind, ids in (browse_ids_by_kind or {}).items()}
+        self._retired_ids = frozenset(retired_ids)
 
     def is_affected_by(self, kinds: Collection[ChangeKind]) -> bool:
         """Whether a change of these kinds can make this snapshot out of date."""
@@ -162,12 +164,26 @@ class QueryFieldCatalogue:
             return catalogue.get_field(field_id)
         return self._fields.get(key)
 
-    def browse_fields(self) -> Iterator[QueryFieldEntry]:
+    def browse_fields(
+        self, *, include_retired: bool = False, include_unsupported: bool = False
+    ) -> Iterator[QueryFieldEntry]:
+        """Offer fields for a picker. ``resolve()`` also finds the ones left out here."""
         for field in chain(self._fields.values(), chain.from_iterable(self.catalogues.values())):
             key = _reference_key(field.reference)
-            if not field.supported or key is None:
+            if key is None or not (field.supported or include_unsupported):
                 continue
             kind, field_id = key
+            if field_id in self._retired_ids and not include_retired:
+                continue
             offered_ids = self._browse_ids_by_kind.get(kind)
             if offered_ids is None or field_id in offered_ids:
                 yield QueryFieldEntry(field, field.group_path)
+
+    def search(self, text: str, *, include_retired: bool = False) -> tuple[QueryFieldEntry, ...]:
+        """Find case-insensitive label substrings among the offered fields."""
+        needle = text.casefold()
+        return tuple(
+            entry
+            for entry in self.browse_fields(include_retired=include_retired)
+            if needle in entry.field.qualified_name.casefold()
+        )
