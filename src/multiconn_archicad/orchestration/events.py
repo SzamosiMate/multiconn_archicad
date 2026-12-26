@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Mapping
+from itertools import chain
 import logging
 from threading import Lock
 from typing import Callable, TYPE_CHECKING, cast
@@ -21,6 +22,7 @@ type Dispatcher = Callable[[Callable[[], None]], object]
 type MetadataCallback = Callable[["ConnHeader"], None]
 type ProjectChangeCallback = Callable[[ProjectChange], None]
 type PrimaryCallback = Callable[["ConnHeader | None", "ConnHeader | None"], None]
+type ActiveCallback = Callable[[tuple["ConnHeader", ...], tuple["ConnHeader", ...]], None]
 
 
 def _direct(task: Callable[[], None]) -> None:
@@ -36,11 +38,11 @@ def _run_in_background(task: Callable[[], None]) -> None:
 
 class _Subscription:
     def __init__(self, owner: ConnectionEvents, callback: Callable[..., None]) -> None:
-        self.owner = owner
-        self.callback = callback
+        self.owner: ConnectionEvents = owner
+        self.callback: Callable[..., None] = callback
         self.queue: deque[tuple[str, tuple[object, ...]]] = deque()
-        self.scheduled = False
-        self.active = True
+        self.scheduled: bool = False
+        self.active: bool = True
         self.queued_tokens: dict[Port, object] = {}
 
     def enqueue(self, kind: str, *args: object) -> bool:
@@ -96,6 +98,8 @@ class _Subscription:
                 self.owner._metadata_subscribers.remove(self)
             if self in self.owner._primary_subscribers:
                 self.owner._primary_subscribers.remove(self)
+            if self in self.owner._active_subscribers:
+                self.owner._active_subscribers.remove(self)
             finish = None
             if self in self.owner._change_subscribers:
                 self.owner._change_subscribers.remove(self)
@@ -107,23 +111,27 @@ class _Subscription:
 
 
 class ConnectionEvents:
-    """Notify subscribers of available metadata, primary changes and project changes."""
+    """Notify subscribers of available metadata, selection changes and project changes."""
 
     def __init__(
         self,
         dispatcher: Dispatcher | None = None,
         *,
         get_primary: Callable[[], ConnHeader | None],
+        get_active: Callable[[], tuple[ConnHeader, ...]],
         get_headers: Callable[[], Mapping[Port, ConnHeader]],
     ) -> None:
         self._dispatcher = dispatcher or _direct
         self._lock = Lock()
         self._get_primary = get_primary
+        self._get_active = get_active
         self._get_headers = get_headers
         self._metadata_subscribers: list[_Subscription] = []
         self._primary_subscribers: list[_Subscription] = []
+        self._active_subscribers: list[_Subscription] = []
+        self._published_active: tuple[ConnHeader, ...] = ()
         self._change_subscribers: list[_Subscription] = []
-        self._listener = ProjectChangeListener(self._project_changed)
+        self._listener = ProjectChangeListener(self._project_changed, self._get_selected)
 
     def subscribe_metadata_resolved(self, callback: MetadataCallback) -> Callable[[], None]:
         """Subscribe to current fetch completions and replay managed completed headers.
@@ -158,28 +166,53 @@ class ConnectionEvents:
             subscriber.schedule()
         return subscriber.unsubscribe
 
+    def subscribe_active_changed(self, callback: ActiveCallback) -> Callable[[], None]:
+        """Subscribe to changes of the active connections, starting with ((), current ones).
+
+        The callback gets all active headers before and after the change, in port order.
+        ``connect`` and ``disconnect`` change them, and a connection that closes or is replaced.
+        Registration, delivery and unsubscribing work as for the primary selection.
+        """
+        subscriber = _Subscription(self, callback)
+        with self._lock:
+            self._active_subscribers.append(subscriber)
+            should_schedule = subscriber.enqueue("active", (), self._published_active)
+        if should_schedule:
+            subscriber.schedule()
+        return subscriber.unsubscribe
+
     def subscribe_project_changed(self, callback: ProjectChangeCallback) -> Callable[[], None]:
         """Subscribe to changes of properties, classifications, attributes or the open project.
 
-        The first subscription starts one local HTTP listener. Every Archicad with resolved
-        metadata is asked for messages in the background, also those that connect later.
-        An Archicad whose Tapir cannot identify itself in messages sends no events. Messages
-        can be lost, so keep a way to refresh by hand. The last unsubscribe stops the listener.
+        Only the primary and the active connections report changes, and only while they are
+        selected. Read again after a selection change, because earlier changes were not reported.
+
+        The first subscription starts one local HTTP listener, and the selected Archicads are
+        asked for messages in the background. This needs Tapir 3.1.1; an older one sends no
+        events. Messages can be lost, so keep a way to refresh by hand. The last unsubscribe
+        stops the listener.
         """
         subscriber = _Subscription(self, callback)
         with self._lock:
             self._listener.start()
             self._change_subscribers.append(subscriber)
-            headers = [header for header in self._get_headers().values() if header._resolved_fetch_token() is not None]
-        for header in headers:
-            EXECUTOR.submit(self._listen_to, header)
+        self._selection_changed()
         return subscriber.unsubscribe
 
-    def _listen_to(self, header: ConnHeader) -> None:
-        try:
-            self._listener.register(header)
-        except Exception:
-            log.warning("Port %s: could not register for change events", header.port, exc_info=True)
+    def _get_selected(self) -> list[ConnHeader]:
+        """The connections that report changes, each once and the primary one first."""
+        selected: list[ConnHeader] = []
+        for header in chain((self._get_primary(),), self._get_active()):
+            if header is not None and not any(header is item for item in selected):
+                selected.append(header)
+        return selected
+
+    def _selection_changed(self) -> None:
+        """Let the listener follow the primary and active connections, if anyone listens."""
+        with self._lock:
+            wants_changes = bool(self._change_subscribers)
+        if wants_changes:
+            _run_in_background(self._listener.update)
 
     def _project_changed(self, change: ProjectChange) -> None:
         """Deliver a message of a connection that is still managed."""
@@ -210,9 +243,8 @@ class ConnectionEvents:
             for subscriber in self._metadata_subscribers:
                 if subscriber.enqueue_metadata(header, token):
                     to_schedule.append(subscriber)
-            wants_changes = bool(self._change_subscribers)
-        if wants_changes:
-            EXECUTOR.submit(self._listen_to, header)
+        # Newly read metadata can mean a restarted Archicad, which has to be asked again.
+        self._selection_changed()
         for subscriber in to_schedule:
             subscriber.schedule()
 
@@ -224,5 +256,22 @@ class ConnectionEvents:
             for subscriber in self._primary_subscribers:
                 if subscriber.enqueue("primary", previous, current):
                     to_schedule.append(subscriber)
+        self._selection_changed()
+        for subscriber in to_schedule:
+            subscriber.schedule()
+
+    def _active_changed(self) -> None:
+        """Compare the active connections with the published ones, and publish a difference."""
+        to_schedule: list[_Subscription] = []
+        with self._lock:
+            previous, current = self._published_active, self._get_active()
+            # By identity: a replaced header can be equal to the old one.
+            if [id(header) for header in previous] == [id(header) for header in current]:
+                return
+            self._published_active = current
+            for subscriber in self._active_subscribers:
+                if subscriber.enqueue("active", previous, current):
+                    to_schedule.append(subscriber)
+        self._selection_changed()
         for subscriber in to_schedule:
             subscriber.schedule()

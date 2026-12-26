@@ -90,10 +90,33 @@ class Recorder:
 
 
 def events_for(*archicads: FakeArchicad) -> tuple[ConnectionEvents, dict]:
+    """Manage these Archicads, all of them active."""
     headers = {item.header.port: item.header for item in archicads}
     for item in archicads:
         item.resolve()
-    return ConnectionEvents(get_primary=lambda: None, get_headers=lambda: headers), headers
+    events = ConnectionEvents(
+        get_primary=lambda: None, get_active=lambda: tuple(headers.values()), get_headers=lambda: headers
+    )
+    return events, headers
+
+
+class Selection:
+    """Manage these Archicads, and select some of them."""
+
+    def __init__(self, *archicads: FakeArchicad, primary: FakeArchicad | None = None) -> None:
+        self.primary, self.active = primary, []
+        headers = {item.header.port: item.header for item in archicads}
+        for item in archicads:
+            item.resolve()
+        self.events = ConnectionEvents(
+            get_primary=lambda: self.primary and self.primary.header,
+            get_active=lambda: tuple(item.header for item in self.active),
+            get_headers=lambda: headers,
+        )
+
+    def switch(self, primary: FakeArchicad) -> None:
+        previous, self.primary = self.primary, primary
+        self.events._primary_changed(previous and previous.header, primary.header)
 
 
 @pytest.fixture
@@ -205,15 +228,14 @@ def test_later_and_refreshed_connections_are_registered(two):
     stop()
 
 
-def test_old_tapir_is_asked_once_and_other_errors_are_retried(two, caplog):
-    old, busy = two
-    old.error = StandardAPIError(code=4002, message="additionalProperties")
+def test_old_tapir_is_not_asked_and_errors_are_retried(monkeypatch, caplog):
+    old, busy = FakeArchicad(19723, monkeypatch, tapir="3.1.0"), FakeArchicad(19724, monkeypatch)
     busy.error = StandardAPIError(code=1, message="busy")
     events, _ = events_for(old, busy)
     stop = events.subscribe_project_changed(Recorder())
     for archicad in (old, busy):
         events._resolved(archicad.header, archicad.resolve())
-    assert len(old.commands) == 1
+    assert old.commands == []
     assert len(busy.commands) == 2
     assert "Port 19724: could not register" in caplog.text
     assert "Port 19723: could not register" not in caplog.text
@@ -253,13 +275,14 @@ def test_last_unsubscribe_stops_the_listener_and_a_new_subscription_restarts_it(
 
 def test_registration_that_finishes_after_the_last_unsubscribe_is_removed(two):
     archicad, _ = two
-    events, _ = events_for()
+    events, headers = events_for()
     stop = events.subscribe_project_changed(Recorder())
     archicad.resolve()
     archicad.on_command = lambda: (setattr(archicad, "on_command", lambda: None), stop())
-    events._listener.register(archicad.header)
+    headers[archicad.header.port] = archicad.header
+    events._selection_changed()
     assert archicad.commands[-1][0] == REMOVE
-    events._listener.register(archicad.header)  # A queued registration does not restart anything.
+    events._listener.update()  # A queued update does not restart anything.
     assert archicad.commands[-1][0] == REMOVE
     assert events._listener._server is None
 
@@ -286,7 +309,10 @@ def test_callbacks_use_the_dispatcher_and_unsubscribe_drops_queued_changes(two):
         scheduled.set()
 
     events = ConnectionEvents(
-        dispatch, get_primary=lambda: None, get_headers=lambda: {archicad.header.port: archicad.header}
+        dispatch,
+        get_primary=lambda: archicad.header,
+        get_active=tuple,
+        get_headers=lambda: {archicad.header.port: archicad.header},
     )
     stop = events.subscribe_project_changed(recorder)
     archicad.send({"attributesChanged": {}})
@@ -305,3 +331,85 @@ def test_multiconn_forgets_a_closed_connection(monkeypatch, two):
     conn._open_port_headers[two[0].header.port] = two[0].header
     conn.close_if_open(two[0].header.port)
     assert forgotten == [two[0].header]
+
+
+def test_only_primary_and_active_archicads_are_registered(monkeypatch):
+    primary, active, other = (FakeArchicad(port, monkeypatch) for port in (19723, 19724, 19725))
+    selection = Selection(primary, active, other, primary=primary)
+    selection.active = [active, primary]
+    stop = selection.events.subscribe_project_changed(Recorder())
+    selection.events._resolved(other.header, other.resolve())
+    assert [len(item.commands) for item in (primary, active, other)] == [1, 1, 0]
+    stop()
+    assert other.commands == []
+
+
+def test_switching_registers_the_new_primary_before_it_leaves_the_old_one(two):
+    first, second = two
+    selection = Selection(first, second, primary=first)
+    recorder, order = Recorder(), []
+    stop = selection.events.subscribe_project_changed(recorder)
+    first_id = first.registration["clientId"]
+    first.on_command = lambda: order.append(("first", first.commands[-1][0]))
+    second.on_command = lambda: order.append(("second", second.commands[-1][0]))
+
+    selection.switch(second)
+    assert order == [("second", SET), ("first", REMOVE)]
+    first.send({"attributesChanged": {}})
+    second.send({"attributesChanged": {}})
+    assert recorder.next().header is second.header
+    assert len(recorder.changes) == 1
+
+    selection.switch(first)
+    assert first.registration["clientId"] != first_id
+    first.send({"attributesChanged": {}})
+    assert recorder.next().header is first.header
+    stop()
+
+
+def test_switching_back_during_a_registration_ends_with_the_last_selection(two):
+    first, second = two
+    selection = Selection(first, second, primary=first)
+    stop = selection.events.subscribe_project_changed(Recorder())
+
+    def switch_back() -> None:
+        second.on_command = lambda: None
+        selection.switch(first)
+
+    second.on_command = switch_back
+    selection.switch(second)
+    assert first.commands[-1][0] == SET
+    assert second.commands[-1][0] == REMOVE
+    stop()
+
+
+def test_primary_stays_registered_while_its_metadata_is_read_again(two):
+    first, second = two
+    selection = Selection(first, second, primary=first)
+    stop = selection.events.subscribe_project_changed(Recorder())
+    first.header._state.begin_fetch()
+    selection.active = [second]
+    selection.events._selection_changed()
+    assert [command for command, _ in first.commands] == [SET]
+    assert [command for command, _ in second.commands] == [SET]
+    stop()
+
+
+def test_multiconn_selection_decides_which_archicads_are_registered(monkeypatch, two):
+    monkeypatch.setattr(MultiConn, "_ensure_fleet_scanned", lambda self: None)
+    first, second = two
+    conn = MultiConn(ui_mode=True)
+    for archicad in two:
+        archicad.resolve()
+        conn._open_port_headers[archicad.header.port] = archicad.header
+    stop = conn.events.subscribe_project_changed(Recorder())
+    assert first.commands == second.commands == []  # Nothing is selected yet.
+
+    conn.primary = first.header.port
+    conn.connect.from_headers(second.header)
+    assert [command for command, _ in first.commands] == [SET]
+    assert [command for command, _ in second.commands] == [SET]
+    conn.disconnect.from_headers(second.header)
+    assert second.commands[-1][0] == REMOVE
+    assert len(first.commands) == 1
+    stop()

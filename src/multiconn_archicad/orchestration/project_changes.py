@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import atexit
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,7 +13,8 @@ from threading import Lock, Thread
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
-from multiconn_archicad.errors import ArchicadAPIError
+from packaging.version import Version
+
 from multiconn_archicad.orchestration.basic_types import ProductInfo, TapirInfo
 
 if TYPE_CHECKING:
@@ -26,7 +27,7 @@ _PATH = "/element_notification"
 _MAX_BODY = 32 * 1024 * 1024
 _REGISTER_TIMEOUT = 5.0
 _UNREGISTER_TIMEOUT = 2.0
-_INVALID_PARAMETERS = 4002  # what an older Tapir answers to the unknown clientId
+_MIN_TAPIR_VERSION = Version("3.1.1")  # the first one that sends back a clientId
 
 
 class ChangeKind(StrEnum):
@@ -97,68 +98,127 @@ class _Server(ThreadingHTTPServer):
         log.debug("Notification request failed", exc_info=True)
 
 
-class ProjectChangeListener:
-    """One HTTP listener for every connected Archicad.
+@dataclass(frozen=True, slots=True)
+class _Registration:
+    header: ConnHeader
+    fetch_token: object  # the metadata fetch it was made after; a newer one may mean a restarted Archicad
 
-    register() and the function returned by stop() call Archicad: keep them off the UI thread.
+
+class ProjectChangeListener:
+    """One HTTP listener for the selected Archicads.
+
+    update() and the function returned by stop() call Archicad: keep them off the UI thread.
     """
 
-    def __init__(self, publish: Callable[[ProjectChange], None]) -> None:
-        self._publish = publish
-        self._lock = Lock()
+    def __init__(
+        self,
+        publish: Callable[[ProjectChange], None],
+        get_selected: Callable[[], Sequence[ConnHeader]],
+    ) -> None:
+        self._publish: Callable[[ProjectChange], None] = publish
+        self._get_selected: Callable[[], Sequence[ConnHeader]] = get_selected
+        self._lock: Lock = Lock()
         self._server: _Server | None = None
-        self._headers: dict[str, ConnHeader] = {}  # client id -> connection
-        self._refused: list[ConnHeader] = []
+        self._registrations: dict[str, _Registration] = {}  # by client id
+        self._update_wanted: bool = False
+        self._updating: bool = False
 
     def start(self) -> None:
         with self._lock:
             if self._server is None:
                 self._server = _Server(self._receive)
                 Thread(target=self._server.serve_forever, name="ProjectChangeListener", daemon=True).start()
-                # Archicad keeps a listener that is gone and waits for it at every change.
+                # Archicad keeps trying to reach a listener that is gone.
                 atexit.register(self._stop_at_exit)
 
-    def register(self, header: ConnHeader) -> None:
-        """Ask one Archicad for change messages, unless its Tapir is known to lack client ids."""
-        product, tapir = header.product_info, header.tapir_info
-        if not isinstance(product, ProductInfo) or not isinstance(tapir, TapirInfo) or not tapir.is_installed:
-            return
+    def update(self) -> None:
+        """Register with the selected Archicads and leave the others.
+
+        Only one thread does this at a time, so quick selection changes cannot overtake each
+        other. A call during an update makes that one run again.
+        """
+        with self._lock:
+            self._update_wanted = True
+            if self._updating:
+                return
+            self._updating = True
+        while True:
+            with self._lock:
+                if not self._update_wanted:
+                    self._updating = False
+                    return
+                self._update_wanted = False
+            try:
+                self._update_once()
+            except Exception:
+                log.exception("Could not update the registrations for change events")
+
+    def _update_once(self) -> None:
         with self._lock:
             server = self._server
-            if server is None or any(item is header for item in self._refused):
+        if server is None:
+            return
+        selected = self._get_selected()
+        for header in selected:
+            # No token: its metadata is still being read, and the end of that updates again.
+            token = header._resolved_fetch_token()
+            if token is None:
+                continue
+            try:
+                self._register(header, token, server)
+            except Exception:
+                log.warning("Port %s: could not register for change events", header.port, exc_info=True)
+        with self._lock:
+            if self._server is not server:
+                return
+            dropped = {
+                client_id: item
+                for client_id, item in self._registrations.items()
+                if not any(item.header is header for header in selected)
+            }
+            for client_id in dropped:
+                del self._registrations[client_id]
+        for item in dropped.values():
+            self._unregister(item.header, server.port)
+
+    def _register(self, header: ConnHeader, token: object, server: _Server) -> None:
+        """Ask one Archicad for change messages, if its Tapir can say which Archicad sent them."""
+        product, tapir = header.product_info, header.tapir_info
+        if not isinstance(product, ProductInfo) or not isinstance(tapir, TapirInfo) or tapir.version is None:
+            return
+        if Version(tapir.version) < _MIN_TAPIR_VERSION:
+            log.info("Port %s: change events need Tapir %s, not %s", header.port, _MIN_TAPIR_VERSION, tapir.version)
+            return
+        with self._lock:
+            if self._server is not server:
+                return
+            client_id = next((key for key, item in self._registrations.items() if item.header is header), None)
+            if client_id is None:
+                client_id = uuid4().hex
+            elif self._registrations[client_id].fetch_token is token:
                 return
             # A refresh keeps the id, so messages sent meanwhile are still recognized.
-            client_id = next((key for key, item in self._headers.items() if item is header), None) or uuid4().hex
-            self._headers[client_id] = header
+            self._registrations[client_id] = _Registration(header, token)
         # Archicad 25 has no events for definitions and attributes.
         has_definition_events = product.version >= 26
-        try:
-            # A raw command, because the supported Tapir version does not have clientId yet.
-            header.core.post_tapir_command(
-                "SetElementNotificationClient",
-                {
-                    "host": _HOST,
-                    "port": server.port,
-                    "clientId": client_id,
-                    # These three are on by default. The second one observes every element.
-                    "notifyOnNewElement": False,
-                    "notifyOnModificationOfAnElement": False,
-                    "notifyOnReservationChanges": False,
-                    "notifyOnProjectEvents": True,
-                    "notifyOnPropertyDefinitionChanges": has_definition_events,
-                    "notifyOnClassificationChanges": has_definition_events,
-                    "notifyOnAttributeChanges": has_definition_events,
-                },
-                timeout=_REGISTER_TIMEOUT,
-            )
-        except ArchicadAPIError as error:
-            if error.code != _INVALID_PARAMETERS:
-                raise
-            log.info("Port %s: Tapir %s sends no change events: %s", header.port, tapir.version, error.message)
-            with self._lock:
-                self._forget(header)
-                self._refused.append(header)
-            return
+        # A raw command, because the generated models do not have clientId yet.
+        header.core.post_tapir_command(
+            "SetElementNotificationClient",
+            {
+                "host": _HOST,
+                "port": server.port,
+                "clientId": client_id,
+                # These three are on by default. The second one observes every element.
+                "notifyOnNewElement": False,
+                "notifyOnModificationOfAnElement": False,
+                "notifyOnReservationChanges": False,
+                "notifyOnProjectEvents": True,
+                "notifyOnPropertyDefinitionChanges": has_definition_events,
+                "notifyOnClassificationChanges": has_definition_events,
+                "notifyOnAttributeChanges": has_definition_events,
+            },
+            timeout=_REGISTER_TIMEOUT,
+        )
         with self._lock:
             stopped_meanwhile = self._server is not server
         if stopped_meanwhile:
@@ -167,32 +227,28 @@ class ProjectChangeListener:
     def forget(self, header: ConnHeader) -> None:
         """Ignore further messages of a connection that was removed."""
         with self._lock:
-            self._forget(header)
-
-    def _forget(self, header: ConnHeader) -> None:
-        self._headers = {key: item for key, item in self._headers.items() if item is not header}
-        self._refused = [item for item in self._refused if item is not header]
+            self._registrations = {key: item for key, item in self._registrations.items() if item.header is not header}
 
     def _receive(self, message: Mapping[str, Any]) -> None:
         with self._lock:
-            header = self._headers.get(message.get("clientId", ""))
+            registration = self._registrations.get(message.get("clientId", ""))
         kinds = _kinds(message)
-        if header is not None and kinds:
-            self._publish(ProjectChange(header, kinds))
+        if registration is not None and kinds:
+            self._publish(ProjectChange(registration.header, kinds))
 
     def stop(self) -> Callable[[], None]:
         """Ignore messages from now on, and return the slow rest of the work."""
         with self._lock:
             server, self._server = self._server, None
-            headers, self._headers = list(self._headers.values()), {}
+            registrations, self._registrations = list(self._registrations.values()), {}
 
         atexit.unregister(self._stop_at_exit)
 
         def finish() -> None:
             if server is None:
                 return
-            for header in headers:
-                self._unregister(header, server.port)
+            for item in registrations:
+                self._unregister(item.header, server.port)
             server.shutdown()
             server.server_close()
 

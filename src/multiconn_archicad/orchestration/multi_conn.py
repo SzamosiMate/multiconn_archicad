@@ -49,6 +49,7 @@ class MultiConn:
         self.events = ConnectionEvents(
             dispatcher,
             get_primary=lambda: self._primary,
+            get_active=self._get_active_headers,
             get_headers=lambda: self._open_port_headers.copy(),
         )
         self.dialog_handler: DialogHandlerBase = dialog_handler
@@ -95,6 +96,12 @@ class MultiConn:
         """Headers explicitly queued in MultiConn's batch execution worklist."""
         self._ensure_fleet_scanned()
         return {port: self._open_port_headers[port] for port in self._active_ports if port in self._open_port_headers}
+
+    def _get_active_headers(self) -> tuple[ConnHeader, ...]:
+        """Return the active headers in port order, without a scan."""
+        # sorted() makes a list first, so the set can change on another thread meanwhile.
+        headers = (self._open_port_headers.get(port) for port in sorted(self._active_ports))
+        return tuple(header for header in headers if header is not None)
 
     @property
     def failed(self) -> dict[Port, ConnHeader]:
@@ -207,6 +214,7 @@ class MultiConn:
         self._open_port_headers[port] = header
         header.refresh_metadata()
         self._replace_primary(previous, header)
+        self.events._active_changed()
 
     def _remove_header(self, port: Port) -> ConnHeader | None:
         """Remove a managed header while preserving it for the caller."""
@@ -217,6 +225,7 @@ class MultiConn:
         header.cancel()
         self.events._listener.forget(header)
         self._replace_primary(header, None)
+        self.events._active_changed()
         return header
 
     def close_if_open(self, port: Port) -> ConnHeader | None:

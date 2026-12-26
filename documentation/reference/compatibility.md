@@ -16,7 +16,7 @@ older installed add-on.
 | Element-query discovery and execution | Tapir 2.0.0 or newer. |
 | Precise SI property strings | Tapir 2.0.0 or newer; angles remain in degrees. |
 | Availability-aware property reads | Requested on Tapir 1.7.3 or newer. |
-| Project change events, `subscribe_project_changed()` | A Tapir release that accepts `clientId` in `SetElementNotificationClient`; 3.1.1 does not. Archicad 25 reports only project events. |
+| Project change events, `subscribe_project_changed()` | Tapir 3.1.1 or newer; an older one sends no events. Archicad 25 reports only project events. |
 | Element owner, attribute creation information, MEP system and operation profile attributes (official API) | Archicad 30 or newer: `get_element_owner()`, `get_attributes_creation_info()`, `get_mep_system_attributes()` and `get_operation_profile_attributes()`. |
 | `AttributeType.MEP_SYSTEM` and `AttributeType.OPERATION_PROFILE` (official API) | Archicad 30 or newer. |
 | Windows dialog handler | Windows and the optional `dialog-handlers` dependency. |

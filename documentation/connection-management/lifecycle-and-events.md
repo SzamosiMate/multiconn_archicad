@@ -66,6 +66,11 @@ class ProjectState:
         self._stop_metadata()
 ```
 
+For work on several projects, `conn.events.subscribe_active_changed(callback)` reports the
+active connections. The callback gets two tuples of headers in port order, `previous` and
+`current`. They change through `conn.connect` and `conn.disconnect`, and when an active
+connection closes or is replaced.
+
 Subscriptions replay the current selection and completed metadata for managed
 headers. Each returns an idempotent unsubscribe function. Register subscriptions
 on the application thread and dispose of them when the owning view closes.
@@ -99,21 +104,24 @@ def keep_catalogue_current(conn: MultiConn, catalogue, mark_outdated):
 project was opened, or Teamwork changes were received). The event says *that* something
 changed, not what: read the data again.
 
-The first subscription starts one local HTTP listener, and every connected Archicad is
-registered automatically, also those that connect later. Call the returned function to
-unsubscribe; the last one stops the listener.
+Only the primary and the active connections report changes. The registrations follow when
+you select another primary connection or use `connect` and `disconnect`, so an application
+does not burden the other open Archicads. The first subscription starts one local HTTP
+listener. Call the returned function to unsubscribe; the last one stops the listener.
 
 Know these limits:
 
-- **Tapir version.** The Tapir command `SetElementNotificationClient` has to accept
-  `clientId`, which 3.1.1 does not. An older Tapir sends no events. That is not an error;
-  it is only logged.
+- **Tapir version.** Needs Tapir 3.1.1 or newer. An older one sends no events. That is not
+  an error; it is only logged.
 - **Archicad 25** reports only `PROJECT` changes.
+- **Selection changes.** Nothing is reported from an Archicad while it is not selected, or
+  in the moment before its registration finishes. Discard what you read from it earlier and
+  read again after `subscribe_primary_changed()` or `subscribe_active_changed()` reports a change.
 - **Several events for one change.** A new property also changes its group. Wait a moment,
   then read once, away from the UI thread.
 - **Lost messages.** Tapir does not send a message again. Keep a manual refresh.
 - **Killed processes.** Registrations are removed when Python exits, but not when the
-  process is killed. Archicad then waits about two seconds at every change until it is
+  process is killed. Archicad then keeps trying to reach it, in the background, until it is
   restarted. Let the application close normally.
 
 [Watch property changes](../../examples/watch_property_changes.py) is a complete script.
