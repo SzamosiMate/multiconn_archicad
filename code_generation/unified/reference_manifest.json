@@ -145,6 +145,21 @@
           ]
         },
         {
+          "id": "multiconn_archicad.clients.unified_api.official.attribute.AttributeCommands.get_attributes_creation_info",
+          "name": "get_attributes_creation_info",
+          "call": "api.official.attribute.get_attributes_creation_info",
+          "command": "API.GetAttributesCreationInfo",
+          "description": "Returns the creation information of attributes identified by their GUIDs.",
+          "tapir_version": null,
+          "models": [
+            "multiconn_archicad.models.official.commands.GetAttributesCreationInfoParameters",
+            "multiconn_archicad.models.official.commands.GetAttributesCreationInfoResult",
+            "multiconn_archicad.models.official.types.AttributeCreationInfoWrapperItem",
+            "multiconn_archicad.models.official.types.AttributeIdWrapperItem",
+            "multiconn_archicad.models.official.types.ErrorItem"
+          ]
+        },
+        {
           "id": "multiconn_archicad.clients.unified_api.official.attribute.AttributeCommands.get_attributes_indices",
           "name": "get_attributes_indices",
           "call": "api.official.attribute.get_attributes_indices",
@@ -247,6 +262,36 @@
             "multiconn_archicad.models.official.types.AttributeIdWrapperItem",
             "multiconn_archicad.models.official.types.ErrorItem",
             "multiconn_archicad.models.official.types.LineAttributeWrapperItem"
+          ]
+        },
+        {
+          "id": "multiconn_archicad.clients.unified_api.official.attribute.AttributeCommands.get_mep_system_attributes",
+          "name": "get_mep_system_attributes",
+          "call": "api.official.attribute.get_mep_system_attributes",
+          "command": "API.GetMEPSystemAttributes",
+          "description": "Returns the detailed MEP system attributes identified by their GUIDs.",
+          "tapir_version": null,
+          "models": [
+            "multiconn_archicad.models.official.commands.GetMEPSystemAttributesParameters",
+            "multiconn_archicad.models.official.commands.GetMEPSystemAttributesResult",
+            "multiconn_archicad.models.official.types.AttributeIdWrapperItem",
+            "multiconn_archicad.models.official.types.ErrorItem",
+            "multiconn_archicad.models.official.types.MEPSystemAttributeWrapperItem"
+          ]
+        },
+        {
+          "id": "multiconn_archicad.clients.unified_api.official.attribute.AttributeCommands.get_operation_profile_attributes",
+          "name": "get_operation_profile_attributes",
+          "call": "api.official.attribute.get_operation_profile_attributes",
+          "command": "API.GetOperationProfileAttributes",
+          "description": "Returns the detailed operation profile attributes identified by their GUIDs.",
+          "tapir_version": null,
+          "models": [
+            "multiconn_archicad.models.official.commands.GetOperationProfileAttributesParameters",
+            "multiconn_archicad.models.official.commands.GetOperationProfileAttributesResult",
+            "multiconn_archicad.models.official.types.AttributeIdWrapperItem",
+            "multiconn_archicad.models.official.types.ErrorItem",
+            "multiconn_archicad.models.official.types.OperationProfileAttributeWrapperItem"
           ]
         },
         {
@@ -662,6 +707,29 @@
             "multiconn_archicad.models.official.types.ElementIdArrayItem",
             "multiconn_archicad.models.official.types.ErrorItem",
             "multiconn_archicad.models.official.types.TypeOfElementWrapperItem"
+          ]
+        }
+      ]
+    },
+    {
+      "namespace": "official",
+      "name": "element_ownership",
+      "title": "Element Ownership Commands",
+      "module": "multiconn_archicad.clients.unified_api.official.element_ownership",
+      "class": "ElementOwnershipCommands",
+      "commands": [
+        {
+          "id": "multiconn_archicad.clients.unified_api.official.element_ownership.ElementOwnershipCommands.get_element_owner",
+          "name": "get_element_owner",
+          "call": "api.official.element_ownership.get_element_owner",
+          "command": "API.GetElementOwner",
+          "description": "Get the owner user of an element identified by its GUID. The response contains the owner user information.",
+          "tapir_version": null,
+          "models": [
+            "multiconn_archicad.models.official.commands.GetElementOwnerParameters",
+            "multiconn_archicad.models.official.commands.GetElementOwnerResult",
+            "multiconn_archicad.models.official.types.ElementId",
+            "multiconn_archicad.models.official.types.OwnerUser"
           ]
         }
       ]
@@ -13944,6 +14012,20 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.official.commands.GetAttributesCreationInfoParameters",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.commands",
+      "name": "GetAttributesCreationInfoParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.commands.GetAttributesCreationInfoResult",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.commands",
+      "name": "GetAttributesCreationInfoResult",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.official.commands.GetAttributesIndicesParameters",
       "namespace": "official",
       "module": "multiconn_archicad.models.official.commands",
@@ -14119,6 +14201,20 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.official.commands.GetElementOwnerParameters",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.commands",
+      "name": "GetElementOwnerParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.commands.GetElementOwnerResult",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.commands",
+      "name": "GetElementOwnerResult",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.official.commands.GetElementsByClassificationParameters",
       "namespace": "official",
       "module": "multiconn_archicad.models.official.commands",
@@ -14259,6 +14355,20 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.official.commands.GetMEPSystemAttributesParameters",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.commands",
+      "name": "GetMEPSystemAttributesParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.commands.GetMEPSystemAttributesResult",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.commands",
+      "name": "GetMEPSystemAttributesResult",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.official.commands.GetNavigatorItemTreeParameters",
       "namespace": "official",
       "module": "multiconn_archicad.models.official.commands",
@@ -14284,6 +14394,20 @@
       "namespace": "official",
       "module": "multiconn_archicad.models.official.commands",
       "name": "GetNavigatorItemsTypeResult",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.commands.GetOperationProfileAttributesParameters",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.commands",
+      "name": "GetOperationProfileAttributesParameters",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.commands.GetOperationProfileAttributesResult",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.commands",
+      "name": "GetOperationProfileAttributesResult",
       "kind": "model"
     },
     {
@@ -14644,6 +14768,20 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.official.types.AttributeCreationInfo",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "AttributeCreationInfo",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.types.AttributeCreationInfoWrapperItem",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "AttributeCreationInfoWrapperItem",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.official.types.AttributeFolder",
       "namespace": "official",
       "module": "multiconn_archicad.models.official.types",
@@ -14725,6 +14863,13 @@
       "namespace": "official",
       "module": "multiconn_archicad.models.official.types",
       "name": "AttributeHeaderArrayItem",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.types.AttributeIDAndCreationInfo",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "AttributeIDAndCreationInfo",
       "kind": "model"
     },
     {
@@ -15274,6 +15419,27 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.official.types.MEPDomain",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "MEPDomain",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.official.types.MEPSystemAttribute",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "MEPSystemAttribute",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.types.MEPSystemAttributeWrapperItem",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "MEPSystemAttributeWrapperItem",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.official.types.MaterialTypeId",
       "namespace": "official",
       "module": "multiconn_archicad.models.official.types",
@@ -15442,6 +15608,13 @@
       "kind": "model"
     },
     {
+      "id": "multiconn_archicad.models.official.types.NormalPropertyValue",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "NormalPropertyValue",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.official.types.NormalSingleEnumPropertyValue",
       "namespace": "official",
       "module": "multiconn_archicad.models.official.types",
@@ -15498,10 +15671,38 @@
       "kind": "enum"
     },
     {
+      "id": "multiconn_archicad.models.official.types.OccupancyType",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "OccupancyType",
+      "kind": "enum"
+    },
+    {
+      "id": "multiconn_archicad.models.official.types.OperationProfileAttribute",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "OperationProfileAttribute",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.types.OperationProfileAttributeWrapperItem",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "OperationProfileAttributeWrapperItem",
+      "kind": "model"
+    },
+    {
       "id": "multiconn_archicad.models.official.types.OtherNavigatorTreeId",
       "namespace": "official",
       "module": "multiconn_archicad.models.official.types",
       "name": "OtherNavigatorTreeId",
+      "kind": "model"
+    },
+    {
+      "id": "multiconn_archicad.models.official.types.OwnerUser",
+      "namespace": "official",
+      "module": "multiconn_archicad.models.official.types",
+      "name": "OwnerUser",
       "kind": "model"
     },
     {
@@ -41969,6 +42170,10 @@
       "target": "multiconn_archicad.models.official.types.AddOnCommandResponse"
     },
     {
+      "id": "multiconn_archicad.models.official.commands.AttributeCreationInfoWrapperItem",
+      "target": "multiconn_archicad.models.official.types.AttributeCreationInfoWrapperItem"
+    },
+    {
       "id": "multiconn_archicad.models.official.commands.AttributeFolderCreationParameters",
       "target": "multiconn_archicad.models.official.types.AttributeFolderCreationParameters"
     },
@@ -42093,6 +42298,10 @@
       "target": "multiconn_archicad.models.official.types.ElementComponentsWrapper"
     },
     {
+      "id": "multiconn_archicad.models.official.commands.ElementId",
+      "target": "multiconn_archicad.models.official.types.ElementId"
+    },
+    {
       "id": "multiconn_archicad.models.official.commands.ElementIdArrayItem",
       "target": "multiconn_archicad.models.official.types.ElementIdArrayItem"
     },
@@ -42153,6 +42362,10 @@
       "target": "multiconn_archicad.models.official.types.LineAttributeWrapperItem"
     },
     {
+      "id": "multiconn_archicad.models.official.commands.MEPSystemAttributeWrapperItem",
+      "target": "multiconn_archicad.models.official.types.MEPSystemAttributeWrapperItem"
+    },
+    {
       "id": "multiconn_archicad.models.official.commands.NavigatorItemId",
       "target": "multiconn_archicad.models.official.types.NavigatorItemId"
     },
@@ -42169,8 +42382,16 @@
       "target": "multiconn_archicad.models.official.types.NavigatorTree"
     },
     {
+      "id": "multiconn_archicad.models.official.commands.OperationProfileAttributeWrapperItem",
+      "target": "multiconn_archicad.models.official.types.OperationProfileAttributeWrapperItem"
+    },
+    {
       "id": "multiconn_archicad.models.official.commands.OtherNavigatorTreeId",
       "target": "multiconn_archicad.models.official.types.OtherNavigatorTreeId"
+    },
+    {
+      "id": "multiconn_archicad.models.official.commands.OwnerUser",
+      "target": "multiconn_archicad.models.official.types.OwnerUser"
     },
     {
       "id": "multiconn_archicad.models.official.commands.PenTableAttributeWrapperItem",

@@ -34,6 +34,14 @@ class AddOnCommandResponse(TypedDict):
 AttributeIndex: TypeAlias = float
 
 
+class AttributeCreationInfo(TypedDict):
+    """Contains information about the creation of an attribute."""
+    createdBy: NotRequired[str]
+    creationTime: NotRequired[str]
+    creationMethod: NotRequired[str]
+    source: NotRequired[str]
+
+
 AttributeType: TypeAlias = Literal[
     "BuildingMaterial",
     "Composite",
@@ -45,6 +53,8 @@ AttributeType: TypeAlias = Literal[
     "Profile",
     "Surface",
     "ZoneCategory",
+    "MEPSystem",
+    "OperationProfile",
 ]
 
 
@@ -124,6 +134,12 @@ class DashItem(TypedDict):
 class DashItemWrapperItem(TypedDict):
     """A dash or line item."""
     dashItem: DashItem
+
+
+MEPDomain: TypeAlias = Literal["Ventilation", "Piping", "CableCarrier"]
+
+
+OccupancyType: TypeAlias = Literal["Residential", "Non-Residential"]
 
 
 class Point2D(TypedDict):
@@ -439,6 +455,7 @@ Elements: TypeAlias = list[ElementIdArrayItem]
 
 
 ElementType: TypeAlias = Literal[
+    "All",
     "Wall",
     "Column",
     "Beam",
@@ -635,6 +652,12 @@ ElementComponentsOrErrorArray: TypeAlias = list[ElementComponentsOrError]
 """Array of component list or error."""
 
 
+class OwnerUser(TypedDict):
+    """Represents the owner user of an element."""
+    userId: int
+    userName: str
+
+
 class AttributeFolderId(TypedDict):
     """The identifier of an attribute folder."""
     guid: Guid
@@ -679,6 +702,25 @@ AttributeIndexAndGuidOrError: TypeAlias = AttributeIndexAndGuidWrapperItem | Err
 
 AttributeIndicesAndGuids: TypeAlias = list[AttributeIndexAndGuidOrError]
 """A list of complete attribute identifiers."""
+
+
+class AttributeIDAndCreationInfo(TypedDict):
+    """The identifier and creation information of an attribute."""
+    attributeId: AttributeId
+    hasCreationInfo: bool
+    creationInfo: NotRequired[AttributeCreationInfo]
+
+
+class AttributeCreationInfoWrapperItem(TypedDict):
+    """The attribute's guid and creation info - or an error, if the attribute doesn't exist."""
+    attributeIDAndCreationInfo: AttributeIDAndCreationInfo
+
+
+AttributeCreationInfoOrError: TypeAlias = AttributeCreationInfoWrapperItem | ErrorItem
+
+
+AttributeCreationInfos: TypeAlias = list[AttributeCreationInfoOrError]
+"""A list of attributes with their creation infos, if they have any."""
 
 
 class AttributeFolder(TypedDict):
@@ -999,6 +1041,55 @@ class LayerCombinationAttributeWrapperItem(TypedDict):
 
 
 LayerCombinationAttributeOrError: TypeAlias = LayerCombinationAttributeWrapperItem | ErrorItem
+
+
+class MEPSystemAttribute(TypedDict):
+    """An MEP system attribute"""
+    attributeId: AttributeId
+    name: AttributeName
+    domain: MEPDomain
+    contourPenIndex: PenIndex
+    fillPenIndex: PenIndex
+    fillBgPenIndex: PenIndex
+    centerLinePenIndex: PenIndex
+    fillId: AttributeIdOrError
+    centerLineTypeId: AttributeIdOrError
+    materialId: AttributeIdOrError
+    insulationMaterialId: AttributeIdOrError
+
+
+class MEPSystemAttributeWrapperItem(TypedDict):
+    """An MEP system attribute or an error."""
+    mepSystemAttribute: MEPSystemAttribute
+
+
+MEPSystemAttributeOrError: TypeAlias = MEPSystemAttributeWrapperItem | ErrorItem
+
+
+MEPSystemAttributes: TypeAlias = list[MEPSystemAttributeOrError]
+"""A list of MEP system attributes and potential errors."""
+
+
+class OperationProfileAttribute(TypedDict):
+    """An operation profile attribute"""
+    attributeId: AttributeId
+    name: AttributeName
+    occupancyType: OccupancyType
+    hotWaterLoad: float
+    humanHeatGain: float
+    humidity: float
+
+
+class OperationProfileAttributeWrapperItem(TypedDict):
+    """An operation profile attribute or an error."""
+    operationProfileAttribute: OperationProfileAttribute
+
+
+OperationProfileAttributeOrError: TypeAlias = OperationProfileAttributeWrapperItem | ErrorItem
+
+
+OperationProfileAttributes: TypeAlias = list[OperationProfileAttributeOrError]
+"""A list of operation profile attributes and potential errors."""
 
 
 class ClassificationSystemId(TypedDict):
@@ -1365,6 +1456,28 @@ class NormalMultiEnumPropertyValue(TypedDict):
     type: Literal["multiEnum"]
     status: Literal["normal"]
     value: EnumValueIds
+
+
+NormalPropertyValue: TypeAlias = (
+    NormalNumberPropertyValue
+    | NormalIntegerPropertyValue
+    | NormalStringPropertyValue
+    | NormalBooleanPropertyValue
+    | NormalLengthPropertyValue
+    | NormalAreaPropertyValue
+    | NormalVolumePropertyValue
+    | NormalAnglePropertyValue
+    | NormalNumberListPropertyValue
+    | NormalIntegerListPropertyValue
+    | NormalStringListPropertyValue
+    | NormalBooleanListPropertyValue
+    | NormalLengthListPropertyValue
+    | NormalAreaListPropertyValue
+    | NormalVolumeListPropertyValue
+    | NormalAngleListPropertyValue
+    | NormalSingleEnumPropertyValue
+    | NormalMultiEnumPropertyValue
+)
 
 
 NormalOrUserUndefinedPropertyValue: TypeAlias = (

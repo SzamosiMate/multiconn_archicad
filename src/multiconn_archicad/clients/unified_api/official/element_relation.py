@@ -30,7 +30,8 @@ class ElementRelationCommands:
         Args:
             zones (list[ElementIdArrayItem]): A list of elements.
             element_types (None | list[ElementType]): If this parameter is given, then only
-                related elements with the requested types will be listed.
+                related elements with the requested types will be listed. Graphisoft documents
+                it as required since Archicad 29.
 
         Returns:
             list[ElementsWrapper | ErrorItem]: A list of ElementsOrError items.

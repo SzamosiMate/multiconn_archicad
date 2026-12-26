@@ -11,6 +11,7 @@ from .types import (
     AddOnCommandId,
     AddOnCommandParameters,
     AddOnCommandResponse,
+    AttributeCreationInfoWrapperItem,
     AttributeFolderCreationParameters,
     AttributeFolderId,
     AttributeFolderIdWrapperItem,
@@ -42,6 +43,7 @@ from .types import (
     ElementClassificationWrapperItem,
     ElementComponentIdArrayItem,
     ElementComponentsWrapper,
+    ElementId,
     ElementIdArrayItem,
     ElementPropertyValue,
     ElementType,
@@ -57,11 +59,14 @@ from .types import (
     LayerCombinationAttributeWrapperItem,
     LayoutParameters,
     LineAttributeWrapperItem,
+    MEPSystemAttributeWrapperItem,
     NavigatorItemId,
     NavigatorItemIdAndTypeWrapperItem,
     NavigatorItemIdWrapperItem,
     NavigatorTree,
+    OperationProfileAttributeWrapperItem,
     OtherNavigatorTreeId,
+    OwnerUser,
     PenTableAttributeWrapperItem,
     ProfileAttributeWrapperItem,
     PropertyDefinitionAvailabilityWrapperItem,
@@ -232,6 +237,14 @@ class GetComponentsOfElementsResult(APIModel):
     ]
 
 
+class GetElementOwnerParameters(APIModel):
+    elementId: ElementId
+
+
+class GetElementOwnerResult(APIModel):
+    ownerUser: OwnerUser
+
+
 class GetElementsByClassificationResult(APIModel):
     elements: Annotated[list[ElementIdArrayItem], Field(description="A list of elements.")]
 
@@ -249,7 +262,7 @@ class GetElementsRelatedToZonesParameters(APIModel):
     elementTypes: Annotated[
         list[ElementType] | None,
         Field(
-            description="If this parameter is given, then only related elements with the requested types will be listed."
+            description="If this parameter is given, then only related elements with the requested types will be listed. Graphisoft documents it as required since Archicad 29."
         ),
     ] = None
 
@@ -473,6 +486,20 @@ class GetAttributesByTypeResult(APIModel):
     attributeIds: Annotated[
         list[AttributeIdWrapperItem],
         Field(description="A list of attribute identifiers."),
+    ]
+
+
+class GetAttributesCreationInfoParameters(APIModel):
+    attributeIds: Annotated[
+        list[AttributeIdWrapperItem],
+        Field(description="A list of attribute identifiers."),
+    ]
+
+
+class GetAttributesCreationInfoResult(APIModel):
+    attributeCreationInfos: Annotated[
+        list[AttributeCreationInfoWrapperItem | ErrorItem],
+        Field(description="A list of attributes with their creation infos, if they have any."),
     ]
 
 
@@ -701,6 +728,20 @@ class GetLineAttributesResult(APIModel):
     ]
 
 
+class GetMEPSystemAttributesParameters(APIModel):
+    attributeIds: Annotated[
+        list[AttributeIdWrapperItem],
+        Field(description="A list of attribute identifiers."),
+    ]
+
+
+class GetMEPSystemAttributesResult(APIModel):
+    attributes: Annotated[
+        list[MEPSystemAttributeWrapperItem | ErrorItem],
+        Field(description="A list of MEP system attributes and potential errors."),
+    ]
+
+
 class GetNavigatorItemsTypeParameters(APIModel):
     navigatorItemIds: Annotated[
         list[NavigatorItemIdWrapperItem],
@@ -712,6 +753,20 @@ class GetNavigatorItemsTypeResult(APIModel):
     navigatorItemIdAndTypeList: Annotated[
         list[NavigatorItemIdAndTypeWrapperItem | ErrorItem],
         Field(description="A list of objects that consist of a navigator item identifier and a type."),
+    ]
+
+
+class GetOperationProfileAttributesParameters(APIModel):
+    attributeIds: Annotated[
+        list[AttributeIdWrapperItem],
+        Field(description="A list of attribute identifiers."),
+    ]
+
+
+class GetOperationProfileAttributesResult(APIModel):
+    attributes: Annotated[
+        list[OperationProfileAttributeWrapperItem | ErrorItem],
+        Field(description="A list of operation profile attributes and potential errors."),
     ]
 
 
@@ -793,6 +848,12 @@ class GetPropertyValuesOfElementComponentsResult(APIModel):
 class GetPropertyValuesOfElementsParameters(APIModel):
     elements: Annotated[list[ElementIdArrayItem], Field(description="A list of elements.")]
     properties: Annotated[list[PropertyIdArrayItem], Field(description="A list of property identifiers.")]
+    onlySupportedTypes: Annotated[
+        bool | None,
+        Field(
+            description="Optional parameter. When it is set to true, only elements with types that are supported by any other JSON API command will be returned."
+        ),
+    ] = None
 
 
 class GetPropertyValuesOfElementsResult(APIModel):

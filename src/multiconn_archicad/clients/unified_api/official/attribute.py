@@ -19,6 +19,8 @@ from multiconn_archicad.models.official.commands import (
     GetAttributeFoldersResult,
     GetAttributesByTypeParameters,
     GetAttributesByTypeResult,
+    GetAttributesCreationInfoParameters,
+    GetAttributesCreationInfoResult,
     GetAttributesIndicesParameters,
     GetAttributesIndicesResult,
     GetBuildingMaterialAttributesParameters,
@@ -33,6 +35,10 @@ from multiconn_archicad.models.official.commands import (
     GetLayerCombinationAttributesResult,
     GetLineAttributesParameters,
     GetLineAttributesResult,
+    GetMEPSystemAttributesParameters,
+    GetMEPSystemAttributesResult,
+    GetOperationProfileAttributesParameters,
+    GetOperationProfileAttributesResult,
     GetPenTableAttributesParameters,
     GetPenTableAttributesResult,
     GetProfileAttributePreviewParameters,
@@ -48,6 +54,7 @@ from multiconn_archicad.models.official.commands import (
     RenameAttributeFoldersResult,
 )
 from multiconn_archicad.models.official.types import (
+    AttributeCreationInfoWrapperItem,
     AttributeFolderCreationParameters,
     AttributeFolderId,
     AttributeFolderIdWrapperItem,
@@ -66,6 +73,8 @@ from multiconn_archicad.models.official.types import (
     LayerAttributeWrapperItem,
     LayerCombinationAttributeWrapperItem,
     LineAttributeWrapperItem,
+    MEPSystemAttributeWrapperItem,
+    OperationProfileAttributeWrapperItem,
     PenTableAttributeWrapperItem,
     ProfileAttributeWrapperItem,
     RGBColor,
@@ -274,6 +283,35 @@ class AttributeCommands:
         validated_response = GetAttributesByTypeResult.model_validate(response_dict)
         return validated_response.attributeIds
 
+    def get_attributes_creation_info(
+        self, attribute_ids: list[AttributeIdWrapperItem]
+    ) -> list[AttributeCreationInfoWrapperItem | ErrorItem]:
+        """
+        Returns the creation information of attributes identified by their GUIDs.
+
+        Args:
+            attribute_ids (list[AttributeIdWrapperItem]): A list of attribute identifiers.
+
+        Returns:
+            list[AttributeCreationInfoWrapperItem | ErrorItem]: A list of attributes with their
+                creation infos, if they have any.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "attributeIds": attribute_ids,
+        }
+        validated_params = GetAttributesCreationInfoParameters(**params_dict)
+        response_dict = self._core.post_command(
+            "API.GetAttributesCreationInfo",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetAttributesCreationInfoResult.model_validate(response_dict)
+        return validated_response.attributeCreationInfos
+
     def get_attributes_indices(
         self, attribute_ids: list[AttributeIdWrapperItem]
     ) -> list[AttributeIndexAndGuidWrapperItem | ErrorItem]:
@@ -475,6 +513,64 @@ class AttributeCommands:
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
         validated_response = GetLineAttributesResult.model_validate(response_dict)
+        return validated_response.attributes
+
+    def get_mep_system_attributes(
+        self, attribute_ids: list[AttributeIdWrapperItem]
+    ) -> list[ErrorItem | MEPSystemAttributeWrapperItem]:
+        """
+        Returns the detailed MEP system attributes identified by their GUIDs.
+
+        Args:
+            attribute_ids (list[AttributeIdWrapperItem]): A list of attribute identifiers.
+
+        Returns:
+            list[ErrorItem | MEPSystemAttributeWrapperItem]: A list of MEP system attributes and
+                potential errors.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "attributeIds": attribute_ids,
+        }
+        validated_params = GetMEPSystemAttributesParameters(**params_dict)
+        response_dict = self._core.post_command(
+            "API.GetMEPSystemAttributes",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetMEPSystemAttributesResult.model_validate(response_dict)
+        return validated_response.attributes
+
+    def get_operation_profile_attributes(
+        self, attribute_ids: list[AttributeIdWrapperItem]
+    ) -> list[ErrorItem | OperationProfileAttributeWrapperItem]:
+        """
+        Returns the detailed operation profile attributes identified by their GUIDs.
+
+        Args:
+            attribute_ids (list[AttributeIdWrapperItem]): A list of attribute identifiers.
+
+        Returns:
+            list[ErrorItem | OperationProfileAttributeWrapperItem]: A list of operation profile
+                attributes and potential errors.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "attributeIds": attribute_ids,
+        }
+        validated_params = GetOperationProfileAttributesParameters(**params_dict)
+        response_dict = self._core.post_command(
+            "API.GetOperationProfileAttributes",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetOperationProfileAttributesResult.model_validate(response_dict)
         return validated_response.attributes
 
     def get_pen_table_attributes(

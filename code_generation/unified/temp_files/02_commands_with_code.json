@@ -15956,6 +15956,25 @@
         "result_model_name": "GetAttributesByTypeResult"
       },
       {
+        "name": "API.GetAttributesCreationInfo",
+        "description": "Returns the creation information of attributes identified by their GUIDs.",
+        "group": "Attribute Commands",
+        "version": "N/A",
+        "source": "official",
+        "method_code": "def get_attributes_creation_info(\n    self,\n    attribute_ids: list[AttributeIdWrapperItem]\n) -> list[AttributeCreationInfoWrapperItem | ErrorItem]:\n    \"\"\"\n    Returns the creation information of attributes identified by their GUIDs.\n\n    Args:\n        attribute_ids (list[AttributeIdWrapperItem]): A list of attribute identifiers.\n\n    Returns:\n        list[AttributeCreationInfoWrapperItem | ErrorItem]: A list of attributes with their\n            creation infos, if they have any.\n\n    Raises:\n        ArchicadAPIError: If the API returns an error response.\n        RequestError: If there is a network or connection error.\n        pydantic.ValidationError: If the parameters, or the API Response fail validation.\n    \"\"\"\n    params_dict = {\n            'attributeIds': attribute_ids,\n        }\n    validated_params = GetAttributesCreationInfoParameters(**params_dict)\n    response_dict = self._core.post_command(\n        \"API.GetAttributesCreationInfo\",\n        validated_params.model_dump(mode='json', by_alias=True, exclude_none=True, exclude_defaults=True)\n    )\n    validated_response = GetAttributesCreationInfoResult.model_validate(response_dict)\n    return validated_response.attributeCreationInfos",
+        "command_model_dependencies": [
+          "GetAttributesCreationInfoParameters",
+          "GetAttributesCreationInfoResult"
+        ],
+        "type_model_dependencies": [
+          "AttributeCreationInfoWrapperItem",
+          "AttributeIdWrapperItem",
+          "ErrorItem"
+        ],
+        "alias_property_name": "attributeCreationInfos",
+        "result_model_name": "GetAttributesCreationInfoResult"
+      },
+      {
         "name": "API.GetAttributesIndices",
         "description": "Returns the requested indices and guids of attributes.",
         "group": "Attribute Commands",
@@ -16087,6 +16106,44 @@
         ],
         "alias_property_name": "attributes",
         "result_model_name": "GetLineAttributesResult"
+      },
+      {
+        "name": "API.GetMEPSystemAttributes",
+        "description": "Returns the detailed MEP system attributes identified by their GUIDs.",
+        "group": "Attribute Commands",
+        "version": "N/A",
+        "source": "official",
+        "method_code": "def get_mep_system_attributes(\n    self,\n    attribute_ids: list[AttributeIdWrapperItem]\n) -> list[ErrorItem | MEPSystemAttributeWrapperItem]:\n    \"\"\"\n    Returns the detailed MEP system attributes identified by their GUIDs.\n\n    Args:\n        attribute_ids (list[AttributeIdWrapperItem]): A list of attribute identifiers.\n\n    Returns:\n        list[ErrorItem | MEPSystemAttributeWrapperItem]: A list of MEP system attributes and\n            potential errors.\n\n    Raises:\n        ArchicadAPIError: If the API returns an error response.\n        RequestError: If there is a network or connection error.\n        pydantic.ValidationError: If the parameters, or the API Response fail validation.\n    \"\"\"\n    params_dict = {\n            'attributeIds': attribute_ids,\n        }\n    validated_params = GetMEPSystemAttributesParameters(**params_dict)\n    response_dict = self._core.post_command(\n        \"API.GetMEPSystemAttributes\",\n        validated_params.model_dump(mode='json', by_alias=True, exclude_none=True, exclude_defaults=True)\n    )\n    validated_response = GetMEPSystemAttributesResult.model_validate(response_dict)\n    return validated_response.attributes",
+        "command_model_dependencies": [
+          "GetMEPSystemAttributesParameters",
+          "GetMEPSystemAttributesResult"
+        ],
+        "type_model_dependencies": [
+          "AttributeIdWrapperItem",
+          "ErrorItem",
+          "MEPSystemAttributeWrapperItem"
+        ],
+        "alias_property_name": "attributes",
+        "result_model_name": "GetMEPSystemAttributesResult"
+      },
+      {
+        "name": "API.GetOperationProfileAttributes",
+        "description": "Returns the detailed operation profile attributes identified by their GUIDs.",
+        "group": "Attribute Commands",
+        "version": "N/A",
+        "source": "official",
+        "method_code": "def get_operation_profile_attributes(\n    self,\n    attribute_ids: list[AttributeIdWrapperItem]\n) -> list[ErrorItem | OperationProfileAttributeWrapperItem]:\n    \"\"\"\n    Returns the detailed operation profile attributes identified by their GUIDs.\n\n    Args:\n        attribute_ids (list[AttributeIdWrapperItem]): A list of attribute identifiers.\n\n    Returns:\n        list[ErrorItem | OperationProfileAttributeWrapperItem]: A list of operation profile\n            attributes and potential errors.\n\n    Raises:\n        ArchicadAPIError: If the API returns an error response.\n        RequestError: If there is a network or connection error.\n        pydantic.ValidationError: If the parameters, or the API Response fail validation.\n    \"\"\"\n    params_dict = {\n            'attributeIds': attribute_ids,\n        }\n    validated_params = GetOperationProfileAttributesParameters(**params_dict)\n    response_dict = self._core.post_command(\n        \"API.GetOperationProfileAttributes\",\n        validated_params.model_dump(mode='json', by_alias=True, exclude_none=True, exclude_defaults=True)\n    )\n    validated_response = GetOperationProfileAttributesResult.model_validate(response_dict)\n    return validated_response.attributes",
+        "command_model_dependencies": [
+          "GetOperationProfileAttributesParameters",
+          "GetOperationProfileAttributesResult"
+        ],
+        "type_model_dependencies": [
+          "AttributeIdWrapperItem",
+          "ErrorItem",
+          "OperationProfileAttributeWrapperItem"
+        ],
+        "alias_property_name": "attributes",
+        "result_model_name": "GetOperationProfileAttributesResult"
       },
       {
         "name": "API.GetPenTableAttributes",
@@ -17026,7 +17083,7 @@
         "group": "Property Commands",
         "version": "N/A",
         "source": "official",
-        "method_code": "def get_property_values_of_elements(\n    self,\n    elements: list[ElementIdArrayItem],\n    properties: list[PropertyIdArrayItem]\n) -> list[ErrorItem | PropertyValuesWrapperItem]:\n    \"\"\"\n    Returns the property values of the elements for the given property.\n\n    Args:\n        elements (list[ElementIdArrayItem]): A list of elements.\n        properties (list[PropertyIdArrayItem]): A list of property identifiers.\n\n    Returns:\n        list[ErrorItem | PropertyValuesWrapperItem]: List of property value lists. The order\n            of the outer list is that of the given elements. The order of the inner lists\n            are that of the given properties.\n\n    Raises:\n        ArchicadAPIError: If the API returns an error response.\n        RequestError: If there is a network or connection error.\n        pydantic.ValidationError: If the parameters, or the API Response fail validation.\n    \"\"\"\n    params_dict = {\n            'elements': elements,\n            'properties': properties,\n        }\n    validated_params = GetPropertyValuesOfElementsParameters(**params_dict)\n    response_dict = self._core.post_command(\n        \"API.GetPropertyValuesOfElements\",\n        validated_params.model_dump(mode='json', by_alias=True, exclude_none=True, exclude_defaults=True)\n    )\n    validated_response = GetPropertyValuesOfElementsResult.model_validate(response_dict)\n    return validated_response.propertyValuesForElements",
+        "method_code": "def get_property_values_of_elements(\n    self,\n    elements: list[ElementIdArrayItem],\n    properties: list[PropertyIdArrayItem],\n    *,\n    only_supported_types: None | bool = None\n) -> list[ErrorItem | PropertyValuesWrapperItem]:\n    \"\"\"\n    Returns the property values of the elements for the given property.\n\n    Args:\n        elements (list[ElementIdArrayItem]): A list of elements.\n        properties (list[PropertyIdArrayItem]): A list of property identifiers.\n        only_supported_types (None | bool): Optional parameter. When it is set to true, only\n            elements with types that are supported by any other JSON API command will be\n            returned.\n\n    Returns:\n        list[ErrorItem | PropertyValuesWrapperItem]: List of property value lists. The order\n            of the outer list is that of the given elements. The order of the inner lists\n            are that of the given properties.\n\n    Raises:\n        ArchicadAPIError: If the API returns an error response.\n        RequestError: If there is a network or connection error.\n        pydantic.ValidationError: If the parameters, or the API Response fail validation.\n    \"\"\"\n    params_dict = {\n            'elements': elements,\n            'properties': properties,\n            'onlySupportedTypes': only_supported_types,\n        }\n    validated_params = GetPropertyValuesOfElementsParameters(**params_dict)\n    response_dict = self._core.post_command(\n        \"API.GetPropertyValuesOfElements\",\n        validated_params.model_dump(mode='json', by_alias=True, exclude_none=True, exclude_defaults=True)\n    )\n    validated_response = GetPropertyValuesOfElementsResult.model_validate(response_dict)\n    return validated_response.propertyValuesForElements",
         "command_model_dependencies": [
           "GetPropertyValuesOfElementsParameters",
           "GetPropertyValuesOfElementsResult"
@@ -17101,6 +17158,26 @@
         "result_model_name": "GetPropertyValuesOfElementComponentsResult"
       }
     ],
+    "Element Ownership Commands": [
+      {
+        "name": "API.GetElementOwner",
+        "description": "Get the owner user of an element identified by its GUID. The response contains the owner user information.",
+        "group": "Element Ownership Commands",
+        "version": "N/A",
+        "source": "official",
+        "method_code": "def get_element_owner(\n    self,\n    element_id: ElementId\n) -> OwnerUser:\n    \"\"\"\n    Get the owner user of an element identified by its GUID. The response contains the owner\n    user information.\n\n    Args:\n        element_id (ElementId)\n\n    Returns:\n        OwnerUser\n\n    Raises:\n        ArchicadAPIError: If the API returns an error response.\n        RequestError: If there is a network or connection error.\n        pydantic.ValidationError: If the parameters, or the API Response fail validation.\n    \"\"\"\n    params_dict = {\n            'elementId': element_id,\n        }\n    validated_params = GetElementOwnerParameters(**params_dict)\n    response_dict = self._core.post_command(\n        \"API.GetElementOwner\",\n        validated_params.model_dump(mode='json', by_alias=True, exclude_none=True, exclude_defaults=True)\n    )\n    validated_response = GetElementOwnerResult.model_validate(response_dict)\n    return validated_response.ownerUser",
+        "command_model_dependencies": [
+          "GetElementOwnerParameters",
+          "GetElementOwnerResult"
+        ],
+        "type_model_dependencies": [
+          "ElementId",
+          "OwnerUser"
+        ],
+        "alias_property_name": "ownerUser",
+        "result_model_name": "GetElementOwnerResult"
+      }
+    ],
     "Element Relation Commands": [
       {
         "name": "API.GetElementsRelatedToZones",
@@ -17108,7 +17185,7 @@
         "group": "Element Relation Commands",
         "version": "N/A",
         "source": "official",
-        "method_code": "def get_elements_related_to_zones(\n    self,\n    zones: list[ElementIdArrayItem],\n    element_types: None | list[ElementType] = None\n) -> list[ElementsWrapper | ErrorItem]:\n    \"\"\"\n    Returns related elements of the given zones. The related elements will be grouped by\n    type. If multiple zones was given, then the order of the returned list is that of the\n    given zones.\n\n    Args:\n        zones (list[ElementIdArrayItem]): A list of elements.\n        element_types (None | list[ElementType]): If this parameter is given, then only\n            related elements with the requested types will be listed.\n\n    Returns:\n        list[ElementsWrapper | ErrorItem]: A list of ElementsOrError items.\n\n    Raises:\n        ArchicadAPIError: If the API returns an error response.\n        RequestError: If there is a network or connection error.\n        pydantic.ValidationError: If the parameters, or the API Response fail validation.\n    \"\"\"\n    params_dict = {\n            'zones': zones,\n            'elementTypes': element_types,\n        }\n    validated_params = GetElementsRelatedToZonesParameters(**params_dict)\n    response_dict = self._core.post_command(\n        \"API.GetElementsRelatedToZones\",\n        validated_params.model_dump(mode='json', by_alias=True, exclude_none=True, exclude_defaults=True)\n    )\n    validated_response = GetElementsRelatedToZonesResult.model_validate(response_dict)\n    return validated_response.elementsRelatedToZones",
+        "method_code": "def get_elements_related_to_zones(\n    self,\n    zones: list[ElementIdArrayItem],\n    element_types: None | list[ElementType] = None\n) -> list[ElementsWrapper | ErrorItem]:\n    \"\"\"\n    Returns related elements of the given zones. The related elements will be grouped by\n    type. If multiple zones was given, then the order of the returned list is that of the\n    given zones.\n\n    Args:\n        zones (list[ElementIdArrayItem]): A list of elements.\n        element_types (None | list[ElementType]): If this parameter is given, then only\n            related elements with the requested types will be listed. Graphisoft documents\n            it as required since Archicad 29.\n\n    Returns:\n        list[ElementsWrapper | ErrorItem]: A list of ElementsOrError items.\n\n    Raises:\n        ArchicadAPIError: If the API returns an error response.\n        RequestError: If there is a network or connection error.\n        pydantic.ValidationError: If the parameters, or the API Response fail validation.\n    \"\"\"\n    params_dict = {\n            'zones': zones,\n            'elementTypes': element_types,\n        }\n    validated_params = GetElementsRelatedToZonesParameters(**params_dict)\n    response_dict = self._core.post_command(\n        \"API.GetElementsRelatedToZones\",\n        validated_params.model_dump(mode='json', by_alias=True, exclude_none=True, exclude_defaults=True)\n    )\n    validated_response = GetElementsRelatedToZonesResult.model_validate(response_dict)\n    return validated_response.elementsRelatedToZones",
         "command_model_dependencies": [
           "GetElementsRelatedToZonesParameters",
           "GetElementsRelatedToZonesResult"

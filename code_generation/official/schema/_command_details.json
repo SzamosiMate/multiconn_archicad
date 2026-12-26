@@ -132,6 +132,12 @@
         "version": "N/A"
     },
     {
+        "name": "API.GetAttributesCreationInfo",
+        "description": "Returns the creation information of attributes identified by their GUIDs.",
+        "group": "Attribute Commands",
+        "version": "N/A"
+    },
+    {
         "name": "API.GetAttributesIndices",
         "description": "Returns the requested indices and guids of attributes.",
         "group": "Attribute Commands",
@@ -210,6 +216,12 @@
         "version": "N/A"
     },
     {
+        "name": "API.GetElementOwner",
+        "description": "Get the owner user of an element identified by its GUID. The response contains the owner user information.",
+        "group": "Element Ownership Commands",
+        "version": "N/A"
+    },
+    {
         "name": "API.GetElementsByClassification",
         "description": "Returns the identifier of every element with the given classification identifier.",
         "group": "Element Listing Commands",
@@ -270,6 +282,12 @@
         "version": "N/A"
     },
     {
+        "name": "API.GetMEPSystemAttributes",
+        "description": "Returns the detailed MEP system attributes identified by their GUIDs.",
+        "group": "Attribute Commands",
+        "version": "N/A"
+    },
+    {
         "name": "API.GetNavigatorItemTree",
         "description": "Returns the tree of navigator items.",
         "group": "Navigator Tree Commands",
@@ -279,6 +297,12 @@
         "name": "API.GetNavigatorItemsType",
         "description": "Returns all navigator item types based on the navigator item identifiers given. An error is returned for each identifier that is not found.",
         "group": "Navigator Tree Commands",
+        "version": "N/A"
+    },
+    {
+        "name": "API.GetOperationProfileAttributes",
+        "description": "Returns the detailed operation profile attributes identified by their GUIDs.",
+        "group": "Attribute Commands",
         "version": "N/A"
     },
     {

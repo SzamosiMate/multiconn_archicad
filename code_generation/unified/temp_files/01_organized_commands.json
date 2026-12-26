@@ -6036,6 +6036,13 @@
                 "source": "official"
             },
             {
+                "name": "API.GetAttributesCreationInfo",
+                "description": "Returns the creation information of attributes identified by their GUIDs.",
+                "group": "Attribute Commands",
+                "version": "N/A",
+                "source": "official"
+            },
+            {
                 "name": "API.GetAttributesIndices",
                 "description": "Returns the requested indices and guids of attributes.",
                 "group": "Attribute Commands",
@@ -6080,6 +6087,20 @@
             {
                 "name": "API.GetLineAttributes",
                 "description": "Returns the detailed line attributes identified by their GUIDs.",
+                "group": "Attribute Commands",
+                "version": "N/A",
+                "source": "official"
+            },
+            {
+                "name": "API.GetMEPSystemAttributes",
+                "description": "Returns the detailed MEP system attributes identified by their GUIDs.",
+                "group": "Attribute Commands",
+                "version": "N/A",
+                "source": "official"
+            },
+            {
+                "name": "API.GetOperationProfileAttributes",
+                "description": "Returns the detailed operation profile attributes identified by their GUIDs.",
                 "group": "Attribute Commands",
                 "version": "N/A",
                 "source": "official"
@@ -6475,6 +6496,15 @@
                 "name": "API.GetPropertyValuesOfElementComponents",
                 "description": "Returns the property values of the components for the given property.",
                 "group": "Component Commands",
+                "version": "N/A",
+                "source": "official"
+            }
+        ],
+        "Element Ownership Commands": [
+            {
+                "name": "API.GetElementOwner",
+                "description": "Get the owner user of an element identified by its GUID. The response contains the owner user information.",
+                "group": "Element Ownership Commands",
                 "version": "N/A",
                 "source": "official"
             }
