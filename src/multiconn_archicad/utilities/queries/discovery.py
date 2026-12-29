@@ -26,6 +26,9 @@ from multiconn_archicad.utilities.server_versions import read_archicad_major
 from .catalogue import FieldCatalogue, QueryFieldCatalogue, _reference_key
 from .fields import (
     ClassificationInfo,
+    DatabaseInfo,
+    DatabaseNameInfo,
+    DatabaseReferenceIdInfo,
     ElementTypeInfo,
     FieldInfo,
     PropertyInfo,
@@ -35,7 +38,7 @@ from .fields import (
     LayerCombinationInfo,
     LayerCombinationNameInfo,
 )
-from .sources import read_attribute_choices
+from .sources import read_attribute_choices, read_project_databases
 from .registry import TestRegistry
 from .errors import UnsupportedPropertyTypeError
 from .retired_properties import retired_property_ids
@@ -48,6 +51,7 @@ DiscoveredProperty: TypeAlias = PropertyInfo | UnsupportedPropertyInfo
 
 BUILTIN_QUERY_FIELDS: tuple[FieldInfo[Any], ...] = (ElementTypeInfo(),)
 LAYER_FIELD_KINDS = frozenset({"layer", "layer_name", "layer_combination", "layer_combination_name"})
+DATABASE_FIELD_KINDS = frozenset({"database", "database_name", "database_reference_id"})
 
 
 class PropertyCatalogue(FieldCatalogue[DiscoveredProperty, PropertyIdLike]):
@@ -120,7 +124,11 @@ def _discover_browse_catalogue(api: UnifiedApi, archicad_major: int) -> QueryFie
 
     return QueryFieldCatalogue(
         [properties, classifications],
-        fields=[*BUILTIN_QUERY_FIELDS, *_discover_layer_fields(api, LAYER_FIELD_KINDS)],
+        fields=[
+            *BUILTIN_QUERY_FIELDS,
+            *_discover_layer_fields(api, LAYER_FIELD_KINDS),
+            *_discover_database_fields(api, DATABASE_FIELD_KINDS),
+        ],
         browse_ids_by_kind=browse_ids_by_kind,
         retired_ids=retired_property_ids(archicad_major),
     )
@@ -147,15 +155,15 @@ def discover_referenced_catalogue(
 ) -> QueryFieldCatalogue:
     """Discover each distinct referenced field once, for drafts or execution."""
     ids_by_kind: dict[str, dict[UUID, None]] = {}
-    layer_kinds: set[str] = set()
+    fixed_kinds: set[str] = set()
     for reference in references:
         key = _reference_key(reference)
         if key is None:
             continue
         kind, field_id = key
-        if kind in LAYER_FIELD_KINDS:
-            layer_kinds.add(kind)
-        if field_id is not None:
+        if field_id is None:
+            fixed_kinds.add(kind)
+        else:
             ids_by_kind.setdefault(kind, {}).setdefault(field_id, None)
 
     catalogues: list[FieldCatalogue[Any, Any]] = []
@@ -163,7 +171,22 @@ def discover_referenced_catalogue(
         catalogues.append(api.utilities.property.discover_query_fields(property_ids=property_ids))
     if classification_ids := tuple(ids_by_kind.get("classification", ())):
         catalogues.append(api.utilities.classification.discover_query_fields(classification_ids))
-    return QueryFieldCatalogue(catalogues, fields=[*BUILTIN_QUERY_FIELDS, *_discover_layer_fields(api, layer_kinds)])
+    return QueryFieldCatalogue(
+        catalogues,
+        fields=[
+            *BUILTIN_QUERY_FIELDS,
+            *_discover_layer_fields(api, fixed_kinds & LAYER_FIELD_KINDS),
+            *_discover_database_fields(api, fixed_kinds & DATABASE_FIELD_KINDS),
+        ],
+    )
+
+
+def _discover_database_fields(api: UnifiedApi, kinds: Collection[str]) -> Iterator[FieldInfo[Any]]:
+    """Build the requested database fields from one read of the Navigator."""
+    selected = [model for model in (DatabaseInfo, DatabaseNameInfo, DatabaseReferenceIdInfo) if model._kind in kinds]
+    if selected:
+        databases = read_project_databases(api)
+        yield from (model(databases) for model in selected)
 
 
 def _discover_layer_fields(api: UnifiedApi, kinds: Collection[str]) -> Iterator[FieldInfo[Any]]:

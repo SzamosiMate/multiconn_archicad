@@ -1,8 +1,9 @@
 """Synthetic project data and a fake project API; expected behavior lives in tests."""
 
 from unittest.mock import MagicMock
-from uuid import UUID
+from uuid import UUID, uuid4
 
+from multiconn_archicad.models.official import types as official
 from multiconn_archicad.models.tapir import types as tapir
 from multiconn_archicad.models.tapir.commands import GetAllPropertiesResult
 from multiconn_archicad.utilities.api import Utilities
@@ -24,6 +25,40 @@ TALL, SLAB, SHORT, BAD, UNDEFINED, UNAVAILABLE = [UUID(int=index) for index in r
 
 def element(guid):
     return tapir.ElementIdArrayItem(elementId=tapir.ElementId(guid=guid))
+
+
+def navigator_item(kind, name="", *children, prefix="", guid=None):
+    return official.NavigatorItem(
+        navigatorItemId=official.NavigatorItemId(guid=guid or uuid4()),
+        prefix=prefix,
+        name=name,
+        type=kind,
+        children=[official.NavigatorItemArrayItem(navigatorItem=child) for child in children] or None,
+    )
+
+
+def set_navigator_trees(api, *, project_map=(), layout_book=(), layout_book_id=None):
+    """Return the given items under the roots that Archicad wraps them in."""
+    kinds = official.NavigatorItemType
+    trees = {
+        official.NavigatorItemMapType.PROJECT_MAP: navigator_item(
+            kinds.FOLDER_ITEM, "", navigator_item(kinds.PROJECT_MAP_ROOT_ITEM, "Example project", *project_map)
+        ),
+        official.NavigatorItemMapType.LAYOUT_BOOK: navigator_item(
+            kinds.UNDEFINED_ITEM,
+            "",
+            navigator_item(
+                kinds.LAYOUT_BOOK_ROOT_ITEM,
+                "Example project",
+                *layout_book,
+                prefix="Example project",
+                guid=layout_book_id,
+            ),
+        ),
+    }
+    api.official.navigator_tree.get_navigator_item_tree.side_effect = lambda tree_id: official.NavigatorTree(
+        rootItem=trees[tree_id.type]
+    )
 
 
 def floor_plan_database():

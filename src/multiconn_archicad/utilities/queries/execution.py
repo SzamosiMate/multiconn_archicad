@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 from multiconn_archicad.models.tapir import types as tapir
-from multiconn_archicad.utilities.results.batch_results import BatchResult, BatchSlot
+from multiconn_archicad.utilities.results.batch_results import BatchError, BatchResult, BatchSlot
 from multiconn_archicad.utilities.results.query_results import FindElementsResult
 
 from .context import ContextBuilder, EvaluationContext
-from .discovery import discover_referenced_catalogue
+from .discovery import DATABASE_FIELD_KINDS, discover_referenced_catalogue
+from .fields import _DatabaseFieldInfo
 from .models import Predicate, Query
-from .sources import TYPE_MEMBERSHIP
+from .project_databases import MAIN_DATABASE_ID, ProjectDatabases
+from .sources import DATABASE_BY_ELEMENT, TYPE_MEMBERSHIP
 from .validation import validate_query
 from .versioning import require_query_tapir_version, validate_query_version
 
@@ -21,15 +24,25 @@ if TYPE_CHECKING:
     from multiconn_archicad.clients.unified_api.api import UnifiedApi
 
 
-# Tapir DatabaseIdResolver maps this fixed ID to the main/floor-plan database.
-_FLOOR_PLAN_DATABASE_ID = UUID("d5d16dd4-093f-4674-895d-410d634d8c7e")
 _DEFAULT_LISTING_FILTERS = (
     tapir.ElementFilter.INCLUDE_SUB_ELEM_OBJECTS,
     tapir.ElementFilter.IS_INDEPENDENT,
 )
 
 
-def prepare_query_execution(api: UnifiedApi, query: Query) -> ContextBuilder:
+@dataclass(frozen=True, slots=True)
+class PreparedQuery:
+    """Carry the validated expression to evaluate, its source requests and database metadata.
+
+    ``databases`` is None when the query has no database condition.
+    """
+
+    where: Predicate
+    builder: ContextBuilder
+    databases: ProjectDatabases | None
+
+
+def prepare_query_execution(api: UnifiedApi, query: Query) -> PreparedQuery:
     """Validate the query, read field metadata, and prepare batched source requests."""
     if not isinstance(query, Query):
         raise TypeError("Expected a Query instance; parse query JSON with Query.model_validate_json() first")
@@ -39,59 +52,118 @@ def prepare_query_execution(api: UnifiedApi, query: Query) -> ContextBuilder:
     validate_query(query, catalogue).raise_for_errors()
     builder = ContextBuilder()
     query.where.prepare(builder, fields=catalogue)
-    return builder
-
-
-def _listed_elements(response: tapir.ElementsWithExecutionResults) -> list[tapir.ElementIdArrayItem]:
-    BatchResult.from_items(response.executionResultForDatabases or ()).raise_for_errors(
-        "List query candidate databases"
+    database_fields = (catalogue.resolve({"kind": kind}) for kind in DATABASE_FIELD_KINDS)
+    databases = next(
+        (cast(_DatabaseFieldInfo[Any], field).databases for field in database_fields if field is not None), None
     )
+    return PreparedQuery(query.where, builder, databases)
+
+
+def _database_id(guid: UUID) -> tapir.DatabaseIdArrayItem:
+    return tapir.DatabaseIdArrayItem(databaseId=tapir.DatabaseId(guid=guid))
+
+
+def _listed_elements(
+    response: tapir.ElementsWithExecutionResults, database_names: Sequence[str]
+) -> list[tapir.ElementIdArrayItem]:
+    """Return the listing, naming each database that Archicad could not read."""
+    results: BatchResult[Any] = BatchResult.from_items(response.executionResultForDatabases or ())
+    if len(database_names) == len(results.slots):
+        results = BatchResult(
+            tuple(
+                BatchSlot.failure(BatchError.aggregate((slot.error,), context=name)) if slot.is_error else slot
+                for name, slot in zip(database_names, results.slots)
+            )
+        )
+    results.raise_for_errors("List query candidate databases")
     return response.elements
+
+
+def _list_elements(
+    api: UnifiedApi,
+    type_bound: frozenset[tapir.ElementType] | None,
+    databases: Sequence[tapir.DatabaseIdArrayItem],
+    filters: Sequence[tapir.ElementFilter],
+    database_names: Sequence[str] = (),
+) -> list[tapir.ElementIdArrayItem]:
+    if type_bound is None:
+        response = api.tapir.element.get_all_elements(databases=list(databases), filters=list(filters))
+        return list(_listed_elements(response, database_names))
+    elements: list[tapir.ElementIdArrayItem] = []
+    # Enum declaration order keeps results independent of set iteration.
+    for element_type in tapir.ElementType:
+        if element_type in type_bound:
+            response = api.tapir.element.get_elements_by_type(
+                element_type, databases=list(databases), filters=list(filters)
+            )
+            elements.extend(_listed_elements(response, database_names))
+    return elements
 
 
 def list_query_candidates(
     api: UnifiedApi,
-    query: Query,
+    prepared: PreparedQuery,
     *,
     databases: Sequence[tapir.DatabaseIdArrayItem] | None,
     filters: Sequence[tapir.ElementFilter] | None,
 ) -> list[tapir.ElementIdArrayItem]:
-    """List within a safe upper bound on matching element types.
+    """List the element types and databases in which the expression can match.
 
-    None means unrestricted; an empty bound means nothing can match. Keep all
-    original predicates for evaluation after listing.
+    Without any database condition, search the main database only. The expression still has to
+    be evaluated for the listed elements.
     """
-    type_bound = query.where.candidates().types
-    if type_bound == frozenset():
+    bound = prepared.where.candidates(prepared.databases)
+    if bound.types == frozenset():
         return []
-    database_list = (
-        list(databases)
-        if databases is not None
-        else [tapir.DatabaseIdArrayItem(databaseId=tapir.DatabaseId(guid=_FLOOR_PLAN_DATABASE_ID))]
-    )
     filter_list = list(filters) if filters is not None else list(_DEFAULT_LISTING_FILTERS)
-    elements: list[tapir.ElementIdArrayItem] = []
+    if databases is not None:
+        return _list_elements(api, bound.types, databases, filter_list)
+    if prepared.databases is None:
+        return _list_elements(api, bound.types, [_database_id(MAIN_DATABASE_ID)], filter_list)
 
-    if type_bound is None:
-        response = api.tapir.element.get_all_elements(databases=database_list, filters=filter_list)
-        elements.extend(_listed_elements(response))
-    else:
-        # Enum declaration order keeps results independent of set iteration.
-        for element_type in tapir.ElementType:
-            if element_type not in type_bound:
-                continue
-            response = api.tapir.element.get_elements_by_type(
-                element_type, databases=database_list, filters=filter_list
-            )
-            elements.extend(_listed_elements(response))
-    return elements
+    ordered = [guid for guid in prepared.databases.database_ids if bound.databases is None or guid in bound.databases]
+    if not ordered:
+        return []
+    listed = _list_elements(
+        api,
+        bound.types,
+        [_database_id(guid) for guid in ordered],
+        filter_list,
+        [_database_label(prepared.databases, guid) for guid in ordered],
+    )
+    return _keep_members(api, prepared.builder, listed, frozenset(ordered))
+
+
+def _database_label(databases: ProjectDatabases, guid: UUID) -> str:
+    item = databases.item_of_database(guid)
+    return str(guid) if item is None else databases.path(item)
+
+
+def _keep_members(
+    api: UnifiedApi,
+    builder: ContextBuilder,
+    listed: Sequence[tapir.ElementIdArrayItem],
+    searched: frozenset[UUID],
+) -> list[tapir.ElementIdArrayItem]:
+    """Drop elements that a searched database shows but does not contain.
+
+    Sections and elevations also list the model elements they show. Elements whose
+    database cannot be read stay, so that evaluation reports the error.
+    """
+    unique = list({item.elementId.guid: item for item in listed}.values())
+    if not unique:
+        return []
+    memberships: Mapping[UUID, BatchSlot[UUID]] = DATABASE_BY_ELEMENT.load(api, unique, (None,))[None]
+    builder.provide(DATABASE_BY_ELEMENT, None, memberships)
+    return [
+        item
+        for item in unique
+        if memberships[item.elementId.guid].is_error or memberships[item.elementId.guid].value in searched
+    ]
 
 
 def execute_query_candidates(
-    api: UnifiedApi,
-    query: Query,
-    elements: Sequence[tapir.ElementIdArrayItem],
-    builder: ContextBuilder,
+    api: UnifiedApi, prepared: PreparedQuery, elements: Sequence[tapir.ElementIdArrayItem]
 ) -> FindElementsResult:
     """Narrow candidates, load source data, and evaluate with validated field metadata."""
     if not elements:
@@ -104,10 +176,10 @@ def execute_query_candidates(
             seen.add(element.elementId.guid)
             unique_candidates.append(element)
 
-    type_bound = query.where.candidates().types
+    type_bound = prepared.where.candidates(prepared.databases).types
     eligible_candidates = _narrow_candidates(api, unique_candidates, type_bound)
-    context = _build_query_context(api, builder, eligible_candidates, type_bound)
-    outcomes = _evaluate_candidates(query.where, unique_candidates, eligible_candidates, context)
+    context = _build_query_context(api, prepared.builder, eligible_candidates, type_bound)
+    outcomes = _evaluate_candidates(prepared.where, unique_candidates, eligible_candidates, context)
     return FindElementsResult(tuple(unique_candidates), outcomes)
 
 

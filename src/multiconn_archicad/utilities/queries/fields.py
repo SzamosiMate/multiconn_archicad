@@ -32,6 +32,7 @@ from .element_types import TYPES_2D, TYPES_3D, TYPES_3D_COMPONENTS, TYPES_3D_WIT
 from .inputs import TestInput, TestInputs
 from .models import (
     ClassificationTest,
+    DatabaseTest,
     ElementTypeTest,
     LayerTest,
     LayerCombinationTest,
@@ -40,6 +41,7 @@ from .models import (
     TestModel,
 )
 from .layer_data import LayerAttribute
+from .project_databases import DatabaseItemInfo, ProjectDatabases
 from .registry import TestRegistry
 
 TestT = TypeVar("TestT", bound=TestModel)
@@ -283,6 +285,100 @@ class LayerCombinationNameInfo(_LayerFieldInfo[TextTest]):
     """Describe text matching against saved layer combination names."""
 
     _kind, _name = "layer_combination_name", "Layer Combination Name"
+
+    @property
+    def test_model(self) -> type[TextTest]:
+        return TextTest
+
+
+class _DatabaseFieldInfo(FieldInfo[TestT]):
+    """Describe a fixed database field against the captured databases."""
+
+    _kind: str
+    _name: str
+
+    def __init__(self, databases: ProjectDatabases):
+        self._databases = databases
+
+    @property
+    def databases(self) -> ProjectDatabases:
+        return self._databases
+
+    @property
+    def items(self) -> tuple[DatabaseItemInfo, ...]:
+        """Return the main database, then depth-first Navigator items, with parent/child GUIDs."""
+        return self._databases.items
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @property
+    def group(self) -> str:
+        return "Database"
+
+    @property
+    def reference(self) -> dict[str, str]:
+        return {"kind": self._kind}
+
+    def validate(self, test: TestT) -> None:
+        if not isinstance(test, self.test_model):
+            raise InvalidFieldTestError(f"{self.qualified_name} requires {self.test_model.__name__}")
+
+
+class DatabaseInfo(_DatabaseFieldInfo[DatabaseTest]):
+    """Offer the main database, viewpoints, layouts and their groups as GUID-valued choices."""
+
+    _kind, _name = "database", "Database"
+
+    @property
+    def test_model(self) -> type[DatabaseTest]:
+        return DatabaseTest
+
+    def validate(self, test: DatabaseTest) -> None:
+        super().validate(test)
+        if test.value not in self._databases:
+            raise InvalidFieldTestError(f"Selected database {test.value} is not present in the project")
+
+    def test_schema(self) -> dict[str, Any]:
+        schema = self.test_model.model_json_schema()
+        schema["properties"]["value"]["oneOf"] = [
+            {"const": str(item.item_id), "title": self._databases.path(item)} for item in self.items
+        ]
+        return schema
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            **super().describe(),
+            "items": [
+                {
+                    "item_id": str(item.item_id),
+                    "reference_id": item.reference_id,
+                    "name": item.name,
+                    "label": item.label,
+                    "parent_id": str(item.parent_id) if item.parent_id else None,
+                    "children": [str(guid) for guid in item.children],
+                    "database_id": str(item.database_id) if item.database_id else None,
+                }
+                for item in self.items
+            ],
+        }
+
+
+class DatabaseNameInfo(_DatabaseFieldInfo[TextTest]):
+    """Describe text matching against viewpoint and layout names, and ``Main Database``."""
+
+    _kind, _name = "database_name", "Database Name"
+
+    @property
+    def test_model(self) -> type[TextTest]:
+        return TextTest
+
+
+class DatabaseReferenceIdInfo(_DatabaseFieldInfo[TextTest]):
+    """Describe text matching against the IDs shown before those names."""
+
+    _kind, _name = "database_reference_id", "Database ID"
 
     @property
     def test_model(self) -> type[TextTest]:

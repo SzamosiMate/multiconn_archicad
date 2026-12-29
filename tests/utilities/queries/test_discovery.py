@@ -29,6 +29,8 @@ from multiconn_archicad.utilities.queries import (
 from multiconn_archicad.utilities.queries import TestRegistry as Registry
 from multiconn_archicad.utilities.queries.editing import QueryRow
 
+from .support import set_navigator_trees
+
 pytestmark = pytest.mark.unit
 
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "query_property_discovery_19723.json"
@@ -93,6 +95,7 @@ def test_browse_scope_hides_fundamental_fields_but_resolves_exact_references(met
         tapir.ErrorItem(error=tapir.Error(code=1, message="No tool default")),
     ]
     api.official.classification.get_all_classification_systems.return_value = []
+    set_navigator_trees(api)
 
     catalogue = api.utilities.element.discover_query_fields()
     entries = {entry.field.qualified_name: entry.group_path for entry in catalogue.browse_fields()}
@@ -129,6 +132,7 @@ def test_browse_scope_uses_all_properties_directly_from_archicad_28(metadata, ar
     )
     api.tapir.property.get_all_properties.return_value = GetAllPropertiesResult(properties=[metadata[0]])
     api.official.classification.get_all_classification_systems.return_value = []
+    set_navigator_trees(api)
 
     catalogue = api.utilities.element.discover_query_fields()
 

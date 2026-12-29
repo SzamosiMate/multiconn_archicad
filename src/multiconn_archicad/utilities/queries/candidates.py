@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from uuid import UUID
 
 from multiconn_archicad.models.tapir.types import ElementType
 
@@ -21,13 +22,15 @@ def _unite[T](first: frozenset[T] | None, second: frozenset[T] | None) -> frozen
 class Candidates:
     """Limit what a search has to list. Listed elements still have to be evaluated.
 
-    None means no limit. An empty set means that nothing can match.
+    None means no limit. An empty set means that nothing can match. ``databases`` covers
+    those that the Navigator shows.
     """
 
     types: frozenset[ElementType] | None = None
+    databases: frozenset[UUID] | None = None
 
     def __and__(self, other: Candidates) -> Candidates:
-        return Candidates(_intersect(self.types, other.types))
+        return Candidates(_intersect(self.types, other.types), _intersect(self.databases, other.databases))
 
     def __or__(self, other: Candidates) -> Candidates:
-        return Candidates(_unite(self.types, other.types))
+        return Candidates(_unite(self.types, other.types), _unite(self.databases, other.databases))

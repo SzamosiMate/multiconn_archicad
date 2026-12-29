@@ -9,12 +9,13 @@ field-driven editors and unfinished drafts.
 
 - Install MultiConn Archicad in your Python project and Tapir **2.0.1 or newer**
   in the target Archicad instance. Query discovery and execution check this requirement.
-- The default search covers the **main/floor-plan database**, regardless of the
+- The default search covers the **main database** (3D and floor plan), regardless of the
   active window. It covers all stories and adds no visibility/editability filter.
-  This is the supported first-release search scope.
+  [Database conditions](#query-databases) reach sections, worksheets, layouts and
+  the other databases.
 - Property tests currently support scalar text, integer/real numbers, and
-  Boolean values. Classification, element-type, layer and saved layer-combination
-  predicates are also available.
+  Boolean values. Classification, element-type, layer, saved layer-combination and
+  database predicates are also available.
 - Numeric query reads request precise, locale-independent strings from Tapir.
   Quantity operands use **SI units, except angles use degrees**. `IntegerTest`
   compares integers exactly. `RealTest` uses relative and absolute tolerances of
@@ -22,7 +23,7 @@ field-driven editors and unfinished drafts.
   fail strict ordering. See the [numeric comparison contract](element_query_reference.md#comparisons-and-property-conditions).
 
 Searches are read-only and do not change selection. Supplied-population filters
-evaluate their input IDs without listing a new floor-plan population.
+evaluate their input IDs without listing a new population.
 
 ## Find elements
 
@@ -170,6 +171,71 @@ The name variants use all `TextTest` operators. Combination tests inspect saved
 layer visibility without activating a combination. See the
 [layer contract](element_query_reference.md#layers-and-saved-layer-combinations)
 for negative-name semantics, missing references, and batched reads.
+
+## Query databases
+
+A database is the place an element was drawn in. The **main database** holds the model and
+everything drawn on the floor plan, on every story. Each section, elevation, interior
+elevation, worksheet, detail, 3D document, layout and master layout has its own. Choose
+one, or a group of them from the Project Map or Layout Book, or test its name or ID:
+
+```python
+from multiconn_archicad.models.tapir.types import ElementType
+from multiconn_archicad.utilities.queries import (
+    AllOf,
+    DatabaseInfo,
+    DatabaseNamePredicate,
+    DatabaseOperator,
+    DatabasePredicate,
+)
+
+fields = api.utilities.element.discover_query_fields(
+    [
+        QueryRow(predicate={"kind": "database"}),
+    ]
+)
+database_field = fields.resolve({"kind": "database"})
+assert isinstance(database_field, DatabaseInfo)
+paths = {database_field.databases.path(item): item.item_id for item in database_field.items}
+for path in paths:
+    print(path)  # For example: Layout Book / A.01 Floor Plans / A.01.1 Ground Floor
+
+
+def database(operator, path):
+    return DatabasePredicate(test=database_field.create_test(operator=operator, value=paths[path]))
+
+
+# Everything outside the main database:
+query = Query(where=database(DatabaseOperator.IS_NOT, "Main Database (3D, Floor Plan)"))
+
+# Everything on the layouts of the Layout Book, its subsets and its master layouts:
+query = Query(where=database(DatabaseOperator.IS, "Layout Book"))
+
+# Lines in every database whose name starts with "Detail":
+query = Query(
+    where=AllOf(
+        items=(
+            DatabaseNamePredicate(test=TextTest(operator=TextOperator.STARTS_WITH, value="Detail")),
+            ElementTypePredicate(test=ElementTypeTest(types=(ElementType.LINE,))),
+        )
+    )
+)
+```
+
+| Operator | A chosen group, such as `Sections` or a layout subset, means |
+| --- | --- |
+| `is`, `is not` | Everything in it, including nested subsets |
+| `is directly in`, `is not directly in` | Only the items directly in it, without nested subsets |
+
+Stories share the main database, so they are not offered here. To find the elements of one
+story, test the built-in property `General Parameters / Home Story Number`.
+
+Without a database condition, a search covers the main database only. With one, it covers every
+database, and only the conditions decide what matches. So `(Worksheet A and Text) or Line` finds
+lines everywhere, also on layouts. To keep those lines to the model and floor plan, write
+`(Worksheet A and Text) or (Main Database and Line)`. See the
+[database contract](element_query_reference.md#databases) for elements that a section
+shows, and for errors.
 
 ## Discover properties and classifications
 
