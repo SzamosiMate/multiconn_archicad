@@ -12,6 +12,7 @@ from multiconn_archicad.utilities.queries import (
     AmbiguousPropertyTypeError,
     BooleanTest,
     EnumTest,
+    GuidInput,
     GuidTest,
     MultiEnumTest,
     StringListTest,
@@ -111,6 +112,10 @@ class DemoGuidTest(PropertyTestModel):
 
     def validate_for(self, details: tapir.PropertyDetails) -> None:
         self._require_compatible_property(details)
+
+    @classmethod
+    def inputs_for(cls, details: tapir.PropertyDetails) -> tuple[GuidInput, ...]:
+        return (GuidInput(name="value", label="Value"),)
 
     def evaluate(self, raw_value: str) -> BatchSlot[bool]:
         try:

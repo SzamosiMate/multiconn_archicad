@@ -34,7 +34,18 @@ from multiconn_archicad.utilities.results.property_errors import PropertyUnavail
 from .candidates import Candidates
 from .context import ContextBuilder, EvaluationContext
 from .errors import InvalidPropertyTestError
-from .inputs import InputAvailability
+from .inputs import (
+    BooleanInput,
+    ChoiceInput,
+    GuidInput,
+    InputAvailability,
+    InputChoice,
+    ListInput,
+    MultiChoiceInput,
+    NumberInput,
+    TestInput,
+    TextInput,
+)
 from .operators import (
     BooleanOperator,
     ClassificationOperator,
@@ -86,15 +97,10 @@ class TestModel(_QueryModel, ABC):
 
     @classmethod
     def input_availability(cls, current_data: Mapping[str, JsonValue]) -> InputAvailability:
-        """Describe ordinary inputs from the schema before the test is complete."""
-        schema = cls.model_json_schema()
-        visible = tuple(name for name in schema["properties"] if name != "kind")
-        return InputAvailability(visible, frozenset(schema.get("required", ())).intersection(visible))
-
-    @classmethod
-    def resolve_input_schema(cls, schema: dict[str, Any], current_data: Mapping[str, JsonValue]) -> dict[str, Any]:
-        """Resolve operator-dependent input shapes in a copied, metadata-aware schema."""
-        return schema
+        """Describe the ordinary inputs before the test is complete."""
+        fields = {name: field for name, field in cls.model_fields.items() if name != "kind"}
+        required = frozenset(name for name, field in fields.items() if field.is_required())
+        return InputAvailability(tuple(fields), required)
 
 
 class ClassificationTest(TestModel):
@@ -180,7 +186,8 @@ class PropertyTestModel(TestModel):
     """Define discovery, validation, and comparison behavior for a test family.
 
     Concrete models declare their operator StrEnum and operand fields. Pydantic
-    validates those fields at construction. Each family must also explicitly
+    validates those fields at construction. ``inputs_for`` describes those operands
+    to query editors. Each family must also explicitly
     implement ``validate_for`` to check supplied property metadata and any
     metadata-dependent operand restrictions. The required ``evaluate`` method
     compares one successfully retrieved string; read conditions are handled
@@ -201,6 +208,12 @@ class PropertyTestModel(TestModel):
     @abstractmethod
     def evaluate(self, raw_value: str) -> BatchSlot[bool]:
         """Compare a retrieved value, retaining expected conversion failures."""
+        ...
+
+    @classmethod
+    @abstractmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        """Describe the operand fields to a query editor, using the property's metadata."""
         ...
 
     @classmethod
@@ -241,6 +254,10 @@ class TextTest(PropertyTestModel):
         """Require a single string property; Pydantic already checked the operand."""
         self._require_compatible_property(details)
 
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        return (TextInput(name="value", label="Value"),)
+
     def evaluate(self, raw_value: str) -> BatchSlot[bool]:
         """Compare without case sensitivity, preserving whitespace."""
         actual = raw_value.casefold()
@@ -279,6 +296,10 @@ class IntegerTest(PropertyTestModel):
     def validate_for(self, details: PropertyDetails) -> None:
         self._require_compatible_property(details)
 
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        return (NumberInput(name="value", label="Value", integer=True),)
+
     def evaluate(self, raw_value: str) -> BatchSlot[bool]:
         """Parse with int() and compare without float conversion or tolerance."""
         try:
@@ -307,16 +328,27 @@ def _real_equal(actual: float, expected: float) -> bool:
     return isclose(actual, expected, rel_tol=1e-10, abs_tol=1e-10)
 
 
-def _annotate_real_unit(schema: dict[str, Any], measure: PropertyMeasureType) -> None:
-    unit = {
-        PropertyMeasureType.LENGTH: ("m", "metres"),
-        PropertyMeasureType.AREA: ("m²", "square metres"),
-        PropertyMeasureType.VOLUME: ("m³", "cubic metres"),
-        PropertyMeasureType.ANGLE: ("°", "degrees"),
-    }.get(measure)
+_REAL_UNITS = {
+    PropertyMeasureType.LENGTH: "m",
+    PropertyMeasureType.AREA: "m²",
+    PropertyMeasureType.VOLUME: "m³",
+    PropertyMeasureType.ANGLE: "°",
+}
+_UNIT_NAMES = {"m": "metres", "m²": "square metres", "m³": "cubic metres", "°": "degrees"}
+
+
+def _real_unit(details: PropertyDetails) -> str | None:
+    return _REAL_UNITS.get(details.propertyMeasureType)
+
+
+def _unit_guidance(unit: str | None) -> str | None:
+    return None if unit is None else f"Enter a value in {_UNIT_NAMES[unit]} ({unit})."
+
+
+def _annotate_real_unit(schema: dict[str, Any], details: PropertyDetails) -> None:
+    unit = _real_unit(details)
     if unit is not None:
-        symbol, name = unit
-        schema.update({"x-unit": symbol, "description": f"Enter a value in {name} ({symbol})."})
+        schema.update({"x-unit": unit, "description": _unit_guidance(unit)})
 
 
 class RealTest(PropertyTestModel):
@@ -334,7 +366,7 @@ class RealTest(PropertyTestModel):
     def schema_for(cls, details: PropertyDetails) -> dict:
         """Annotate the operand with the query unit from its property metadata."""
         schema = super().schema_for(details)
-        _annotate_real_unit(schema["properties"]["value"], details.propertyMeasureType)
+        _annotate_real_unit(schema["properties"]["value"], details)
         return schema
 
     @classmethod
@@ -348,6 +380,11 @@ class RealTest(PropertyTestModel):
     def validate_for(self, details: PropertyDetails) -> None:
         """Require a numeric property; Pydantic already checked the finite operand."""
         self._require_compatible_property(details)
+
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        unit = _real_unit(details)
+        return (NumberInput(name="value", label="Value", unit=unit, description=_unit_guidance(unit)),)
 
     def evaluate(self, raw_value: str) -> BatchSlot[bool]:
         """Parse a finite float and apply tolerance without rounding the value."""
@@ -396,6 +433,10 @@ class BooleanTest(PropertyTestModel):
         """Require Boolean metadata; Pydantic already checked the Boolean operand."""
         self._require_compatible_property(details)
 
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        return (BooleanInput(name="value", label="Value"),)
+
     def evaluate(self, raw_value: str) -> BatchSlot[bool]:
         """Decode Tapir's explicit Boolean strings, retaining conversion failures."""
         match raw_value:
@@ -417,6 +458,10 @@ class BooleanTest(PropertyTestModel):
 
 def _enum_labels(details: PropertyDetails) -> tuple[str, ...]:
     return tuple(choice.enumValue.displayValue for choice in details.possibleEnumValues or ())
+
+
+def _enum_choices(details: PropertyDetails) -> tuple[InputChoice, ...]:
+    return tuple(InputChoice(label, label) for label in _enum_labels(details))
 
 
 def _accepts_enumeration(details: PropertyDetails, collection: PropertyCollectionType) -> bool:
@@ -461,6 +506,10 @@ class EnumTest(PropertyTestModel):
         schema = super().schema_for(details)
         schema["properties"]["value"]["enum"] = list(_enum_labels(details))
         return schema
+
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        return (ChoiceInput(name="value", label="Value", choices=_enum_choices(details)),)
 
     def evaluate(self, raw_value: str) -> BatchSlot[bool]:
         match self.operator:
@@ -539,6 +588,10 @@ class StringListTest(_CollectionTest[_StringItem]):
     kind: Literal["string_list"] = "string_list"
     _value_type = PropertyValueType.STRING
 
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        return (ListInput(name="value", label="Value", item_kind="text"),)
+
     def _parse_item(self, raw_value: str) -> str:
         return raw_value
 
@@ -551,6 +604,10 @@ class IntegerListTest(_CollectionTest[_IntegerItem]):
 
     kind: Literal["integer_list"] = "integer_list"
     _value_type = PropertyValueType.INTEGER
+
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        return (ListInput(name="value", label="Value", item_kind="number", integer=True),)
 
     def _parse_item(self, raw_value: str) -> int:
         return int(raw_value)
@@ -569,8 +626,15 @@ class RealListTest(_CollectionTest[_RealItem]):
     def schema_for(cls, details: PropertyDetails) -> dict:
         """Annotate numeric items with the query unit for every operator."""
         schema = super().schema_for(details)
-        _annotate_real_unit(schema["properties"]["value"]["items"], details.propertyMeasureType)
+        _annotate_real_unit(schema["properties"]["value"]["items"], details)
         return schema
+
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        unit = _real_unit(details)
+        return (
+            ListInput(name="value", label="Value", item_kind="number", unit=unit, description=_unit_guidance(unit)),
+        )
 
     def _parse_item(self, raw_value: str) -> float:
         value = float(raw_value)
@@ -613,6 +677,10 @@ class MultiEnumTest(_CollectionTest[_StringItem]):
         schema["properties"]["value"]["items"]["enum"] = list(_enum_labels(details))
         return schema
 
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        return (MultiChoiceInput(name="value", label="Value", choices=_enum_choices(details)),)
+
     def _parse_item(self, raw_value: str) -> str:
         return raw_value
 
@@ -636,6 +704,10 @@ class GuidTest(PropertyTestModel):
 
     def validate_for(self, details: PropertyDetails) -> None:
         self._require_compatible_property(details)
+
+    @classmethod
+    def inputs_for(cls, details: PropertyDetails) -> tuple[TestInput, ...]:
+        return (GuidInput(name="value", label="Value"),)
 
     def evaluate(self, raw_value: str) -> BatchSlot[bool]:
         try:

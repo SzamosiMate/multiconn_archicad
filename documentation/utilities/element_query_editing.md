@@ -25,16 +25,15 @@ Database group.
 Use the descriptor's JSON-friendly `reference`, not its label, for identity.
 Display grouping is separate from resolution.
 
-Layer and Layer Combination descriptors provide `oneOf` choices on `value`,
-with an attribute GUID as `const` and its name as `title`. Save the GUID operand;
-the fixed field reference contains only `kind`. Their name variants use the
-ordinary text inputs and operators. Refreshing rows discovers only the required
-attribute types, once each, and retains missing saved operands for validation.
+Layer and Layer Combination descriptors offer the project's attributes as choices, with the
+attribute GUID as value and its name as label. Save the GUID operand; the fixed field
+reference contains only `kind`. Their name variants use the ordinary text inputs and
+operators. Refreshing rows discovers only the required attribute types, once each, and
+retains missing saved operands for validation.
 
-The Database descriptor offers its choices the same way, with an item GUID as `const` and
-its path as `title`. The main database comes first. For a tree picker, use `items`, or
-`items` in `describe()`: each has its parent, children, ID, name and the `label` to show,
-and `database_id` is null for a group. Two items can have the same path, so keep the GUID.
+The Classification and Database descriptors offer their items as a tree, with the item GUID
+as value. In the Database tree the main database comes first. Two items can have the same
+label, so keep the GUID.
 
 To refresh fields already referenced by a saved or incomplete draft, pass its
 rows to `api.utilities.element.discover_query_fields(draft.rows)`. This discovers
@@ -108,78 +107,73 @@ operations; measure metadata does not perform numeric unit conversion.
 
 ## Input descriptions
 
-The normal schema starts with the descriptor's test model JSON Schema.
-Field-specific descriptors can enrich it, for example with classification item
-UUID choices. `describe_test_inputs()` derives editable fields from that schema
-and the test model's `input_availability()` rules for the current partial data.
-This lets the UI change required/forbidden operands when the operator changes.
-
-The `resolve_input_schema()` hook can resolve input schemas against a copy of the
-metadata-aware schema. Collection tests need no operator-dependent resolution:
-`is`, `contains`, and `does not contain` all require an array of items, allowing an
-editor to retain the selection when the operator changes.
-MultiEnumTest retains metadata-defined choices on array items. List operands allow
-duplicates; multi-enum operands reject repeated choices. An incomplete or invalid
-operator does not change the array description; strict construction reports
-incomplete or invalid input. Inspection does not convert or discard a restored operand.
+`describe_test_inputs(current_data)` describes the inputs that are active for the current
+draft. This lets an editor change the operand when the operator changes: `has value` takes
+none. An incomplete or invalid operator still gives a description; strict construction
+reports invalid input. The draft itself is never changed.
 
 `TestInputs` contains:
 
 | Member | Meaning |
 | --- | --- |
-| `fields` | Tuple of visible `TestInput` records |
-| `definitions` | Shared JSON Schema definitions needed by fragments |
-| `forbidden_fields` | Payload keys that must be removed for the selected mode/operator |
+| `fields` | Tuple of active `TestInput` records |
+| `forbidden_fields` | Payload keys that must be removed for the selected operator |
 
-Each `TestInput` has `name`, `schema`, and `required`. These are framework-neutral
-descriptions; the consumer decides which controls to render. An editor must
-remove forbidden fields instead of saving stale operands as `null`.
+An editor must remove forbidden fields instead of saving stale operands as `null`.
 
-For real properties, `RealTest.schema_for(details)` adds an `x-unit` annotation
-to the `value` schema: `m` for Length, `m²` for Area, `m³` for Volume, and `°` for
-Angle. The same annotation reaches `describe_test_inputs()` and can be shown as
-a suffix beside the numeric input. Its `description` provides unit-specific
-guidance. Default and Undefined measures have no unit annotation or generated
-unit description. These are query input units, independent of project display
-preferences. Both annotations are display metadata; save only the numeric
-operand in the query, without a unit field or conversion.
+### Input kinds
 
-`RealListTest.schema_for(details)` uses the same unit annotations on each numeric
-array item. List editors read `x-unit` from the
-array's `items` schema for every operator. Unitless lists have no unit annotation
-or generated unit description.
+Each `TestInput` has `kind`, `name`, `label`, `required` and an optional `description`. The
+kind tells which data the input takes and which other members it has:
+
+| `kind` | Class | Other members | Saved value |
+| --- | --- | --- | --- |
+| `text` | `TextInput` | | String |
+| `boolean` | `BooleanInput` | | Boolean |
+| `number` | `NumberInput` | `integer`, `unit` | Number |
+| `choice` | `ChoiceInput` | `choices` | The `value` of one choice |
+| `multi_choice` | `MultiChoiceInput` | `choices` | List of `value`s, without repeats |
+| `tree_choice` | `TreeChoiceInput` | `roots` | The `value` of one choice, at any level |
+| `guid` | `GuidInput` | | GUID string |
+| `list` | `ListInput` | `item_kind`, `integer`, `unit` | List; items can repeat |
+
+Every choice has a `value` to save and a `label` to show. A `TreeChoice` also has `children`,
+and can be chosen itself.
+
+Map each kind to a control, and leave out the fields with a kind that your editor does not
+support:
+
+```python
+from multiconn_archicad.utilities.queries import ElementTypeInfo
+
+CONTROLS = {"text": "text box", "number": "number box", "choice": "dropdown"}
+
+description = ElementTypeInfo().describe_test_inputs({})
+for item in description.fields:
+    print(item.label, "->", CONTROLS.get(item.kind, "not supported"))
+```
+
+A kind names the data, not a control, and never changes its meaning. A later version can add
+kinds, so an editor needs an answer for one it does not know. The kind belongs to the input
+and not to the field, because the operator decides which inputs are active.
+
+The records are immutable dataclasses. `dataclasses.asdict()` makes them JSON-friendly,
+including `kind`. The JSON Schema from `test_schema()` describes the complete test. Use it for
+validation or for a caller without an editor; it does not name the control.
+
+`unit` is `m` for Length, `m²` for Area, `m³` for Volume and `°` for Angle, and None for other
+measures. It is the query's unit, whatever the project displays, and `description` names it in
+words. Save only the number, without a unit or a conversion. `test_schema()` has the same unit
+as an `x-unit` annotation.
 
 ### Element-type choices and executable schema
 
-The element-type descriptor lists five named presets first (All Types, 3D Types,
-2D Types, 3D Component Types, and 3D Types with Components), then individual types. Each choice is a `oneOf` entry whose `const` is an array of
-concrete type strings. For example, the main-plus-components preset is presented
-with a title but saves its concrete array.
+The element-type descriptor lists five named presets first (All Types, 3D Types, 2D Types,
+3D Component Types, and 3D Types with Components), then the individual types. The value of
+each choice is a list of concrete types. Choosing a preset saves that list, not its name.
 
-The full executable schema still accepts arbitrary valid type combinations.
-Adding preset choices to the input fragment does not restrict saved queries to
-the preset menu.
-
-```python
-from dataclasses import replace
-from multiconn_archicad.utilities.queries import ElementTypeInfo
-
-field = ElementTypeInfo()
-description = field.describe_test_inputs({"kind": "element_type", "types": ["Wall"]})
-types_input = next(item for item in description.fields if item.name == "types")
-
-# Demonstrate the same immutable-record update used by the descriptor.
-original_schema = dict(types_input.schema)
-changed_input = replace(types_input, schema={**types_input.schema, "title": "Choose types"})
-changed_description = replace(description, fields=(changed_input,))
-assert changed_description.fields[0].schema["title"] == "Choose types"
-assert types_input.schema == original_schema
-```
-
-`dataclasses.replace()` creates a new record with the named members changed and
-the others retained. Here the dictionary unpack creates a new schema dictionary;
-the original input/description remain unchanged. Replacement is shallow, so
-nested objects not explicitly copied can still be shared.
+The test accepts any valid combination of types. The choices do not restrict saved queries to
+the presets.
 
 ## Editable rows
 
@@ -272,7 +266,7 @@ Rebuild and revalidate after edits; refresh captured metadata when it changes.
 the authoritative union. Matching no family produces an unsupported descriptor;
 matching multiple families raises `AmbiguousPropertyTypeError`. Adding a family
 requires its typed model/operator/metadata rules and registry/union integration,
-not only another dropdown option.
+not only another dropdown option. `inputs_for(details)` describes its operands to editors.
 The executable `PropertyTest` union in `models.py` is fixed by the library.
 Passing a custom registry to property discovery changes its descriptors; it does
 not register a new kind with `Query` or the row compiler. A new production family

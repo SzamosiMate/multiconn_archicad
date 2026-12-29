@@ -17,7 +17,9 @@ from multiconn_archicad.utilities.queries import (
     BooleanTest,
     ElementTypeInfo,
     ElementTypeTest,
+    ChoiceInput,
     FieldInfo,
+    NumberInput,
     InvalidPropertyTestError,
     IntegerTest,
     RealTest,
@@ -39,27 +41,22 @@ pytestmark = pytest.mark.unit
 PROPERTY_ID = "22222222-2222-4222-8222-222222222222"
 
 
-def test_describes_added_scalar_inputs_from_the_registered_test_schema():
+def test_an_added_operand_needs_an_input_description():
     class BoundedRealTest(RealTest):
         limit: float = 10
 
-    info = PropertyInfo(property_details(), Registry(BoundedRealTest))
+    with pytest.raises(TypeError, match="BoundedRealTest does not describe its inputs: limit"):
+        PropertyInfo(property_details(), Registry(BoundedRealTest)).describe_test_inputs(current_data={})
 
-    description = info.describe_test_inputs(current_data={})
-    assert description is not None
+    class DescribedRealTest(BoundedRealTest):
+        @classmethod
+        def inputs_for(cls, details):
+            return (*super().inputs_for(details), NumberInput(name="limit", label="Limit"))
+
+    description = PropertyInfo(property_details(), Registry(DescribedRealTest)).describe_test_inputs(current_data={})
     operator, value, limit = description.fields
     assert (operator.name, value.name, limit.name) == ("operator", "value", "limit")
     assert (operator.required, value.required, limit.required) == (True, True, False)
-    assert description.definitions["NumberOperator"]["enum"] == list(info.operators())
-    assert value.schema["type"] == "number"
-    assert limit.schema["default"] == 10
-    description.definitions.clear()
-    value.schema.clear()
-
-    fresh_description = info.describe_test_inputs(current_data={})
-    assert fresh_description is not None
-    assert fresh_description.definitions["NumberOperator"]["enum"]
-    assert fresh_description.fields[1].schema["type"] == "number"
 
 
 def test_builtin_element_type_choices_compile_through_the_field_description():
@@ -71,14 +68,15 @@ def test_builtin_element_type_choices_compile_through_the_field_description():
     (types_input,) = description.fields
     assert types_input.name == "types"
     assert types_input.required
-    assert [choice["title"] for choice in types_input.schema["oneOf"][:5]] == (
+    assert isinstance(types_input, ChoiceInput)
+    assert [choice.label for choice in types_input.choices[:5]] == (
         ["All Types", "3D Types", "2D Types", "3D Component Types", "3D Types with Components"]
     )
-    choice = next(choice for choice in types_input.schema["oneOf"] if choice["title"] == "Wall")
-    assert choice["const"] == ["Wall"]
-    assert all("Unknown" not in choice["const"] for choice in types_input.schema["oneOf"])
+    choice = next(choice for choice in types_input.choices if choice.label == "Wall")
+    assert choice.value == ["Wall"]
+    assert all("Unknown" not in choice.value for choice in types_input.choices)
 
-    data = {"types": choice["const"]}
+    data = {"types": choice.value}
     test = field.create_test(**data)
     assert test == ElementTypeTest(types=(tapir.ElementType.WALL,))
     row = QueryRow(predicate={**field.reference, "test": test.model_dump(mode="json")})
@@ -101,9 +99,9 @@ def test_element_type_presets_compile_and_save_concrete_types(title, types):
     field = ElementTypeInfo()
     description = field.describe_test_inputs(current_data={})
     (types_input,) = description.fields
-    choice = next(choice for choice in types_input.schema["oneOf"] if choice["title"] == title)
-    assert choice["const"] == [element_type.value for element_type in types]
-    test = field.create_test(types=choice["const"])
+    choice = next(choice for choice in types_input.choices if choice.label == title)
+    assert choice.value == [element_type.value for element_type in types]
+    test = field.create_test(types=choice.value)
     row = QueryRow(predicate={**field.reference, "test": test.model_dump(mode="json")})
     saved = QueryRows(rows=[row]).model_dump_json()
 
@@ -135,13 +133,13 @@ def test_element_type_editor_choices_do_not_restrict_the_test_schema():
 def test_element_type_preset_descriptions_are_independent_snapshots():
     field = ElementTypeInfo()
     first = field.describe_test_inputs(current_data={})
-    choice = next(option for option in first.fields[0].schema["oneOf"] if option["title"] == "3D Types")
-    choice["const"].clear()
+    choice = next(option for option in first.fields[0].choices if option.label == "3D Types")
+    choice.value.clear()
 
     second = field.describe_test_inputs(current_data={})
 
-    fresh = next(option for option in second.fields[0].schema["oneOf"] if option["title"] == "3D Types")
-    assert fresh["const"] == [element_type.value for element_type in TYPES_3D]
+    fresh = next(option for option in second.fields[0].choices if option.label == "3D Types")
+    assert fresh.value == [element_type.value for element_type in TYPES_3D]
 
 
 @pytest.mark.parametrize(
@@ -230,7 +228,7 @@ def test_real_editor_exposes_query_units_from_property_metadata(measure, unit, d
     inputs = info.describe_test_inputs(current_data={})
     value_input = next(item for item in inputs.fields if item.name == "value")
 
-    assert value_input.schema == value_schema
+    assert value_input == NumberInput(name="value", label="Value", unit=unit, description=description)
     assert value_schema.get("x-unit") == unit
     assert value_schema.get("description") == description
     if unit is None:
@@ -261,7 +259,7 @@ def test_integer_editor_describes_integer_input_and_compiles_saved_rows():
     description = info.describe_test_inputs(current_data={})
     operator, value = description.fields
     assert operator.required and value.required
-    assert value.schema["type"] == "integer"
+    assert value == NumberInput(name="value", label="Value", integer=True)
     test = info.create_test(operator="is", value=2**53 + 1)
     row = QueryRow(predicate={**info.reference, "test": test.model_dump(mode="json")})
 

@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping, Sequence
-from copy import deepcopy
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Generic, TypeVar
 from uuid import UUID
@@ -29,7 +28,15 @@ from .errors import (
     UnsupportedPropertyTypeError,
 )
 from .element_types import TYPES_2D, TYPES_3D, TYPES_3D_COMPONENTS, TYPES_3D_WITH_COMPONENTS, TYPES_ALL
-from .inputs import TestInput, TestInputs
+from .inputs import (
+    ChoiceInput,
+    InputChoice,
+    TestInput,
+    TestInputs,
+    TextInput,
+    TreeChoice,
+    TreeChoiceInput,
+)
 from .models import (
     ClassificationTest,
     DatabaseTest,
@@ -118,21 +125,30 @@ class FieldInfo(ABC, Generic[TestT]):
         """Describe the test and operand format, or return None when unsupported."""
         return self.test_model.model_json_schema() if self.supported else None
 
+    @abstractmethod
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        """Describe every input except the operator, whichever operator is chosen."""
+        ...
+
     def describe_test_inputs(self, current_data: Mapping[str, JsonValue]) -> TestInputs | None:
-        """Resolve active inputs against this field's schema without editing the draft."""
-        schema = self.test_schema()
-        if schema is None:
+        """Describe the inputs that are active for this draft, without editing it."""
+        if not self.supported:
             return None
 
+        operators = ChoiceInput(
+            name="operator",
+            label="Operator",
+            choices=tuple(InputChoice(operator, operator) for operator in self.operators()),
+        )
+        inputs = {item.name: item for item in (operators, *self.operand_inputs())}
         availability = self.test_model.input_availability(current_data)
-        snapshot = deepcopy(schema)
-        snapshot = self.test_model.resolve_input_schema(snapshot, current_data)
-        properties = snapshot["properties"]
+        undescribed = [name for name in availability.visible if name not in inputs]
+        if undescribed:
+            raise TypeError(f"{self.test_model.__name__} does not describe its inputs: {', '.join(undescribed)}")
         return TestInputs(
             fields=tuple(
-                TestInput(name, properties[name], name in availability.required) for name in availability.visible
+                replace(inputs[name], required=name in availability.required) for name in availability.visible
             ),
-            definitions=snapshot.get("$defs", {}),
             forbidden_fields=availability.forbidden,
         )
 
@@ -177,30 +193,25 @@ class ElementTypeInfo(FieldInfo[ElementTypeTest]):
         """Describe all valid concrete type combinations, independently of editor presets."""
         return self.test_model.model_json_schema()
 
-    def describe_test_inputs(self, current_data: Mapping[str, JsonValue]) -> TestInputs:
+    def operand_inputs(self) -> tuple[TestInput, ...]:
         """Offer individual types and named type sets in one single-choice input."""
-        description = super().describe_test_inputs(current_data)
-        assert description is not None
-        (types_input,) = description.fields
-        choices = [
-            {"const": [element_type.value for element_type in types], "title": title}
-            for title, types in (
-                ("All Types", TYPES_ALL),
-                ("3D Types", TYPES_3D),
-                ("2D Types", TYPES_2D),
-                ("3D Component Types", TYPES_3D_COMPONENTS),
-                ("3D Types with Components", TYPES_3D_WITH_COMPONENTS),
-            )
-        ]
-        choices.extend(
-            {"const": [element_type.value], "title": element_type.value}
+        presets = (
+            ("All Types", TYPES_ALL),
+            ("3D Types", TYPES_3D),
+            ("2D Types", TYPES_2D),
+            ("3D Component Types", TYPES_3D_COMPONENTS),
+            ("3D Types with Components", TYPES_3D_WITH_COMPONENTS),
+        )
+        single_types = (
+            (element_type.value, (element_type,))
             for element_type in ElementType
             if element_type is not ElementType.UNKNOWN
         )
-        return replace(
-            description,
-            fields=(replace(types_input, schema={**types_input.schema, "oneOf": choices}),),
+        choices = tuple(
+            InputChoice([element_type.value for element_type in types], label)
+            for label, types in (*presets, *single_types)
         )
+        return (ChoiceInput(name="types", label="Types", choices=choices),)
 
 
 class _LayerFieldInfo(FieldInfo[TestT]):
@@ -250,6 +261,10 @@ class _LayerChoiceInfo(_LayerFieldInfo[LayerChoiceTestT]):
             operand["enum"] = []
         return schema
 
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        choices = tuple(InputChoice(str(item.guid), item.name) for item in self.attributes)
+        return (ChoiceInput(name="value", label="Value", choices=choices),)
+
 
 class LayerInfo(_LayerChoiceInfo[LayerTest]):
     """Offer project layers as GUID-valued, name-labelled choices."""
@@ -270,6 +285,9 @@ class LayerNameInfo(_LayerFieldInfo[TextTest]):
     def test_model(self) -> type[TextTest]:
         return TextTest
 
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        return (TextInput(name="value", label="Value"),)
+
 
 class LayerCombinationInfo(_LayerChoiceInfo[LayerCombinationTest]):
     """Offer saved combinations as GUID-valued, name-labelled choices."""
@@ -289,6 +307,9 @@ class LayerCombinationNameInfo(_LayerFieldInfo[TextTest]):
     @property
     def test_model(self) -> type[TextTest]:
         return TextTest
+
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        return (TextInput(name="value", label="Value"),)
 
 
 class _DatabaseFieldInfo(FieldInfo[TestT]):
@@ -347,6 +368,10 @@ class DatabaseInfo(_DatabaseFieldInfo[DatabaseTest]):
         ]
         return schema
 
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        roots = _build_tree(self.items, lambda item: item.label)
+        return (TreeChoiceInput(name="value", label="Value", roots=roots),)
+
     def describe(self) -> dict[str, Any]:
         return {
             **super().describe(),
@@ -374,6 +399,9 @@ class DatabaseNameInfo(_DatabaseFieldInfo[TextTest]):
     def test_model(self) -> type[TextTest]:
         return TextTest
 
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        return (TextInput(name="value", label="Value"),)
+
 
 class DatabaseReferenceIdInfo(_DatabaseFieldInfo[TextTest]):
     """Describe text matching against the IDs shown before those names."""
@@ -383,6 +411,9 @@ class DatabaseReferenceIdInfo(_DatabaseFieldInfo[TextTest]):
     @property
     def test_model(self) -> type[TextTest]:
         return TextTest
+
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        return (TextInput(name="value", label="Value"),)
 
 
 _ENUM_DATA_TYPES = {
@@ -487,6 +518,9 @@ class PropertyInfo(_PropertyMetadata):
             )
         test.validate_for(self._details)
 
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        return self._test_model.inputs_for(self._details)
+
     def test_schema(self) -> dict[str, Any]:
         """Return the selected family's metadata-aware test schema."""
         return self._test_model.schema_for(self._details)
@@ -511,6 +545,9 @@ class UnsupportedPropertyInfo(_PropertyMetadata):
     def test_model(self) -> type[PropertyTestModel]:
         raise UnsupportedPropertyTypeError(self._reason)
 
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        raise UnsupportedPropertyTypeError(self._reason)
+
     def validate(self, test: PropertyTestModel) -> None:
         raise UnsupportedPropertyTypeError(self._reason)
 
@@ -525,6 +562,22 @@ class ClassificationItemInfo:
     description: str
     parent_id: UUID | None
     children: tuple[UUID, ...]
+
+
+def _classification_label(item: ClassificationItemInfo) -> str:
+    return " / ".join(part for part in (item.code, item.name) if part)
+
+
+def _build_tree[ItemT: (ClassificationItemInfo, DatabaseItemInfo)](
+    items: Sequence[ItemT], label: Callable[[ItemT], str]
+) -> tuple[TreeChoice, ...]:
+    """Nest items by their child links, keeping their order."""
+    by_id = {item.item_id: item for item in items}
+
+    def build(item: ItemT) -> TreeChoice:
+        return TreeChoice(str(item.item_id), label(item), tuple(build(by_id[child]) for child in item.children))
+
+    return tuple(build(item) for item in items if item.parent_id is None)
 
 
 class ClassificationInfo(FieldInfo[ClassificationTest]):
@@ -602,15 +655,16 @@ class ClassificationInfo(FieldInfo[ClassificationTest]):
 
     def test_schema(self) -> dict[str, Any]:
         schema = self.test_model.model_json_schema()
-        choices = [
-            {"const": str(item.item_id), "title": " / ".join(part for part in (item.code, item.name) if part)}
-            for item in self._items.values()
-        ]
+        choices = [{"const": str(item.item_id), "title": _classification_label(item)} for item in self._items.values()]
         if choices:
             schema["properties"]["value"]["oneOf"] = choices
         else:
             schema["properties"]["value"]["not"] = {}
         return schema
+
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        roots = _build_tree(self.items, _classification_label)
+        return (TreeChoiceInput(name="value", label="Value", roots=roots),)
 
     def describe(self) -> dict[str, Any]:
         return {
