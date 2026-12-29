@@ -18,6 +18,8 @@ from multiconn_archicad.orchestration.project_changes import ChangeKind
 pytestmark = pytest.mark.unit
 
 SET, REMOVE = "SetElementNotificationClient", "RemoveElementNotificationClient"
+# Only a hang should reach this limit. CI runners can pause for a few seconds.
+WAIT = 10
 
 
 class FakeArchicad:
@@ -57,7 +59,7 @@ class FakeArchicad:
             f"POST {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
             f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n"
         )
-        with socket.create_connection(("127.0.0.1", self.registration["port"]), timeout=2) as connection:
+        with socket.create_connection(("127.0.0.1", self.registration["port"]), timeout=WAIT) as connection:
             connection.sendall(request.encode() + body)
             return connection.recv(100)
 
@@ -84,7 +86,7 @@ class Recorder:
         self._arrived.set()
 
     def next(self):
-        assert self._arrived.wait(2), "no change arrived"
+        assert self._arrived.wait(WAIT), "no change arrived"
         self._arrived.clear()
         return self.changes[-1]
 
@@ -171,7 +173,7 @@ def test_irrelevant_unknown_and_malformed_messages_are_ignored(two):
     archicad.send({"newElement": {}})
     archicad.send({"attributesChanged": {}}, client_id="someone else")
     assert b" 404 " in archicad.send({"attributesChanged": {}}, path="/other")
-    with socket.create_connection(("127.0.0.1", archicad.registration["port"]), timeout=2) as connection:
+    with socket.create_connection(("127.0.0.1", archicad.registration["port"]), timeout=WAIT) as connection:
         connection.sendall(b"POST /element_notification HTTP/1.1\r\nContent-Length: 3\r\n\r\n{{{")
         connection.recv(100)
 
@@ -316,7 +318,7 @@ def test_callbacks_use_the_dispatcher_and_unsubscribe_drops_queued_changes(two):
     )
     stop = events.subscribe_project_changed(recorder)
     archicad.send({"attributesChanged": {}})
-    assert scheduled.wait(2)
+    assert scheduled.wait(WAIT)
     assert recorder.changes == []
     stop()
     tasks.pop()()
