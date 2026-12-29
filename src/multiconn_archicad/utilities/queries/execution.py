@@ -61,7 +61,7 @@ def list_query_candidates(
     None means unrestricted; an empty bound means nothing can match. Keep all
     original predicates for evaluation after listing.
     """
-    type_bound = query.where.candidate_types()
+    type_bound = query.where.candidates().types
     if type_bound == frozenset():
         return []
     database_list = (
@@ -104,7 +104,7 @@ def execute_query_candidates(
             seen.add(element.elementId.guid)
             unique_candidates.append(element)
 
-    type_bound = query.where.candidate_types()
+    type_bound = query.where.candidates().types
     eligible_candidates = _narrow_candidates(api, unique_candidates, type_bound)
     context = _build_query_context(api, builder, eligible_candidates, type_bound)
     outcomes = _evaluate_candidates(query.where, unique_candidates, eligible_candidates, context)
