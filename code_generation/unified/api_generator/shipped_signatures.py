@@ -16,6 +16,35 @@ CORE_METHODS = {"tapir": "post_tapir_command", "official": "post_command"}
 class ShippedMethod(TypedDict):
     parameters: list[str]
     returns: str | None
+    return_field: str | None
+
+
+def _return_field(method: ast.FunctionDef) -> str | None:
+    """Read the actual projection, including the batch adapter used by split writes."""
+    returns = [node.value for node in ast.walk(method) if isinstance(node, ast.Return)]
+    if len(returns) != 1:
+        raise ValueError(f"Review shipped return paths for {method.name}")
+    value = returns[0]
+    if (
+        isinstance(value, ast.Attribute)
+        and isinstance(value.value, ast.Name)
+        and value.value.id == "validated_response"
+    ):
+        return value.attr
+    if isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and value.func.attr == "validate_python":
+        value = value.args[0]
+        if (
+            isinstance(value, ast.Call)
+            and ast.unparse(value.func) == "response_dict.get"
+            and len(value.args) == 1
+            and isinstance(value.args[0], ast.Constant)
+            and isinstance(value.args[0].value, str)
+        ):
+            return value.args[0].value
+    # Direct responses, no-value methods and dedicated parsers have no field projection.
+    if isinstance(value, ast.Attribute) or isinstance(value, ast.Subscript):
+        raise ValueError(f"Unsupported shipped return projection for {method.name}")
+    return None
 
 
 def extract_signatures(source_text: str, core_method: str) -> dict[str, dict[str, ShippedMethod]]:
@@ -49,6 +78,7 @@ def extract_signatures(source_text: str, core_method: str) -> dict[str, dict[str
             methods[method.name] = {
                 "parameters": params,
                 "returns": ast.unparse(method.returns) if method.returns else None,
+                "return_field": _return_field(method),
             }
     return signatures
 

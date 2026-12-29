@@ -4,6 +4,7 @@ from typing import get_type_hints
 from unittest.mock import MagicMock
 from uuid import UUID
 
+from multiconn_archicad.clients.unified_api.tapir.navigator import NavigatorCommands
 from multiconn_archicad.clients.unified_api.tapir.property import PropertyCommands
 from multiconn_archicad.clients.unified_api.tapir.project import ProjectCommands
 from multiconn_archicad.models.tapir.types import (
@@ -13,6 +14,7 @@ from multiconn_archicad.models.tapir.types import (
     ElementPropertyValueWithValue,
     PropertyId,
     PropertyValue,
+    WouldDeleteExecutionResult,
 )
 from code_generation.unified.api_generator.shipped_signatures import extract_signatures, load_shipped_signatures
 
@@ -49,8 +51,12 @@ class ProjectCommands:
 """
     assert extract_signatures(source, "post_tapir_command") == {
         "SaveAsModuleFile": {
-            "save_as_module_file": {"parameters": ["path", "elements", "*", "overwrite"], "returns": "None"},
-            "save_as_module_file_dry_run": {"parameters": ["path"], "returns": "str"},
+            "save_as_module_file": {
+                "parameters": ["path", "elements", "*", "overwrite"],
+                "returns": "None",
+                "return_field": None,
+            },
+            "save_as_module_file_dry_run": {"parameters": ["path"], "returns": "str", "return_field": None},
         }
     }
 
@@ -65,6 +71,46 @@ def test_generator_preserves_shipped_order_and_keyword_only_arguments():
         signature = ast.parse(generated["method_code"]).body[0].args
         assert [arg.arg for arg in signature.args] == ["self", "module_file_path", "elements"]
         assert [arg.arg for arg in signature.kwonlyargs] == ["overwrite"]
+
+
+def test_snapshot_tracks_direct_and_adapter_projections():
+    shipped = load_shipped_signatures()["tapir"]
+    assert shipped["CreatePropertyDefinitions"]["create_property_definitions"]["return_field"] == "propertyIds"
+    assert shipped["DeleteElements"]["delete_elements"]["return_field"] == "executionResults"
+    assert shipped["DeleteElements"]["delete_elements_dry_run"]["return_field"] is None
+
+
+def test_property_definitions_keep_list_and_expose_warnings_on_companion():
+    core = MagicMock()
+    core.post_tapir_command.return_value = {
+        "propertyIds": [{"propertyId": {"guid": str(UUID(int=1))}}],
+        "warnings": ["Setting ignored"],
+    }
+    api = PropertyCommands(core)
+    ids = api.create_property_definitions([])
+    assert ids[0].propertyId.guid == UUID(int=1)
+    core.post_tapir_command.assert_called_once_with("CreatePropertyDefinitions", {"propertyDefinitions": []})
+    core.post_tapir_command.reset_mock()
+    result = api.create_property_definitions_result([])
+    assert result.propertyIds == ids and result.warnings == ["Setting ignored"]
+    core.post_tapir_command.assert_called_once_with("CreatePropertyDefinitions", {"propertyDefinitions": []})
+
+
+def test_navigator_companion_preserves_explicit_dry_run_and_preview_items():
+    core = MagicMock()
+    core.post_tapir_command.return_value = {
+        "dryRun": True,
+        "executionResults": [{"success": True, "wouldDelete": True}],
+    }
+    api = NavigatorCommands(core)
+    payload = {"navigatorItemIds": [], "dryRun": True, "deleteSubsetContents": True}
+    items = api.delete_navigator_items([], dry_run=True, delete_subset_contents=True)
+    assert isinstance(items[0], WouldDeleteExecutionResult)
+    core.post_tapir_command.assert_called_once_with("DeleteNavigatorItems", payload)
+    core.post_tapir_command.reset_mock()
+    result = api.delete_navigator_items_result([], dry_run=True, delete_subset_contents=True)
+    assert result.dryRun and result.executionResults == items
+    core.post_tapir_command.assert_called_once_with("DeleteNavigatorItems", payload)
 
 
 def test_library_part_creation_keeps_shipped_positional_order_before_new_origin():
