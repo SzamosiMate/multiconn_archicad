@@ -94,7 +94,7 @@ def test_query_json_must_be_parsed_before_calling_the_utility(project, entry):
 @pytest.mark.parametrize("installed", ["1.8.0", "2.0.0rc1"])
 def test_execution_requires_tapir_2_before_discovery_even_for_empty_input(project, entry, installed):
     project.api.tapir.application.get_add_on_version.return_value = installed
-    with pytest.raises(MulticonnArchicadError, match="require Tapir 2.0.0 or newer"):
+    with pytest.raises(MulticonnArchicadError, match="require Tapir 2.0.1 or newer"):
         invoke(project, entry, wall_query(), [])
     project.api.tapir.property.get_all_properties.assert_not_called()
 

@@ -184,7 +184,7 @@ def test_grouping_keeps_duplicates_and_empty_keys():
 
 def _configure_3d_population(api: MagicMock, elements: list[tapir.ElementIdArrayItem]) -> None:
     api.read_header_metadata.return_value = None
-    api.tapir.application.get_add_on_version.return_value = "2.0.0"
+    api.tapir.application.get_add_on_version.return_value = "2.0.1"
     api.tapir.element.get_elements_by_type.side_effect = lambda element_type, **_: (
         _elements_response(*elements) if element_type is tapir.ElementType.WALL else _elements_response()
     )

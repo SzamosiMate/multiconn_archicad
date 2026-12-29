@@ -71,7 +71,7 @@ def test_browse_scope_hides_fundamental_fields_but_resolves_exact_references(met
     api = MagicMock()
     api.utilities = Utilities(api)
     api.read_header_metadata.return_value = None
-    api.tapir.application.get_add_on_version.return_value = "2.0.0"
+    api.tapir.application.get_add_on_version.return_value = "2.0.1"
     api.official.basic.get_product_info.return_value.version = archicad_major
     api.tapir.property.get_all_properties.return_value = GetAllPropertiesResult(properties=[*metadata, custom])
     # Archicad 25 has no API.GetAllPropertyIds, so the names have to be resolved.
@@ -123,7 +123,7 @@ def test_browse_scope_uses_all_properties_directly_from_archicad_28(metadata, ar
     api.utilities = Utilities(api)
     api.read_header_metadata.return_value = HeaderMetadata(
         product_info=ProductInfo(version=archicad_major, buildNumber=3001, languageCode="INT"),
-        tapir_info=TapirInfo(version="2.0.0"),
+        tapir_info=TapirInfo(version="2.0.1"),
         archicad_id=PendingResponse(),
         archicad_location=PendingResponse(),
     )
@@ -286,7 +286,7 @@ def test_api_failures_propagate_instead_of_becoming_an_empty_catalogue():
 def test_combined_discovery_checks_tapir_support_before_reading_fields(project, rows):
     project.api.tapir.application.get_add_on_version.return_value = "1.8.0"
 
-    with pytest.raises(MulticonnArchicadError, match="require Tapir 2.0.0 or newer"):
+    with pytest.raises(MulticonnArchicadError, match="require Tapir 2.0.1 or newer"):
         project.api.utilities.element.discover_query_fields(rows)
 
     project.api.tapir.property.get_all_properties.assert_not_called()

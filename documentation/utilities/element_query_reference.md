@@ -286,7 +286,7 @@ alone does not prove an operand belongs to the chosen classification system.
 
 `api.utilities.element.find_elements(query)` and `find_elements_result(query)`
 share the same candidate listing and evaluation path. Query execution requires
-Tapir **2.0.0 or newer**.
+Tapir **2.0.1 or newer**.
 
 Default listing arguments are:
 

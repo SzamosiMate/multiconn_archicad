@@ -46,7 +46,7 @@ Install the Tapir Add-On as part of your setup.
 - [Query editor integration](utilities/element_query_editing.md)
 - [Compatibility](reference/compatibility.md)
 
-Query discovery and execution require Tapir 2.0.0 or newer. Individual commands
+Query discovery and execution require Tapir 2.0.1 or newer. Individual commands
 and utilities can have different requirements; check the relevant guide.
 
 ## Contributing

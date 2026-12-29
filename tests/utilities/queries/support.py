@@ -82,7 +82,7 @@ class FakeProject:
                 UNAVAILABLE: cell_error("Not available or not evaluated property", False),
             }.get(guid, "False")
         self.api.read_header_metadata.return_value = None
-        self.api.tapir.application.get_add_on_version.return_value = "2.0.0"
+        self.api.tapir.application.get_add_on_version.return_value = "2.0.1"
         common = {
             "propertyType": "Custom",
             "propertyGroupName": "Example",
