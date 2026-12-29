@@ -84,7 +84,7 @@ def test_builtin_element_type_choices_compile_through_the_field_description():
     row = QueryRow(predicate={**field.reference, "test": test.model_dump(mode="json")})
     result = build_query(QueryRows(rows=[row]))
     assert result.query is not None, result.issues
-    assert result.query.where.candidate_types() == frozenset({tapir.ElementType.WALL})
+    assert result.query.where.candidates().types == frozenset({tapir.ElementType.WALL})
 
 
 @pytest.mark.parametrize(
@@ -112,7 +112,7 @@ def test_element_type_presets_compile_and_save_concrete_types(title, types):
 
     assert result.query is not None, result.issues
     assert result.query.where.test.types == types
-    assert result.query.where.candidate_types() == frozenset(types)
+    assert result.query.where.candidates().types == frozenset(types)
     assert "types" in restored.rows[0].predicate["test"]
 
 

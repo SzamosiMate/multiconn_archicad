@@ -190,7 +190,7 @@ def test_type_source_reads_distinct_sets_once_and_one_context_serves_multiple_el
     context = builder.build(api, candidates)
 
     assert api.tapir.element.filter_elements.call_count == 2
-    assert context.data(TYPE_MEMBERSHIP)[wall.candidate_types()] == frozenset({FIRST})
+    assert context.data(TYPE_MEMBERSHIP)[wall.candidates().types] == frozenset({FIRST})
     assert wall.evaluate(context, FIRST).value is True
     assert wall.evaluate(context, SECOND).value is False
     assert slab.evaluate(context, SECOND).value is True

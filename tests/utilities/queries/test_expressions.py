@@ -177,7 +177,7 @@ class TestBooleanExpressions:
     def test_multiple_type_predicates_use_their_own_membership_results(self):
         wall = ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL,)))
         slab = ElementTypePredicate(test=ElementTypeTest(types=(ElementType.SLAB,)))
-        context = make_context(type_matches={wall.candidate_types(): False, slab.candidate_types(): True})
+        context = make_context(type_matches={wall.candidates().types: False, slab.candidates().types: True})
 
         assert wall.evaluate(context, ELEMENT).value is False
         assert slab.evaluate(context, ELEMENT).value is True
@@ -216,7 +216,7 @@ class TestPreparedInputs:
     def test_type_only_query_needs_no_property_reads(self, actual, expected):
         node = ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL, ElementType.DOOR)))
 
-        result = node.evaluate(make_context(type_matches={node.candidate_types(): actual in node.test.types}), ELEMENT)
+        result = node.evaluate(make_context(type_matches={node.candidates().types: actual in node.test.types}), ELEMENT)
 
         assert result.is_success
         assert result.value is expected
@@ -252,4 +252,4 @@ class TestCandidateTypeBounds:
         ],
     )
     def test_candidate_type_bounds_are_safe_intersections_and_unions(self, node, expected):
-        assert node.candidate_types() == expected
+        assert node.candidates().types == expected

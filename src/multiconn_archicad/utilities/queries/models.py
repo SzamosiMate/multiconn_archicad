@@ -12,7 +12,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from enum import StrEnum
+from functools import reduce
 from math import isclose, isfinite
+from operator import and_, or_
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, Self, TypeAlias, assert_never, cast
 from uuid import UUID
 
@@ -29,6 +31,7 @@ from multiconn_archicad.models.tapir.types import (
 from multiconn_archicad.utilities.results.batch_results import BatchError, BatchRow, BatchSlot
 from multiconn_archicad.utilities.results.property_errors import PropertyUnavailableError, PropertyUndefinedError
 
+from .candidates import Candidates
 from .context import ContextBuilder, EvaluationContext
 from .errors import InvalidPropertyTestError
 from .inputs import InputAvailability
@@ -651,7 +654,15 @@ PropertyTest: TypeAlias = Annotated[
 ]
 
 
-class PropertyPredicate(_QueryModel):
+class _FieldPredicate(_QueryModel):
+    """Test one field of an element."""
+
+    def candidates(self) -> Candidates:
+        """Bound the possible matches; most fields set no limit."""
+        return Candidates()
+
+
+class PropertyPredicate(_FieldPredicate):
     """Apply a typed test to a property referenced by its project GUID."""
 
     kind: Literal["property"] = "property"
@@ -663,10 +674,6 @@ class PropertyPredicate(_QueryModel):
     ) -> tuple[QueryValidationIssue, ...]:
         """Validate this property's reference and test against captured metadata."""
         return context.check_field(FieldCheck(predicate=self, location=location))
-
-    def candidate_types(self) -> frozenset[ElementType] | None:
-        """A property comparison alone imposes no element-type restriction."""
-        return None
 
     def field_references(self) -> tuple[Mapping[str, object], ...]:
         """Declare the property metadata needed for validation."""
@@ -687,7 +694,7 @@ class PropertyPredicate(_QueryModel):
         return result
 
 
-class ClassificationPredicate(_QueryModel):
+class ClassificationPredicate(_FieldPredicate):
     """Test an element's assignment in one classification system."""
 
     kind: Literal["classification"] = "classification"
@@ -699,9 +706,6 @@ class ClassificationPredicate(_QueryModel):
     ) -> tuple[QueryValidationIssue, ...]:
         """Validate this system reference and test against its captured tree."""
         return context.check_field(FieldCheck(predicate=self, location=location))
-
-    def candidate_types(self) -> frozenset[ElementType] | None:
-        return None
 
     def field_references(self) -> tuple[Mapping[str, object], ...]:
         """Declare the system/tree metadata needed for validation and evaluation."""
@@ -777,7 +781,7 @@ class LayerCombinationTest(_AttributeIdentityTest):
         return self.evaluate_membership(layer_guid in visible_layers)
 
 
-class _LayerPredicate(_QueryModel):
+class _LayerPredicate(_FieldPredicate):
     """Load raw layer data; concrete predicates apply comparisons in evaluate()."""
 
     kind: str
@@ -788,9 +792,6 @@ class _LayerPredicate(_QueryModel):
         self, context: QueryValidationContext, location: tuple[str | int, ...] = ("where",)
     ) -> tuple[QueryValidationIssue, ...]:
         return context.check_builtin(self.kind, self.test, location)
-
-    def candidate_types(self) -> frozenset[ElementType] | None:
-        return None
 
     def field_references(self) -> tuple[Mapping[str, object], ...]:
         return ({"kind": self.kind},)
@@ -880,7 +881,7 @@ class LayerCombinationNamePredicate(_LayerPredicate):
         )
 
 
-class ElementTypePredicate(_QueryModel):
+class ElementTypePredicate(_FieldPredicate):
     """Match one or more Archicad element types."""
 
     kind: Literal["element_type"] = "element_type"
@@ -892,9 +893,9 @@ class ElementTypePredicate(_QueryModel):
         """Require no metadata: Pydantic already checked element-type choices."""
         return ()
 
-    def candidate_types(self) -> frozenset[ElementType]:
+    def candidates(self) -> Candidates:
         """Only the declared types can satisfy this predicate."""
-        return frozenset(self.test.types)
+        return Candidates(types=frozenset(self.test.types))
 
     def field_references(self) -> tuple[Mapping[str, object], ...]:
         """Element types need no project metadata discovery."""
@@ -902,11 +903,11 @@ class ElementTypePredicate(_QueryModel):
 
     def prepare(self, builder: ContextBuilder, *, fields: QueryFieldCatalogue | None = None) -> None:
         """Request membership for this distinct set of element types."""
-        builder.require(TYPE_MEMBERSHIP, self.candidate_types())
+        builder.require(TYPE_MEMBERSHIP, frozenset(self.test.types))
 
     def evaluate(self, context: EvaluationContext, element_id: UUID, *, path: str = "where") -> BatchSlot[bool]:
         """Use this predicate's supplied FilterElements membership result."""
-        return BatchSlot.success(element_id in context.data(TYPE_MEMBERSHIP)[self.candidate_types()])
+        return BatchSlot.success(element_id in context.data(TYPE_MEMBERSHIP)[frozenset(self.test.types)])
 
 
 class AllOf(_QueryModel):
@@ -925,14 +926,9 @@ class AllOf(_QueryModel):
             for issue in child.validate_fields(context, (*location, "items", index))
         )
 
-    def candidate_types(self) -> frozenset[ElementType] | None:
-        """Intersect restrictions; unrestricted children add no restriction."""
-        result: frozenset[ElementType] | None = None
-        for child in self.items:
-            types = child.candidate_types()
-            if types is not None:
-                result = types if result is None else result & types
-        return result
+    def candidates(self) -> Candidates:
+        """Intersect the limits of the children."""
+        return reduce(and_, (child.candidates() for child in self.items))
 
     def field_references(self) -> tuple[Mapping[str, object], ...]:
         """Collect every child's metadata references, even for impossible branches."""
@@ -967,15 +963,9 @@ class AnyOf(_QueryModel):
             for issue in child.validate_fields(context, (*location, "items", index))
         )
 
-    def candidate_types(self) -> frozenset[ElementType] | None:
-        """Union restrictions; an unrestricted child makes the group unrestricted."""
-        result: frozenset[ElementType] = frozenset()
-        for child in self.items:
-            types = child.candidate_types()
-            if types is None:
-                return None
-            result |= types
-        return result
+    def candidates(self) -> Candidates:
+        """Unite the limits; a child without a limit removes it."""
+        return reduce(or_, (child.candidates() for child in self.items))
 
     def field_references(self) -> tuple[Mapping[str, object], ...]:
         """Collect every child's metadata references, regardless of Boolean semantics."""
