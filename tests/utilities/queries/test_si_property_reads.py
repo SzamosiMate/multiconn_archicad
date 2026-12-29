@@ -13,7 +13,7 @@ from .support import HEIGHT, TALL, element, guids, property_details
 pytestmark = pytest.mark.unit
 
 
-def make_api(*, version="2.0.0", measure="Length", canonical="3.125", value_type="Real"):
+def make_api(*, version="2.0.1", measure="Length", canonical="3.125", value_type="Real"):
     core = MagicMock()
 
     def command(name, parameters=None):

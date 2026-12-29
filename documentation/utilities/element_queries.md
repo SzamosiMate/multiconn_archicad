@@ -7,7 +7,7 @@ field-driven editors and unfinished drafts.
 
 ## Requirements and current limits
 
-- Install MultiConn Archicad in your Python project and Tapir **2.0.0 or newer**
+- Install MultiConn Archicad in your Python project and Tapir **2.0.1 or newer**
   in the target Archicad instance. Query discovery and execution check this requirement.
 - The default search covers the **main/floor-plan database**, regardless of the
   active window. It covers all stories and adds no visibility/editability filter.

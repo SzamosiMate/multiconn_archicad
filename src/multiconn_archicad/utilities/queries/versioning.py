@@ -16,7 +16,8 @@ if TYPE_CHECKING:
     from multiconn_archicad.orchestration.header_state import HeaderMetadata
 
 QUERY_SCHEMA_VERSION = "1.0"
-MIN_QUERY_TAPIR_VERSION = "2.0.0"
+# 2.0.1 lists the model elements a section shows by type as well as without one.
+MIN_QUERY_TAPIR_VERSION = "2.0.1"
 
 
 def require_query_tapir_version(api: UnifiedApi, metadata: HeaderMetadata | None) -> None:
