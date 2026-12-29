@@ -12,7 +12,7 @@ CONDITIONAL_OBJECT_MODELS = {
         "ActiveGraphicalOverrideCombinationByName": ("name",),
     },
     "Hole2D": {"Hole2DWithOutline": ("polygonOutline",), "Hole2DWithLegacyCoordinates": ("polygonCoordinates",)},
-    "TextData": {"TextDataWithText": ("text",), "TextDataWithRuns": ("runs",)},
+    "TextCreationData": {"TextDataWithText": ("text",), "TextDataWithRuns": ("runs",)},
     "FindModelViewOptionParameters": {
         "ModelViewOptionById": ("modelViewOptionId",),
         "ModelViewOptionByName": ("name",),
@@ -58,7 +58,7 @@ CONDITIONAL_OBJECT_MODELS = {
 }
 
 CONDITIONAL_OBJECT_LOCATIONS = {
-    ("CreateTextsParameters", "properties", "textsData", "items"): "TextData",
+    ("CreateTextsParameters", "properties", "textsData", "items"): "TextCreationData",
     ("MeasureTextsParameters", "properties", "texts", "items"): "TextMeasurementData",
     (
         "GetModelViewOptionDetailsParameters",

@@ -17,6 +17,7 @@ def main():
     # Apply the necessary cleaning steps.
     content = fix_root_model_unions_to_type_alias(content)
     content = restore_collapsed_named_unions(content)
+    content = restore_public_lists(content)
     content = restore_open_object_configs(content)
     content = restore_nonempty_records(content)
     content = configure_conditional_objects(content)
@@ -54,6 +55,10 @@ def fix_root_model_unions_to_type_alias(content: str) -> str:
             ):
                 continue
             constraints = [kw for kw in field.value.keywords if kw.arg not in {"description", "title", "default"}]
+            # UUID parses the wire string itself. Avoid an empty Annotated wrapper
+            # after pattern removal so public UUID aliases remain usable in isinstance.
+            if inner_type == "UUID":
+                constraints = [kw for kw in constraints if kw.arg != "pattern"]
             if constraints:
                 metadata = ast.unparse(ast.Call(func=ast.Name(id="Field"), args=[], keywords=constraints))
                 inner_type = f"Annotated[{inner_type}, {metadata}]"
@@ -125,6 +130,24 @@ def restore_collapsed_named_unions(content: str) -> str:
         content = content.rstrip() + "\n\n\n" + "\n\n\n".join(aliases) + "\n"
     else:
         print("    - No collapsed named union aliases needed restoring.")
+    return content
+
+
+def restore_public_lists(content: str) -> str:
+    """Keep selected public lists when the generator inlines their only use."""
+    definitions = json.loads(tapir_paths.MASTER_SCHEMA_OUTPUT.read_text(encoding="utf-8"))["$defs"]
+    for name in ("DatabaseIdsOrErrors", "GDLParameterReadBackList"):
+        schema = definitions[name]
+        if (
+            schema.get("type") != "array"
+            or schema.keys() - {"type", "items", "description", "title"}
+            or schema["items"].keys() != {"$ref"}
+            or not schema["items"]["$ref"].startswith("#/$defs/")
+        ):
+            raise ValueError(f"Review constraints before restoring {name}")
+        item = schema["items"]["$ref"].removeprefix("#/$defs/")
+        if not re.search(rf"^(?:class )?{name}[( :]", content, re.MULTILINE):
+            content = content.rstrip() + f"\n\n\n{name}: TypeAlias = list[{item}]\n"
     return content
 
 

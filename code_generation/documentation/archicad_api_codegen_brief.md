@@ -66,32 +66,14 @@ With `--check-reproducibility`, the complete Tapir stage sequence runs a second 
 
 | Stage | Purpose |
 | --- | --- |
-| Permanent | Established creation/modification item-naming lists, preserving the upstream contract |
 | Breaking permanent | Confirmed intentional client contract differences |
 | Breaking source review | Shape-changing differences whose justification remains unresolved |
-| Temporary | Other schema-specific named extractions, shared schemas/enums and corrections, with release-retirement conditions |
-| Reference-validation gated | Client refinements of originally inline input `oneOf`/`anyOf` alternatives; withheld upstream until Tapir PR #2520 merges |
-| Permanent conditional naming | Required-only variant names; runs after Temporary and reference-validation-gated producers |
+| Temporary | Creation and modification items, other named extractions, shared schemas and enums, and corrections pending released adoption |
+| Permanent conditional naming | Stable names for required-only alternatives after Temporary producers |
 
-`apply_ref_validation_gated_patches` remains active in local generation: MultiConn's
-`#/$defs/…` references resolve within its consolidated schema. Its upstream gate
-targets the pattern reverted by [Tapir #3211](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3211):
-replacing alternatives of a union written inline in a command input schema with
-bare references. Trace through local enclosing-record extractions to the original
-input location, and keep dependent operations with their gated producer. Ordinary
-definition extractions and unions inside existing shared definitions remain
-eligible; this is not a gate on every input-reachable reference.
+Creation and modification item naming, including similar connection payloads, is Temporary. Extract the item before replacing or naming nested fields in it. Include the original array path in upstream review. Retire the patch once the released documentation supplies an equivalent definition and references it from every affected command. If the released name differs, preserve the published client name with an alias.
 
-The two active operations name `MarkerParameterUpdateByName` and
-`MarkerParameterUpdateByIndex`, originally at
-`SetMarkerParametersOfElementsParameters/elementsWithMarkerParameters/items/markerParameters/items/oneOf`.
-Only reconsider their upstream publication after
-[#2520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2520) has merged,
-with the corrected native reference handling and relevant union regression cases
-verified. A source merge does not retire the client patches: release adoption must
-still confirm equivalent definitions and all consumer references.
-
-The reviewed policy defaults to Temporary, with established creation/modification naming and required-only conditional branch naming as Permanent client policies. Genuinely distinct union-branch extractions remain ordinary Temporary unless the inline-input-union gate applies, as do generator-name fixes and shared-schema/enum producers and consumers. Generic cleaner, audit and helper repairs remain generator implementation changes. Valid inline schemas are not inherently defective. When upstream adopts an equivalent definition with a different name, review the contract, retire the Temporary patch and retain necessary public-name compatibility aliases. Correct only the necessary part of a name.
+Required-only conditional naming remains Permanent. Other non-breaking schema refinements default to Temporary, including genuinely distinct union alternatives, generator naming fixes and shared definitions. Generic cleaner, audit and helper repairs belong in the generator. See [active tracking](schema-patch-tracking.md) for retirement conditions.
 
 Keep creation, modification and response types separate when fields, requiredness or constraints differ. Reuse definitions only when concept and contract match. Put model-specific repairs in schema patches and general generator repairs in cleaners. Document dependencies when a reference points to a definition extracted in a later stage.
 
@@ -139,7 +121,13 @@ Unified return annotations and validation describe responses after `CoreCommands
 
 Wire schemas, Pydantic models and TypedDicts retain the full response contract. Generated method tests use copied response schemas restricted to values the core can return; optional root error fields can only be absent or null. Parameter and model tests continue to exercise the wire schemas.
 
-Return shape is part of the Python API: a one-field response model is unwrapped, a multi-field model is returned as a model, an empty response model yields `None`, and alias/union results are validated directly. An optional second response field can therefore change a unified return shape even when upstream acceptance changes additively. Review behavior as well as annotations.
+### Published response shapes
+
+For a new standard method, unwrap a single completed response field, return a multi-field model whole and return `None` for an empty response model. Validate aliases and unions directly. A refresh with `python -m code_generation.unified.api_generator.shipped_signatures <release-tag>` records the field returned by each shipped method in `return_field`. The extractor reads the actual method body, including batch adapters. A null value means no direct field extraction. Dedicated parsers and dry-run handling keep their own rules.
+
+On later releases, preserve a published field even if the response gains optional or required siblings. Validate the full model before extracting the field. Generate a `_result` method with the same arguments and wire command for callers who need the complete response. Either method executes the command once. Choose one per operation, especially for writes. For example, `create_property_definitions` returns the ID/error list and `create_property_definitions_result` returns the model including optional warnings.
+
+Keep already published full responses intact even if only one field remains. Retain shipped companions in subsequent snapshots. A missing field or duplicate method name blocks generation. Review diagnostics for changed field annotations and inspect referenced models separately. Preserving a list does not guarantee its items have the same types.
 
 If stale unified imports prevent generation after a finalized Tapir rename, confirm the missing name from the traceback. Remove only that stale import as a bootstrap, then immediately regenerate to replace the temporary edit. Do not routinely edit generated methods or remove imports speculatively.
 

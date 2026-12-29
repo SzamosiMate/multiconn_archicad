@@ -13,7 +13,7 @@ from .types import (
     ActiveGraphicalOverrideCombinationByName,
     ActiveRenovationFilterById,
     ActiveRenovationFilterByName,
-    AddOnViewpointData,
+    AddOnViewpointCreationData,
     AddOnViewpointDetails,
     AddOnViewpointId,
     AddOnViewpointIdArrayItem,
@@ -52,16 +52,16 @@ from .types import (
     AnalyticalSurfaceLoadDetails,
     AnalyticalSurfaceMemberDetails,
     AnalyticalVisibilitySettings,
-    AngleDimensionData,
+    AngleDimensionCreationData,
+    AngleDimensionModificationData,
     AngleDimensionRecreationData,
-    AngleDimensionWithDetails,
     AngleUnitFormat,
     AppCommand,
     AppCommandId,
-    ArcData,
-    AssociativeDimensionData,
-    AssociativeDimensionOnSectionData,
-    AssociativeDimensionWithDetails,
+    ArcCreationData,
+    AssociativeDimensionCreationData,
+    AssociativeDimensionModificationData,
+    AssociativeDimensionOnSectionCreationData,
     AttributeBuiltInPropertyValues,
     AttributeClassification,
     AttributeClassifications,
@@ -99,15 +99,15 @@ from .types import (
     BatchCommand,
     BatchCommandFailure,
     BatchCommandResponse,
-    BeamData,
-    BeamWithDetails,
+    BeamCreationData,
+    BeamModificationData,
     BoundingBox2D,
     BoundingBox3D,
     BoundingBoxes2D,
     BoundingBoxes3D,
     BuildingMaterialAttributeField,
     BuildingMaterialAttributeOrError,
-    BuildingMaterialData,
+    BuildingMaterialCreationData,
     BuildingMaterialPhysicalPropertiesList,
     BuiltInScriptStartupStatistics,
     CalculatedParametersOfElements,
@@ -117,23 +117,24 @@ from .types import (
     CalculationUnitPreferences,
     CalculationUnitPreferencesUpdate,
     CalculationUnitVolumeFormat,
-    CameraData,
+    CameraCreationData,
     CameraModificationData,
     CameraSet,
-    CameraSetData,
+    CameraSetCreationData,
     CameraSetIdArrayItem,
     CameraSetModificationData,
     CancelledFlag,
     ChangeExecutionResults,
-    ChangeMarkerData,
-    ChangeMarkerWithDetails,
+    ChangeMarkerCreationData,
+    ChangeMarkerModificationData,
     ChangedLayoutSubset,
-    CircleData,
+    CircleCreationData,
     ClassificationIdsOrErrors,
     ClassificationItemConflictPolicy,
     ClassificationItemElements,
     ClassificationItemIds,
     ClassificationItemIdsOrErrors,
+    ClassificationItemMove,
     ClassificationItemParent,
     ClassificationItemUpdate,
     ClassificationItemVisibilities,
@@ -148,13 +149,13 @@ from .types import (
     Collision,
     CollisionCheckSettings,
     ColorRGB,
-    ColumnData,
-    ColumnWithDetails,
+    ColumnCreationData,
+    ColumnModificationData,
     Comment,
     ComponentPropertyDefinitions,
     CompositeAttributeField,
     CompositeAttributeOrError,
-    CompositeData,
+    CompositeCreationData,
     Conflict,
     ConnectedElementsOrError,
     ContainingDatabase,
@@ -172,17 +173,19 @@ from .types import (
     CurrentTool,
     CurtainWallAbsoluteBottom,
     CurtainWallClassModificationData,
-    CurtainWallData,
-    CurtainWallFrameWithDetails,
-    CurtainWallPanelWithDetails,
+    CurtainWallClassModificationResult,
+    CurtainWallCreationData,
+    CurtainWallFrameModificationData,
+    CurtainWallModificationData,
+    CurtainWallPanelModificationData,
     CurtainWallRecreationData,
-    CurtainWallWithDetails,
     CustomSchemeItem,
     CutPlane,
     DataSafetyPreferences,
     DatabaseDetails,
     DatabaseId,
     DatabaseIdArrayItem,
+    DatabaseIdsOrErrors,
     DatabaseType,
     Databases,
     DefaultCategoryValueData,
@@ -211,9 +214,9 @@ from .types import (
     DesignOptionSetIdArrayItem,
     DesignOptionSetMove,
     DesignOptionSetRename,
-    DetailData,
-    DetailMarkerData,
     DetailMarkersWithDetail,
+    DetailWorksheetCreationData,
+    DetailWorksheetMarkerCreationData,
     DetailsOfElement,
     DimensionAppearance,
     DimensionDataOrError,
@@ -222,15 +225,12 @@ from .types import (
     DimensionStandard,
     Document3DAttributeOptions,
     Document3DBoundaryDisplay,
-    Document3DData,
+    Document3DCreationData,
     Document3DPlanConnection,
     Document3DSettings,
     DocumentRevision,
-    DoorData,
-    DoorRecreationData,
-    DoorWithDetails,
     DrawingContentBox,
-    DrawingData,
+    DrawingCreationData,
     DrawingNumberingGridLine,
     DrawingPrimitive,
     DrawingsWithNewLink,
@@ -252,7 +252,6 @@ from .types import (
     ElectricalPanelModificationData,
     ElectricalPanelToolDefaults,
     ElectricalWiringType,
-    Element,
     ElementAnalyticalRelease,
     ElementBodyMaterials,
     ElementCategoryDetails,
@@ -310,14 +309,15 @@ from .types import (
     ElementNotSplit,
     ElementPolygonVertexIds,
     ElementProfileValuesOrError,
+    ElementProfileValuesUpdate,
     ElementPropertyEditabilityResult,
     ElementPropertyObjects,
     ElementPropertyValues,
     ElementQuantityDetails,
     ElementRelationsOrError,
+    ElementRenovationStatusModificationData,
     ElementRenovationStatusOrError,
     ElementReservationStatus,
-    ElementSetData,
     ElementSetDetails,
     ElementSetIdArrayItem,
     ElementSetsOfElement,
@@ -326,7 +326,6 @@ from .types import (
     ElementSurfaceQuantities,
     ElementSurfaceTypes,
     ElementTableFieldColumn,
-    ElementTablePropertyColumn,
     ElementTextureCoordinates,
     ElementTriangulation,
     ElementTrimPair,
@@ -340,7 +339,6 @@ from .types import (
     ElementUserData,
     ElementUserDataUpdate,
     ElementWithMarkerParameters,
-    ElementWithRenovationStatus,
     Elements,
     ElementsByIFCIds,
     ElementsOfDesignOptionOrError,
@@ -351,8 +349,9 @@ from .types import (
     ElementsWithMarkerLibraryPartItem,
     ElementsWithMoveVector,
     ElementsWithRotation,
+    ElementsWrapper,
     ElementsWrapperOrError,
-    ElevationData,
+    ElevationCreationData,
     EmbeddedLibraryFile,
     EmbeddedLibraryItem,
     Error,
@@ -361,6 +360,7 @@ from .types import (
     ExecutionResults,
     ExecutionResultsWithWarnings,
     FailedExecutionResult,
+    FailedGDLParameterUpdate,
     FavoriteContents,
     FavoriteCreationConflictPolicy,
     FavoriteCreationOutcome,
@@ -385,23 +385,23 @@ from .types import (
     FavoritesOrError,
     FillAttributeField,
     FillAttributeOrError,
-    FillData,
+    FillCreationData,
     Filter3DSettings,
     FloorPlanCutPlanePreferences,
     FloorPlanCutPlanePreferencesUpdate,
     FontDetails,
     FoundLibraryPart,
     GDLDate,
-    GDLParameterList,
+    GDLParameterListOrError,
     GDLParameterValue,
-    GraphicOverrideCombinationData,
+    GraphicOverrideCombinationCreationData,
     GraphicOverrideCombinationDetails,
     GraphicOverrideCombinationId,
     GraphicOverrideCombinationIdArrayItem,
     GraphicOverrideCombinationIdOrError,
     GraphicOverrideCombinationModificationData,
     GraphicOverrideRule,
-    GraphicOverrideRuleData,
+    GraphicOverrideRuleCreationData,
     GraphicOverrideRuleGroup,
     GraphicOverrideRuleGroupRename,
     GraphicOverrideRuleIdArrayItem,
@@ -413,7 +413,7 @@ from .types import (
     GraphicOverrideRuleReference,
     GraphicalOverrideRuleDetails,
     GraphicalOverrideStyle,
-    GridElementData,
+    GridElementCreationData,
     GridElementDetails,
     GridSettings,
     GroupIdArrayItem,
@@ -421,8 +421,8 @@ from .types import (
     GroupUserDataResult,
     Guid,
     GuidId,
-    HatchData,
-    HatchWithDetails,
+    HatchCreationData,
+    HatchModificationData,
     HierarchicalElementOwner,
     HierarchicalOwnerMode,
     HotlinkDesignOptionTable,
@@ -443,7 +443,7 @@ from .types import (
     HotlinkSourceReference,
     HotlinkSourceStatusResult,
     Hotlinks,
-    HotspotData,
+    HotspotCreationData,
     IFCElementsToExport,
     IFCExportTranslator,
     IFCObject,
@@ -466,43 +466,44 @@ from .types import (
     IssueId,
     Issues,
     KeynoteAutoTextTokensOrErrors,
-    KeynoteFolderData,
+    KeynoteFolderCreationData,
     KeynoteFolderDetails,
     KeynoteFolderIdArrayItem,
     KeynoteFolderIdsOrErrors,
     KeynoteFolderModificationData,
-    KeynoteItemData,
+    KeynoteItemCreationData,
     KeynoteItemDetails,
     KeynoteItemIdArrayItem,
     KeynoteItemIdsOrErrors,
     KeynoteItemModificationData,
-    KeynoteLabelData,
-    LabelData,
+    KeynoteLabelCreationData,
+    LabelCreationData,
     LabelsWithDetail,
-    LampData,
-    LampWithDetails,
+    LampCreationData,
+    LampModificationData,
     Layer,
     LayerAttributeField,
     LayerAttributeOrError,
     LayerCombinationAttributeOrError,
     LayerCombinationDataArrayItem,
-    LayerData,
+    LayerCreationData,
     LayerModificationData,
     Layers,
     LayersOfElementDefault,
     LayersOfElementDefaults,
-    LayoutData,
+    LayoutCreationData,
     LayoutDatabaseId,
     LayoutPreferences,
     LayoutPreferencesUpdate,
-    LayoutSetting,
-    LayoutSettingsData,
+    LayoutSettingsModificationData,
+    LayoutSettingsOrError,
+    LayoutSubsetCreationData,
     LayoutSubsetSettings,
     LayoutSubsetSettingsChange,
     LegacyPreferences,
     LegacyPreferencesUpdate,
     Length,
-    LevelDimensionData,
+    LevelDimensionCreationData,
     LevelDimensionsWithDetail,
     LibPartDetails,
     Library,
@@ -550,10 +551,10 @@ from .types import (
     LibraryPath,
     LibraryToRemove,
     Line,
+    LineAttributeCreationData,
     LineAttributeField,
     LineAttributeOrError,
-    LineData,
-    LineElementData,
+    LineElementCreationData,
     LinkedPropertyObjectsByElement,
     LinkedPropertyObjectsByToolDefault,
     LockableObjectSetStatus,
@@ -592,8 +593,8 @@ from .types import (
     MEPPreferenceTableAddition,
     MEPPreferenceTableChange,
     MEPPreferenceTableContainer,
+    MEPPreferenceTableCreationData,
     MEPPreferenceTableCreationResult,
-    MEPPreferenceTableData,
     MEPPreferenceTableDomain,
     MEPPreferenceTableId,
     MEPPreferenceTableSizes,
@@ -606,7 +607,7 @@ from .types import (
     MEPRoutingParameters,
     MEPSystemAttributeField,
     MEPSystemAttributeOrError,
-    MEPSystemData,
+    MEPSystemCreationData,
     MEPSystemGroupData,
     MEPSystemGroupDetailsOrError,
     MEPSystemGroupIdOrError,
@@ -617,12 +618,13 @@ from .types import (
     MarkerParametersOfElement,
     MarqueeType,
     MergedElementsOrError,
-    MeshData,
-    MeshWithDetails,
+    MeshCreationData,
+    MeshModificationItem,
     MissingAttribute,
     MissingAttributeSource,
     MissingLibraryPartName,
     Model3DCount,
+    Model3DElementBodies,
     ModelClassificationCount,
     ModelElementTypeCount,
     ModelLayerCount,
@@ -636,8 +638,8 @@ from .types import (
     ModelViewOptionId,
     ModulData,
     ModuleDataEntry,
-    MorphData,
-    MorphWithDetails,
+    MorphCreationData,
+    MorphModificationData,
     NameToResolve,
     NavigatorItem,
     NavigatorItemId,
@@ -658,10 +660,10 @@ from .types import (
     NotificationBubbleOffset,
     NotificationBubbleOffsetInput,
     NotificationBubbleScreenPoint,
-    ObjectData,
-    ObjectWithDetails,
+    ObjectCreationData,
+    ObjectModificationData,
     OnlineCheckStartupStatistics,
-    OpeningData,
+    OpeningCreationData,
     OpeningDefaultFloorPlanParameters,
     OpeningDetails,
     OpeningExtrusionParameters,
@@ -681,29 +683,29 @@ from .types import (
     PenData,
     PenTableAttributeField,
     PenTableAttributeOrError,
-    PenTableData,
+    PenTableCreationData,
     PenTablePen,
     PenTarget,
     PerspectiveProjectionParameters,
     PerspectiveProjectionSettings,
     PickableAttributeType,
-    PictureData,
-    PictureWithDetails,
+    PictureCreationData,
+    PictureModificationData,
     PlaceInfo,
     PlaceSettingsUpdate,
     PlotterInfo,
     PolyArc,
     PolygonInputMethod,
     PolygonRegularizationData,
-    PolylineData,
+    PolylineCreationData,
+    PolylineModificationData,
     PolylineRegularizationData,
-    PolylineWithDetails,
     PrinterInfo,
     PrinterPrintArea,
     ProductDomain,
     ProfileAttributeField,
     ProfileAttributeOrError,
-    ProfileData,
+    ProfileCreationData,
     ProgressRingCancellationSource,
     ProjectAttributes,
     ProjectDataKey,
@@ -716,7 +718,7 @@ from .types import (
     ProjectInfoFieldMove,
     ProjectInfoFieldRename,
     ProjectInfoFields,
-    ProjectInfoGroupData,
+    ProjectInfoGroupCreationData,
     ProjectInfoGroupIdArrayItem,
     ProjectInfoGroupIdsOrErrors,
     ProjectInfoGroupMove,
@@ -735,6 +737,7 @@ from .types import (
     PropertyGroupArrayItem,
     PropertyGroupDetails,
     PropertyGroupIdArrayItem,
+    PropertyGroupIdOrError,
     PropertyGroupUpdate,
     PropertyId,
     PropertyIdArrayItem,
@@ -750,10 +753,11 @@ from .types import (
     PropertyValues,
     PropertyValuesOrErrorArray,
     PublisherSet,
-    RadialDimensionData,
-    RadialDimensionWithDetails,
-    RailingData,
-    RailingFromPolylineData,
+    QuickPickItem,
+    RadialDimensionCreationData,
+    RadialDimensionModificationData,
+    RailingCreationData,
+    RailingFromPolylineCreationData,
     RailingRecreationData,
     RailingSegmentPatternsResult,
     RailingsWithDetail,
@@ -774,9 +778,9 @@ from .types import (
     RevisionIssueCustomSchemeItem,
     RevisionIssueModificationData,
     Rights,
-    RoofData,
+    RoofCreationData,
+    RoofModificationData,
     RoofPlanesOfElements,
-    RoofWithDetails,
     ScheduleSummary,
     SchemaLoadingStatistics,
     ScreenPoint,
@@ -785,59 +789,63 @@ from .types import (
     ScriptDownloadStartupStatistics,
     ScriptUIShown,
     Scripts,
-    SectionData,
+    SectionCreationData,
     SectionElement,
     SectionElevationDetailsOrError,
     SectionOrElevationDetailsUpdate,
     SectionsWithDetail,
-    ShellData,
-    ShellWithDetails,
+    ShellCreationData,
+    ShellModificationData,
     SkippedLibraryPart,
-    SkylightData,
+    SkylightCreationData,
     SkylightHolePolygon,
     SkylightRecreationData,
     SkylightsWithDetail,
-    SlabData,
-    SlabWithDetails,
+    SlabCreationData,
+    SlabModificationData,
     SnapFilter,
     SnapPointsOfElements,
     SolidLinkData,
     SolidLinkReference,
     SolidLinksOfElement,
-    SolidOperationData,
+    SolidOperationCreationData,
     SolidOperationResult,
     SpecialFolderPathsOrErrors,
     SpecialFolderType,
-    SplineData,
+    SplineCreationData,
     SplineDistanceInput,
     SplineMaxDistance,
     SplitElementParts,
     StairBaselineData,
     StairBaselineSolution,
-    StairData,
+    StairCreationData,
+    StairModificationData,
     StairRecreationData,
-    StairWithDetails,
+    StairSymbolParameters,
+    StairSymbolParametersUpdate,
+    StairSymbolType,
+    StairSymbolViewType,
     StoredGDLParameter,
     StoriesParameters,
     StoriesSettings,
     StoryInsertionPosition,
     StoryParameters,
     Style3DDetails,
-    Subelement,
-    SubsetData,
+    SubelementsOrError,
+    SuccessfulGDLParameterUpdate,
     SunDateTime,
     SunDateTimeUpdate,
     SunLightSettings,
     SunPosition,
     SurfaceAttributeField,
     SurfaceAttributeOrError,
-    SurfaceData,
+    SurfaceCreationData,
     SurveyPoint,
     SurveyPointUpdate,
     TapirCommandDescription,
     TeamworkUser,
     TextContentChange,
-    TextData,
+    TextCreationData,
     TextMeasurement,
     TextMeasurementData,
     TextsWithDetail,
@@ -858,7 +866,7 @@ from .types import (
     UserDataKeysToDelete,
     UserDataPairs,
     ViewCloneData,
-    ViewData,
+    ViewCreationData,
     ViewDesignOptionCombination,
     ViewImageFormat,
     ViewImageSource,
@@ -867,32 +875,32 @@ from .types import (
     ViewSettingsOrError,
     ViewTransformationsOrError,
     VisibleSkinStatus,
-    WallData,
-    WallThicknessDimensionData,
-    WallWithDetails,
-    WindowData,
-    WindowRecreationData,
+    WallCreationData,
+    WallEndCreationData,
+    WallModificationData,
+    WallThicknessDimensionCreationData,
+    WindowDoorCreationData,
+    WindowDoorModificationData,
+    WindowDoorRecreationData,
     WindowToClose,
     WindowType,
-    WindowWithDetails,
     WorkingUnitPreferences,
     WorkingUnitPreferencesUpdate,
-    WorksheetData,
-    WorksheetMarkerData,
+    WouldChangeExecutionResult,
     WouldDeleteStory,
     ZoneBoundariesOfZonesWrapper,
     ZoneBoundariesOrError,
     ZoneCategoryAttributeField,
     ZoneCategoryAttributeOrError,
-    ZoneCategoryData,
-    ZoneData,
+    ZoneCategoryCreationData,
+    ZoneCreationData,
+    ZoneModificationData,
     ZonePreferences,
     ZonePreferencesUpdate,
     ZoneRecreationData,
     ZoneReductions,
     ZoneStampCategory,
     ZoneStampOfDefaults,
-    ZoneWithDetails,
     Zoom,
 )
 
@@ -1285,7 +1293,7 @@ class CopyLibraryPartsResult(TypedDict):
 
 
 class Create3DDocumentsParameters(TypedDict):
-    documentsData: list[Document3DData]
+    documentsData: list[Document3DCreationData]
 
 
 class Create3DDocumentsResult(TypedDict):
@@ -1301,7 +1309,7 @@ class Create3DStylesResult(TypedDict):
 
 
 class CreateAddOnViewpointsParameters(TypedDict):
-    viewpoints: list[AddOnViewpointData]
+    viewpoints: list[AddOnViewpointCreationData]
 
 
 class CreateAddOnViewpointsResult(TypedDict):
@@ -1357,7 +1365,7 @@ class CreateAnalyticalSupportsResult(TypedDict):
 
 
 class CreateAngleDimensionsParameters(TypedDict):
-    angleDimensionsData: list[AngleDimensionData]
+    angleDimensionsData: list[AngleDimensionCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1366,7 +1374,7 @@ class CreateAngleDimensionsResult(TypedDict):
 
 
 class CreateArcsParameters(TypedDict):
-    arcsData: list[ArcData]
+    arcsData: list[ArcCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1375,7 +1383,7 @@ class CreateArcsResult(TypedDict):
 
 
 class CreateAssociativeDimensionsOnSectionParameters(TypedDict):
-    dimensionsData: list[AssociativeDimensionOnSectionData]
+    dimensionsData: list[AssociativeDimensionOnSectionCreationData]
 
 
 class CreateAssociativeDimensionsOnSectionResult(TypedDict):
@@ -1383,7 +1391,7 @@ class CreateAssociativeDimensionsOnSectionResult(TypedDict):
 
 
 class CreateAssociativeDimensionsParameters(TypedDict):
-    dimensionsData: list[AssociativeDimensionData]
+    dimensionsData: list[AssociativeDimensionCreationData]
 
 
 class CreateAssociativeDimensionsResult(TypedDict):
@@ -1399,7 +1407,7 @@ class CreateAttributeFoldersResult(TypedDict):
 
 
 class CreateBeamsParameters(TypedDict):
-    beamsData: list[BeamData]
+    beamsData: list[BeamCreationData]
 
 
 class CreateBeamsResult(TypedDict):
@@ -1407,7 +1415,7 @@ class CreateBeamsResult(TypedDict):
 
 
 class CreateBuildingMaterialsParameters(TypedDict):
-    buildingMaterialDataArray: list[BuildingMaterialData]
+    buildingMaterialDataArray: list[BuildingMaterialCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -1416,7 +1424,7 @@ class CreateBuildingMaterialsResult(TypedDict):
 
 
 class CreateCameraSetsParameters(TypedDict):
-    cameraSets: list[CameraSetData]
+    cameraSets: list[CameraSetCreationData]
 
 
 class CreateCameraSetsResult(TypedDict):
@@ -1424,7 +1432,7 @@ class CreateCameraSetsResult(TypedDict):
 
 
 class CreateCamerasParameters(TypedDict):
-    cameras: list[CameraData]
+    cameras: list[CameraCreationData]
 
 
 class CreateCamerasResult(TypedDict):
@@ -1432,7 +1440,7 @@ class CreateCamerasResult(TypedDict):
 
 
 class CreateChangeMarkersParameters(TypedDict):
-    changeMarkersData: list[ChangeMarkerData]
+    changeMarkersData: list[ChangeMarkerCreationData]
 
 
 class CreateChangeMarkersResult(TypedDict):
@@ -1440,7 +1448,7 @@ class CreateChangeMarkersResult(TypedDict):
 
 
 class CreateCirclesParameters(TypedDict):
-    circlesData: list[CircleData]
+    circlesData: list[CircleCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1467,7 +1475,7 @@ class CreateClassificationSystemsResult(TypedDict):
 
 
 class CreateColumnsParameters(TypedDict):
-    columnsData: list[ColumnData]
+    columnsData: list[ColumnCreationData]
 
 
 class CreateColumnsResult(TypedDict):
@@ -1475,7 +1483,7 @@ class CreateColumnsResult(TypedDict):
 
 
 class CreateCompositesParameters(TypedDict):
-    compositeDataArray: list[CompositeData]
+    compositeDataArray: list[CompositeCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -1484,7 +1492,7 @@ class CreateCompositesResult(TypedDict):
 
 
 class CreateCurtainWallsParameters(TypedDict):
-    curtainWallsData: list[CurtainWallData]
+    curtainWallsData: list[CurtainWallCreationData]
 
 
 class CreateCurtainWallsResult(TypedDict):
@@ -1516,7 +1524,7 @@ class CreateDesignOptionsResult(TypedDict):
 
 
 class CreateDetailMarkersParameters(TypedDict):
-    detailMarkersData: list[DetailMarkerData]
+    detailMarkersData: list[DetailWorksheetMarkerCreationData]
 
 
 class CreateDetailMarkersResult(TypedDict):
@@ -1524,7 +1532,7 @@ class CreateDetailMarkersResult(TypedDict):
 
 
 class CreateDetailsParameters(TypedDict):
-    detailsData: list[DetailData]
+    detailsData: list[DetailWorksheetCreationData]
 
 
 class CreateDetailsResult(TypedDict):
@@ -1532,7 +1540,7 @@ class CreateDetailsResult(TypedDict):
 
 
 class CreateDoorsParameters(TypedDict):
-    doorsData: list[DoorData]
+    doorsData: list[WindowDoorCreationData]
 
 
 class CreateDoorsResult(TypedDict):
@@ -1540,7 +1548,7 @@ class CreateDoorsResult(TypedDict):
 
 
 class CreateDrawingsParameters(TypedDict):
-    drawingsData: list[DrawingData]
+    drawingsData: list[DrawingCreationData]
 
 
 class CreateDrawingsResult(TypedDict):
@@ -1572,7 +1580,7 @@ class CreateElectricalPanelsResult(TypedDict):
 
 
 class CreateElementSetsParameters(TypedDict):
-    elementSets: list[ElementSetData]
+    elementSets: list[ElementsWrapper]
 
 
 class CreateElementSetsResult(TypedDict):
@@ -1588,7 +1596,7 @@ class CreateElementsFromAnalyticalMembersResult(TypedDict):
 
 
 class CreateElevationsParameters(TypedDict):
-    elevationsData: list[ElevationData]
+    elevationsData: list[ElevationCreationData]
 
 
 class CreateElevationsResult(TypedDict):
@@ -1626,7 +1634,7 @@ class CreateFavoritesFromElementsResult(TypedDict):
 
 
 class CreateFillsParameters(TypedDict):
-    fillDataArray: list[FillData]
+    fillDataArray: list[FillCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -1642,7 +1650,7 @@ CreateFolderInEmbeddedLibraryResult: TypeAlias = ExecutionResult
 
 
 class CreateGraphicOverrideCombinationsParameters(TypedDict):
-    graphicOverrideCombinations: list[GraphicOverrideCombinationData]
+    graphicOverrideCombinations: list[GraphicOverrideCombinationCreationData]
 
 
 class CreateGraphicOverrideCombinationsResult(TypedDict):
@@ -1658,7 +1666,7 @@ class CreateGraphicOverrideRuleGroupsResult(TypedDict):
 
 
 class CreateGraphicOverrideRulesParameters(TypedDict):
-    graphicOverrideRules: list[GraphicOverrideRuleData]
+    graphicOverrideRules: list[GraphicOverrideRuleCreationData]
 
 
 class CreateGraphicOverrideRulesResult(TypedDict):
@@ -1688,7 +1696,7 @@ class CreateGraphicalOverrideRuleResult(TypedDict):
 
 
 class CreateGridElementsParameters(TypedDict):
-    gridElements: list[GridElementData]
+    gridElements: list[GridElementCreationData]
 
 
 class CreateGridElementsResult(TypedDict):
@@ -1705,7 +1713,7 @@ class CreateGroupsResult(TypedDict):
 
 
 class CreateHatchesParameters(TypedDict):
-    hatchesData: list[HatchData]
+    hatchesData: list[HatchCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1730,7 +1738,7 @@ class CreateHotlinkNodesResult(TypedDict):
 
 
 class CreateHotspotsParameters(TypedDict):
-    hotspotsData: list[HotspotData]
+    hotspotsData: list[HotspotCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1757,7 +1765,7 @@ class CreateIssueResult(TypedDict):
 
 
 class CreateKeynoteFoldersParameters(TypedDict):
-    foldersData: list[KeynoteFolderData]
+    foldersData: list[KeynoteFolderCreationData]
 
 
 class CreateKeynoteFoldersResult(TypedDict):
@@ -1765,7 +1773,7 @@ class CreateKeynoteFoldersResult(TypedDict):
 
 
 class CreateKeynoteItemsParameters(TypedDict):
-    itemsData: list[KeynoteItemData]
+    itemsData: list[KeynoteItemCreationData]
 
 
 class CreateKeynoteItemsResult(TypedDict):
@@ -1773,7 +1781,7 @@ class CreateKeynoteItemsResult(TypedDict):
 
 
 class CreateKeynoteLabelsParameters(TypedDict):
-    labelsData: list[KeynoteLabelData]
+    labelsData: list[KeynoteLabelCreationData]
 
 
 class CreateKeynoteLabelsResult(TypedDict):
@@ -1781,7 +1789,7 @@ class CreateKeynoteLabelsResult(TypedDict):
 
 
 class CreateLabelsParameters(TypedDict):
-    labelsData: list[LabelData]
+    labelsData: list[LabelCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1790,7 +1798,7 @@ class CreateLabelsResult(TypedDict):
 
 
 class CreateLampsParameters(TypedDict):
-    lampsData: list[LampData]
+    lampsData: list[LampCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1808,7 +1816,7 @@ class CreateLayerCombinationsResult(TypedDict):
 
 
 class CreateLayersParameters(TypedDict):
-    layerDataArray: list[LayerData]
+    layerDataArray: list[LayerCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -1817,7 +1825,7 @@ class CreateLayersResult(TypedDict):
 
 
 class CreateLayoutParameters(TypedDict):
-    layoutsData: list[LayoutData]
+    layoutsData: list[LayoutCreationData]
 
 
 class CreateLayoutResult(TypedDict):
@@ -1825,7 +1833,7 @@ class CreateLayoutResult(TypedDict):
 
 
 class CreateLayoutSubsetParameters(TypedDict):
-    subsetsData: list[SubsetData]
+    subsetsData: list[LayoutSubsetCreationData]
 
 
 class CreateLayoutSubsetResult(TypedDict):
@@ -1833,7 +1841,7 @@ class CreateLayoutSubsetResult(TypedDict):
 
 
 class CreateLevelDimensionsParameters(TypedDict):
-    levelDimensionsData: list[LevelDimensionData]
+    levelDimensionsData: list[LevelDimensionCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1887,7 +1895,7 @@ class CreateLibraryPartsResult(TypedDict):
 
 
 class CreateLineElementsParameters(TypedDict):
-    linesData: list[LineElementData]
+    linesData: list[LineElementCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1896,7 +1904,7 @@ class CreateLineElementsResult(TypedDict):
 
 
 class CreateLinesParameters(TypedDict):
-    lineDataArray: list[LineData]
+    lineDataArray: list[LineAttributeCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -1930,7 +1938,7 @@ class CreateMEPPhysicalSystemsResult(TypedDict):
 
 class CreateMEPPreferenceTablesParameters(TypedDict):
     domain: MEPPreferenceTableDomain
-    tables: list[MEPPreferenceTableData]
+    tables: list[MEPPreferenceTableCreationData]
 
 
 class CreateMEPPreferenceTablesResult(TypedDict):
@@ -1954,7 +1962,7 @@ class CreateMEPSystemGroupsResult(TypedDict):
 
 
 class CreateMEPSystemsParameters(TypedDict):
-    mepSystemDataArray: list[MEPSystemData]
+    mepSystemDataArray: list[MEPSystemCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -1971,7 +1979,7 @@ class CreateMEPTakeOffsResult(TypedDict):
 
 
 class CreateMeshesParameters(TypedDict):
-    meshesData: list[MeshData]
+    meshesData: list[MeshCreationData]
 
 
 class CreateMeshesResult(TypedDict):
@@ -1979,7 +1987,7 @@ class CreateMeshesResult(TypedDict):
 
 
 class CreateMorphsParameters(TypedDict):
-    morphsData: list[MorphData]
+    morphsData: list[MorphCreationData]
 
 
 class CreateMorphsResult(TypedDict):
@@ -1987,7 +1995,7 @@ class CreateMorphsResult(TypedDict):
 
 
 class CreateObjectsParameters(TypedDict):
-    objectsData: list[ObjectData]
+    objectsData: list[ObjectCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -1996,7 +2004,7 @@ class CreateObjectsResult(TypedDict):
 
 
 class CreateOpeningsParameters(TypedDict):
-    openingsData: list[OpeningData]
+    openingsData: list[OpeningCreationData]
 
 
 class CreateOpeningsResult(TypedDict):
@@ -2004,7 +2012,7 @@ class CreateOpeningsResult(TypedDict):
 
 
 class CreatePenTablesParameters(TypedDict):
-    penTableDataArray: list[PenTableData]
+    penTableDataArray: list[PenTableCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -2013,7 +2021,7 @@ class CreatePenTablesResult(TypedDict):
 
 
 class CreatePicturesParameters(TypedDict):
-    picturesData: list[PictureData]
+    picturesData: list[PictureCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -2022,7 +2030,7 @@ class CreatePicturesResult(TypedDict):
 
 
 class CreatePolylinesParameters(TypedDict):
-    polylinesData: list[PolylineData]
+    polylinesData: list[PolylineCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -2031,7 +2039,7 @@ class CreatePolylinesResult(TypedDict):
 
 
 class CreateProfilesParameters(TypedDict):
-    profileDataArray: list[ProfileData]
+    profileDataArray: list[ProfileCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -2048,7 +2056,7 @@ class CreateProjectInfoFieldsResult(TypedDict):
 
 
 class CreateProjectInfoGroupsParameters(TypedDict):
-    projectInfoGroups: list[ProjectInfoGroupData]
+    projectInfoGroups: list[ProjectInfoGroupCreationData]
 
 
 class CreateProjectInfoGroupsResult(TypedDict):
@@ -2061,6 +2069,7 @@ class CreatePropertyDefinitionsParameters(TypedDict):
 
 class CreatePropertyDefinitionsResult(TypedDict):
     propertyIds: PropertyIdOrErrorArray
+    warnings: NotRequired[list[str]]
 
 
 class CreatePropertyGroupsParameters(TypedDict):
@@ -2068,11 +2077,11 @@ class CreatePropertyGroupsParameters(TypedDict):
 
 
 class CreatePropertyGroupsResult(TypedDict):
-    propertyGroupIds: list[PropertyGroupIdArrayItem]
+    propertyGroupIds: list[PropertyGroupIdOrError]
 
 
 class CreateRadialDimensionsParameters(TypedDict):
-    radialDimensionsData: list[RadialDimensionData]
+    radialDimensionsData: list[RadialDimensionCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -2081,7 +2090,7 @@ class CreateRadialDimensionsResult(TypedDict):
 
 
 class CreateRailingsFromPolylineParameters(TypedDict):
-    railingsData: list[RailingFromPolylineData]
+    railingsData: list[RailingFromPolylineCreationData]
 
 
 class CreateRailingsFromPolylineResult(TypedDict):
@@ -2089,7 +2098,7 @@ class CreateRailingsFromPolylineResult(TypedDict):
 
 
 class CreateRailingsParameters(TypedDict):
-    railingsData: list[RailingData]
+    railingsData: list[RailingCreationData]
 
 
 class CreateRailingsResult(TypedDict):
@@ -2097,7 +2106,7 @@ class CreateRailingsResult(TypedDict):
 
 
 class CreateRoofsParameters(TypedDict):
-    roofsData: list[RoofData]
+    roofsData: list[RoofCreationData]
 
 
 class CreateRoofsResult(TypedDict):
@@ -2105,7 +2114,7 @@ class CreateRoofsResult(TypedDict):
 
 
 class CreateSectionsParameters(TypedDict):
-    sectionsData: list[SectionData]
+    sectionsData: list[SectionCreationData]
 
 
 class CreateSectionsResult(TypedDict):
@@ -2113,7 +2122,7 @@ class CreateSectionsResult(TypedDict):
 
 
 class CreateShellsParameters(TypedDict):
-    shellsData: list[ShellData]
+    shellsData: list[ShellCreationData]
 
 
 class CreateShellsResult(TypedDict):
@@ -2121,7 +2130,7 @@ class CreateShellsResult(TypedDict):
 
 
 class CreateSkylightsParameters(TypedDict):
-    skylightsData: list[SkylightData]
+    skylightsData: list[SkylightCreationData]
 
 
 class CreateSkylightsResult(TypedDict):
@@ -2129,7 +2138,7 @@ class CreateSkylightsResult(TypedDict):
 
 
 class CreateSlabsParameters(TypedDict):
-    slabsData: list[SlabData]
+    slabsData: list[SlabCreationData]
 
 
 class CreateSlabsResult(TypedDict):
@@ -2145,7 +2154,7 @@ class CreateSolidElementLinksResult(TypedDict):
 
 
 class CreateSolidOperationsParameters(TypedDict):
-    operations: list[SolidOperationData]
+    operations: list[SolidOperationCreationData]
 
 
 class CreateSolidOperationsResult(TypedDict):
@@ -2153,7 +2162,7 @@ class CreateSolidOperationsResult(TypedDict):
 
 
 class CreateSplinesParameters(TypedDict):
-    splinesData: list[SplineData]
+    splinesData: list[SplineCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -2162,7 +2171,7 @@ class CreateSplinesResult(TypedDict):
 
 
 class CreateStairsParameters(TypedDict):
-    stairsData: list[StairData]
+    stairsData: list[StairCreationData]
 
 
 class CreateStairsResult(TypedDict):
@@ -2170,7 +2179,7 @@ class CreateStairsResult(TypedDict):
 
 
 class CreateSurfacesParameters(TypedDict):
-    surfaceDataArray: list[SurfaceData]
+    surfaceDataArray: list[SurfaceCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -2179,7 +2188,7 @@ class CreateSurfacesResult(TypedDict):
 
 
 class CreateTextsParameters(TypedDict):
-    textsData: list[TextData]
+    textsData: list[TextCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -2197,15 +2206,23 @@ class CreateViewMapFolderResult(TypedDict):
 
 
 class CreateViewsInViewMapParameters(TypedDict):
-    viewsData: list[ViewData]
+    viewsData: list[ViewCreationData]
 
 
 class CreateViewsInViewMapResult(TypedDict):
     navigatorItems: list[NavigatorItemIdOrError]
 
 
+class CreateWallEndsParameters(TypedDict):
+    wallEndsData: list[WallEndCreationData]
+
+
+class CreateWallEndsResult(TypedDict):
+    elements: ElementIdsOrErrors
+
+
 class CreateWallThicknessDimensionsParameters(TypedDict):
-    dimensionsData: list[WallThicknessDimensionData]
+    dimensionsData: list[WallThicknessDimensionCreationData]
 
 
 class CreateWallThicknessDimensionsResult(TypedDict):
@@ -2213,7 +2230,7 @@ class CreateWallThicknessDimensionsResult(TypedDict):
 
 
 class CreateWallsParameters(TypedDict):
-    wallsData: list[WallData]
+    wallsData: list[WallCreationData]
 
 
 class CreateWallsResult(TypedDict):
@@ -2221,7 +2238,7 @@ class CreateWallsResult(TypedDict):
 
 
 class CreateWindowsParameters(TypedDict):
-    windowsData: list[WindowData]
+    windowsData: list[WindowDoorCreationData]
 
 
 class CreateWindowsResult(TypedDict):
@@ -2229,7 +2246,7 @@ class CreateWindowsResult(TypedDict):
 
 
 class CreateWorksheetMarkersParameters(TypedDict):
-    worksheetMarkersData: list[WorksheetMarkerData]
+    worksheetMarkersData: list[DetailWorksheetMarkerCreationData]
 
 
 class CreateWorksheetMarkersResult(TypedDict):
@@ -2237,7 +2254,7 @@ class CreateWorksheetMarkersResult(TypedDict):
 
 
 class CreateWorksheetsParameters(TypedDict):
-    worksheetsData: list[WorksheetData]
+    worksheetsData: list[DetailWorksheetCreationData]
 
 
 class CreateWorksheetsResult(TypedDict):
@@ -2245,7 +2262,7 @@ class CreateWorksheetsResult(TypedDict):
 
 
 class CreateZoneCategoriesParameters(TypedDict):
-    zoneCategoryDataArray: list[ZoneCategoryData]
+    zoneCategoryDataArray: list[ZoneCategoryCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -2254,7 +2271,7 @@ class CreateZoneCategoriesResult(TypedDict):
 
 
 class CreateZonesParameters(TypedDict):
-    zonesData: list[ZoneData]
+    zonesData: list[ZoneCreationData]
 
 
 class CreateZonesResult(TypedDict):
@@ -2529,11 +2546,13 @@ class DeleteModulDataResult(TypedDict):
 
 class DeleteNavigatorItemsParameters(TypedDict):
     navigatorItemIds: NavigatorItemIds
-    dryRun: NotRequired[bool]
+    deleteSubsetContents: NotRequired[bool]
+    dryRun: NotRequired[DryRun]
 
 
 class DeleteNavigatorItemsResult(TypedDict):
-    executionResults: ExecutionResults
+    dryRun: NotRequired[DryRunFlag]
+    executionResults: DeletionExecutionResults
 
 
 class DeleteProjectDataParameters(TypedDict):
@@ -2835,6 +2854,17 @@ class Get3DGeometryOfElementsParameters(TypedDict):
 
 class Get3DGeometryOfElementsResult(TypedDict):
     geometries3D: list[ElementGeometry3D | ErrorItem]
+
+
+class Get3DModelBodiesOfElementsParameters(TypedDict):
+    elements: NotRequired[Elements]
+    includeSurfaces: NotRequired[bool]
+
+
+class Get3DModelBodiesOfElementsResult(TypedDict):
+    elements: list[Model3DElementBodies | ErrorItem]
+    bodyCount: int
+    unassignedBodyCount: int
 
 
 class Get3DModelCountsResult(TypedDict):
@@ -3481,7 +3511,7 @@ class GetDatabaseIdFromNavigatorItemIdParameters(TypedDict):
 
 
 class GetDatabaseIdFromNavigatorItemIdResult(TypedDict):
-    databases: Databases
+    databases: DatabaseIdsOrErrors
 
 
 class GetDatabasesParameters(TypedDict):
@@ -3538,6 +3568,7 @@ class GetDetailsOfElementsParameters(TypedDict):
     elements: NotRequired[Elements]
     fields: NotRequired[list[ElementDetailsField]]
     filter: NotRequired[ElementTypeFloorLayerFilter]
+    filters: NotRequired[list[ElementFilter]]
     additionalFields: NotRequired[list[ElementDetailsAdditionalField]]
     readFromOtherDatabases: NotRequired[bool]
 
@@ -3552,7 +3583,7 @@ class GetDialogAutoCloseResult(TypedDict):
 
 
 class GetDimensionDataParameters(TypedDict):
-    elements: list[Element]
+    elements: list[ElementIdArrayItem]
 
 
 class GetDimensionDataResult(TypedDict):
@@ -3744,7 +3775,7 @@ class GetElementSetsOfElementsResult(TypedDict):
 
 
 class GetElementTableParameters(TypedDict):
-    columns: list[ElementTableFieldColumn | ElementTablePropertyColumn]
+    columns: list[ElementTableFieldColumn | PropertyIdArrayItem]
     elements: NotRequired[Elements]
     filters: NotRequired[list[ElementFilter]]
     databases: NotRequired[Databases]
@@ -3966,7 +3997,7 @@ class GetGDLParametersOfElementsParameters(TypedDict):
 
 
 class GetGDLParametersOfElementsResult(TypedDict):
-    gdlParametersOfElements: list[GDLParameterList]
+    gdlParametersOfElements: list[GDLParameterListOrError]
     cancelled: NotRequired[CancelledFlag]
 
 
@@ -4262,7 +4293,7 @@ class GetLayoutSettingsParameters(TypedDict):
 
 
 class GetLayoutSettingsResult(TypedDict):
-    layoutSettings: list[LayoutSetting]
+    layoutSettings: list[LayoutSettingsOrError]
 
 
 class GetLayoutSubsetSettingsParameters(TypedDict):
@@ -5244,6 +5275,16 @@ class GetSplineMaxDistancesResult(TypedDict):
     results: list[SplineMaxDistance | ErrorItem]
 
 
+class GetStairSymbolParametersOfDefaultsParameters(TypedDict):
+    view: NotRequired[StairSymbolViewType]
+    symbol: NotRequired[StairSymbolType]
+    parameterNames: NotRequired[list[str]]
+
+
+class GetStairSymbolParametersOfDefaultsResult(TypedDict):
+    symbols: list[StairSymbolParameters]
+
+
 class GetStoriesResult(TypedDict):
     firstStory: int
     lastStory: int
@@ -5271,7 +5312,7 @@ class GetSubelementsOfHierarchicalElementsParameters(TypedDict):
 
 
 class GetSubelementsOfHierarchicalElementsResult(TypedDict):
-    subelements: list[Subelement]
+    subelements: list[SubelementsOrError]
 
 
 class GetSunSettingsResult(TypedDict):
@@ -5745,7 +5786,7 @@ class ModelToScreenResult(TypedDict):
 
 
 class ModifyAngleDimensionsParameters(TypedDict):
-    angleDimensionsWithDetails: list[AngleDimensionWithDetails]
+    angleDimensionsWithDetails: list[AngleDimensionModificationData]
 
 
 class ModifyAngleDimensionsResult(TypedDict):
@@ -5753,7 +5794,7 @@ class ModifyAngleDimensionsResult(TypedDict):
 
 
 class ModifyAssociativeDimensionsParameters(TypedDict):
-    dimensionsWithDetails: list[AssociativeDimensionWithDetails]
+    dimensionsWithDetails: list[AssociativeDimensionModificationData]
 
 
 class ModifyAssociativeDimensionsResult(TypedDict):
@@ -5761,7 +5802,7 @@ class ModifyAssociativeDimensionsResult(TypedDict):
 
 
 class ModifyBeamsParameters(TypedDict):
-    beamsWithDetails: list[BeamWithDetails]
+    beamsWithDetails: list[BeamModificationData]
 
 
 class ModifyBeamsResult(TypedDict):
@@ -5785,7 +5826,7 @@ class ModifyCamerasResult(TypedDict):
 
 
 class ModifyChangeMarkersParameters(TypedDict):
-    changeMarkersWithDetails: list[ChangeMarkerWithDetails]
+    changeMarkersWithDetails: list[ChangeMarkerModificationData]
 
 
 class ModifyChangeMarkersResult(TypedDict):
@@ -5793,7 +5834,7 @@ class ModifyChangeMarkersResult(TypedDict):
 
 
 class ModifyColumnsParameters(TypedDict):
-    columnsWithDetails: list[ColumnWithDetails]
+    columnsWithDetails: list[ColumnModificationData]
 
 
 class ModifyColumnsResult(TypedDict):
@@ -5805,11 +5846,11 @@ class ModifyCurtainWallClassesParameters(TypedDict):
 
 
 class ModifyCurtainWallClassesResult(TypedDict):
-    executionResults: ExecutionResults
+    executionResults: list[CurtainWallClassModificationResult]
 
 
 class ModifyCurtainWallFramesParameters(TypedDict):
-    framesWithDetails: list[CurtainWallFrameWithDetails]
+    framesWithDetails: list[CurtainWallFrameModificationData]
 
 
 class ModifyCurtainWallFramesResult(TypedDict):
@@ -5817,7 +5858,7 @@ class ModifyCurtainWallFramesResult(TypedDict):
 
 
 class ModifyCurtainWallPanelsParameters(TypedDict):
-    panelsWithDetails: list[CurtainWallPanelWithDetails]
+    panelsWithDetails: list[CurtainWallPanelModificationData]
 
 
 class ModifyCurtainWallPanelsResult(TypedDict):
@@ -5825,7 +5866,7 @@ class ModifyCurtainWallPanelsResult(TypedDict):
 
 
 class ModifyCurtainWallsParameters(TypedDict):
-    curtainWallsWithDetails: list[CurtainWallWithDetails]
+    curtainWallsWithDetails: list[CurtainWallModificationData]
 
 
 class ModifyCurtainWallsResult(TypedDict):
@@ -5841,7 +5882,7 @@ class ModifyDetailMarkersResult(TypedDict):
 
 
 class ModifyDoorsParameters(TypedDict):
-    doorsWithDetails: list[DoorWithDetails]
+    doorsWithDetails: list[WindowDoorModificationData]
 
 
 class ModifyDoorsResult(TypedDict):
@@ -5902,7 +5943,7 @@ class ModifyGraphicOverrideRulesResult(TypedDict):
 
 
 class ModifyHatchesParameters(TypedDict):
-    hatchesWithDetails: list[HatchWithDetails]
+    hatchesWithDetails: list[HatchModificationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -5935,7 +5976,7 @@ class ModifyLabelsResult(TypedDict):
 
 
 class ModifyLampsParameters(TypedDict):
-    lampsWithDetails: list[LampWithDetails]
+    lampsWithDetails: list[LampModificationData]
 
 
 class ModifyLampsResult(TypedDict):
@@ -6030,7 +6071,7 @@ class ModifyMEPSystemGroupsResult(TypedDict):
 
 
 class ModifyMeshesParameters(TypedDict):
-    meshesData: list[MeshWithDetails]
+    meshesData: list[MeshModificationItem]
 
 
 class ModifyMeshesResult(TypedDict):
@@ -6038,7 +6079,7 @@ class ModifyMeshesResult(TypedDict):
 
 
 class ModifyMorphsParameters(TypedDict):
-    morphsWithDetails: list[MorphWithDetails]
+    morphsWithDetails: list[MorphModificationData]
 
 
 class ModifyMorphsResult(TypedDict):
@@ -6046,7 +6087,7 @@ class ModifyMorphsResult(TypedDict):
 
 
 class ModifyObjectsParameters(TypedDict):
-    objectsWithDetails: list[ObjectWithDetails]
+    objectsWithDetails: list[ObjectModificationData]
 
 
 class ModifyObjectsResult(TypedDict):
@@ -6071,7 +6112,7 @@ class ModifyPensResult(TypedDict):
 
 
 class ModifyPicturesParameters(TypedDict):
-    picturesWithDetails: list[PictureWithDetails]
+    picturesWithDetails: list[PictureModificationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -6080,7 +6121,7 @@ class ModifyPicturesResult(TypedDict):
 
 
 class ModifyPolylinesParameters(TypedDict):
-    polylinesWithDetails: list[PolylineWithDetails]
+    polylinesWithDetails: list[PolylineModificationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -6098,7 +6139,7 @@ ModifyPropertyValueOfElementsResult: TypeAlias = ExecutionResult
 
 
 class ModifyRadialDimensionsParameters(TypedDict):
-    radialDimensionsWithDetails: list[RadialDimensionWithDetails]
+    radialDimensionsWithDetails: list[RadialDimensionModificationData]
 
 
 class ModifyRadialDimensionsResult(TypedDict):
@@ -6122,7 +6163,7 @@ class ModifyRevisionIssuesResult(TypedDict):
 
 
 class ModifyRoofsParameters(TypedDict):
-    roofsWithDetails: list[RoofWithDetails]
+    roofsWithDetails: list[RoofModificationData]
 
 
 class ModifyRoofsResult(TypedDict):
@@ -6138,7 +6179,7 @@ class ModifySectionsResult(TypedDict):
 
 
 class ModifyShellsParameters(TypedDict):
-    shellsWithDetails: list[ShellWithDetails]
+    shellsWithDetails: list[ShellModificationData]
 
 
 class ModifyShellsResult(TypedDict):
@@ -6154,7 +6195,7 @@ class ModifySkylightsResult(TypedDict):
 
 
 class ModifySlabsParameters(TypedDict):
-    slabsWithDetails: list[SlabWithDetails]
+    slabsWithDetails: list[SlabModificationData]
 
 
 class ModifySlabsResult(TypedDict):
@@ -6162,7 +6203,7 @@ class ModifySlabsResult(TypedDict):
 
 
 class ModifyStairsParameters(TypedDict):
-    stairsWithDetails: list[StairWithDetails]
+    stairsWithDetails: list[StairModificationData]
 
 
 class ModifyStairsResult(TypedDict):
@@ -6190,7 +6231,7 @@ class ModifyTextsResult(TypedDict):
 
 
 class ModifyWallsParameters(TypedDict):
-    wallsWithDetails: list[WallWithDetails]
+    wallsWithDetails: list[WallModificationData]
 
 
 class ModifyWallsResult(TypedDict):
@@ -6198,7 +6239,7 @@ class ModifyWallsResult(TypedDict):
 
 
 class ModifyWindowsParameters(TypedDict):
-    windowsWithDetails: list[WindowWithDetails]
+    windowsWithDetails: list[WindowDoorModificationData]
 
 
 class ModifyWindowsResult(TypedDict):
@@ -6206,7 +6247,7 @@ class ModifyWindowsResult(TypedDict):
 
 
 class ModifyZonesParameters(TypedDict):
-    zonesWithDetails: list[ZoneWithDetails]
+    zonesWithDetails: list[ZoneModificationData]
 
 
 class ModifyZonesResult(TypedDict):
@@ -6222,6 +6263,14 @@ class MoveAttributesAndFoldersParameters(TypedDict):
 class MoveAttributesAndFoldersResult(TypedDict):
     attributeExecutionResults: ExecutionResults
     folderExecutionResults: ExecutionResults
+
+
+class MoveClassificationItemsParameters(TypedDict):
+    classificationItemsToMove: list[ClassificationItemMove]
+
+
+class MoveClassificationItemsResult(TypedDict):
+    executionResults: ExecutionResults
 
 
 class MoveDesignOptionsToAnotherSetParameters(TypedDict):
@@ -6479,6 +6528,7 @@ RebuildViewResult: TypeAlias = ExecutionResult
 
 
 class RecreateAngleDimensionsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     angleDimensions: list[AngleDimensionRecreationData]
 
 
@@ -6487,6 +6537,7 @@ class RecreateAngleDimensionsResult(TypedDict):
 
 
 class RecreateCurtainWallsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     curtainWalls: list[CurtainWallRecreationData]
 
 
@@ -6495,7 +6546,8 @@ class RecreateCurtainWallsResult(TypedDict):
 
 
 class RecreateDoorsParameters(TypedDict):
-    doors: list[DoorRecreationData]
+    dryRun: NotRequired[bool]
+    doors: list[WindowDoorRecreationData]
 
 
 class RecreateDoorsResult(TypedDict):
@@ -6503,6 +6555,7 @@ class RecreateDoorsResult(TypedDict):
 
 
 class RecreateRailingsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     railings: list[RailingRecreationData]
 
 
@@ -6511,6 +6564,7 @@ class RecreateRailingsResult(TypedDict):
 
 
 class RecreateSkylightsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     skylights: list[SkylightRecreationData]
 
 
@@ -6519,6 +6573,7 @@ class RecreateSkylightsResult(TypedDict):
 
 
 class RecreateStairsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     stairs: list[StairRecreationData]
 
 
@@ -6527,7 +6582,8 @@ class RecreateStairsResult(TypedDict):
 
 
 class RecreateWindowsParameters(TypedDict):
-    windows: list[WindowRecreationData]
+    dryRun: NotRequired[bool]
+    windows: list[WindowDoorRecreationData]
 
 
 class RecreateWindowsResult(TypedDict):
@@ -6535,6 +6591,7 @@ class RecreateWindowsResult(TypedDict):
 
 
 class RecreateZonesParameters(TypedDict):
+    dryRun: NotRequired[bool]
     zones: list[ZoneRecreationData]
 
 
@@ -6934,10 +6991,15 @@ class SaveCurrentWindowAsImageParameters(TypedDict):
     colorDepth: NotRequired[ImageColorDepth]
     dithered: NotRequired[bool]
     entireDrawing: NotRequired[bool]
+    width: NotRequired[int]
+    height: NotRequired[int]
+    resolution: NotRequired[int]
 
 
 class SaveCurrentWindowAsImageResult(TypedDict):
     imageFilePath: str
+    width: NotRequired[int]
+    height: NotRequired[int]
     zoom: NotRequired[Zoom]
     rotation: NotRequired[float]
 
@@ -6967,6 +7029,8 @@ class ScaleElementsParameters(TypedDict):
     center: Coordinate2D
     factor: float
     factorY: NotRequired[float]
+    factorZ: NotRequired[float]
+    centerZ: NotRequired[float]
 
 
 class ScaleElementsResult(TypedDict):
@@ -7291,6 +7355,7 @@ class SetElementInfoStringsResult(TypedDict):
 class SetElementNotificationClientParameters(TypedDict):
     host: NotRequired[str]
     port: int
+    clientId: NotRequired[str]
     notifyOnNewElement: NotRequired[bool]
     notifyOnModificationOfAnElement: NotRequired[bool]
     elementTypesToObserve: NotRequired[list[ElementType]]
@@ -7342,11 +7407,12 @@ SetGDLDateResult: TypeAlias = ExecutionResult
 class SetGDLParametersOfElementsParameters(TypedDict):
     elementsWithGDLParameters: list[ElementsWithGDLParameter]
     dryRun: NotRequired[DryRun]
+    readBack: NotRequired[bool]
 
 
 class SetGDLParametersOfElementsResult(TypedDict):
     dryRun: NotRequired[DryRunFlag]
-    executionResults: ChangeExecutionResults
+    executionResults: list[SuccessfulGDLParameterUpdate | WouldChangeExecutionResult | FailedGDLParameterUpdate]
 
 
 class SetGeoLocationParameters(TypedDict):
@@ -7447,7 +7513,7 @@ class SetLayerOfElementDefaultsResult(TypedDict):
 
 
 class SetLayoutSettingsParameters(TypedDict):
-    layoutsData: list[LayoutSettingsData]
+    layoutsData: list[LayoutSettingsModificationData]
 
 
 class SetLayoutSettingsResult(TypedDict):
@@ -7628,6 +7694,14 @@ class SetPlaceSettingsResult(TypedDict):
     placeInfo: PlaceInfo
 
 
+class SetProfileValuesOfElementsParameters(TypedDict):
+    elementsWithProfileValues: list[ElementProfileValuesUpdate]
+
+
+class SetProfileValuesOfElementsResult(TypedDict):
+    executionResults: ExecutionResults
+
+
 class SetProjectDataParameters(TypedDict):
     values: list[ProjectDataValueData]
 
@@ -7724,7 +7798,7 @@ class SetPropertyValuesOfElementsResult(TypedDict):
 
 
 class SetRenovationStatusOfElementsParameters(TypedDict):
-    elementsWithRenovationStatus: list[ElementWithRenovationStatus]
+    elementsWithRenovationStatus: list[ElementRenovationStatusModificationData]
     dryRun: NotRequired[DryRun]
 
 
@@ -7738,6 +7812,14 @@ class SetSectionsAndElevationsDetailsParameters(TypedDict):
 
 
 class SetSectionsAndElevationsDetailsResult(TypedDict):
+    executionResults: ExecutionResults
+
+
+class SetStairSymbolParametersOfDefaultsParameters(TypedDict):
+    symbols: list[StairSymbolParametersUpdate]
+
+
+class SetStairSymbolParametersOfDefaultsResult(TypedDict):
     executionResults: ExecutionResults
 
 
@@ -7897,6 +7979,23 @@ class ShowNotificationBubbleResult(TypedDict):
     offset: NotificationBubbleOffset
     timeoutMilliseconds: int
     redrawCountLimit: NotRequired[int]
+
+
+class ShowQuickPickParameters(TypedDict):
+    items: list[QuickPickItem]
+    title: NotRequired[str]
+    placeholder: NotRequired[str]
+    value: NotRequired[str]
+    selectedIds: NotRequired[list[str]]
+    multiSelect: NotRequired[bool]
+    allowCustomText: NotRequired[bool]
+
+
+class ShowQuickPickResult(TypedDict):
+    cancelled: bool
+    id: NotRequired[str]
+    ids: NotRequired[list[str]]
+    text: NotRequired[str]
 
 
 class ShowScriptProgressParameters(TypedDict):
@@ -8069,7 +8168,11 @@ class UpdateDrawingsParameters(TypedDict):
     elements: Elements
 
 
-UpdateDrawingsResult: TypeAlias = ExecutionResult
+class UpdateDrawingsResult(TypedDict):
+    """success is true only when every given Drawing was updated; otherwise error says how many were not, and executionResults which."""
+    success: bool
+    error: NotRequired[Error]
+    executionResults: NotRequired[ExecutionResults]
 
 
 class UpdateFavoritesFromElementsParameters(TypedDict):

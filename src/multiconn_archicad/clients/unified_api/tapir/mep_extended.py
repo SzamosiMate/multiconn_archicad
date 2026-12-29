@@ -28,8 +28,8 @@ from multiconn_archicad.models.tapir.types import (
     MEPPreferenceRowUpdate,
     MEPPreferenceRowUpdateResult,
     MEPPreferenceTableContainer,
+    MEPPreferenceTableCreationData,
     MEPPreferenceTableCreationResult,
-    MEPPreferenceTableData,
     MEPPreferenceTableDomain,
     MEPPreferenceTableId,
     SuccessfulExecutionResult,
@@ -90,7 +90,7 @@ class MepExtendedCommands:
         return validated_response.executionResults
 
     def create_mep_preference_tables(
-        self, domain: MEPPreferenceTableDomain, tables: list[MEPPreferenceTableData]
+        self, domain: MEPPreferenceTableDomain, tables: list[MEPPreferenceTableCreationData]
     ) -> list[FailedExecutionResult | MEPPreferenceTableCreationResult]:
         """
         Adds empty preference tables with the given names to the preference table container of a
@@ -98,8 +98,8 @@ class MepExtendedCommands:
 
         Args:
             domain (MEPPreferenceTableDomain): The MEP domain of a preference table container.
-            tables (list[MEPPreferenceTableData]): The tables to add, empty, to the preference
-                table container of the domain.
+            tables (list[MEPPreferenceTableCreationData]): The tables to add, empty, to the
+                preference table container of the domain.
 
         Returns:
             list[FailedExecutionResult | MEPPreferenceTableCreationResult]: One result per

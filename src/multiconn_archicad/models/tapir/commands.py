@@ -17,7 +17,7 @@ from .types import (
     ActiveGraphicalOverrideCombinationByName,
     ActiveRenovationFilterById,
     ActiveRenovationFilterByName,
-    AddOnViewpointData,
+    AddOnViewpointCreationData,
     AddOnViewpointDetails,
     AddOnViewpointId,
     AddOnViewpointIdArrayItem,
@@ -58,16 +58,16 @@ from .types import (
     AnalyticalSurfaceLoadDetails,
     AnalyticalSurfaceMemberDetails,
     AnalyticalVisibilitySettings,
-    AngleDimensionData,
+    AngleDimensionCreationData,
+    AngleDimensionModificationData,
     AngleDimensionRecreationData,
-    AngleDimensionWithDetails,
     AngleUnitFormat,
     AppCommand,
     AppCommandId,
-    ArcData,
-    AssociativeDimensionData,
-    AssociativeDimensionOnSectionData,
-    AssociativeDimensionWithDetails,
+    ArcCreationData,
+    AssociativeDimensionCreationData,
+    AssociativeDimensionModificationData,
+    AssociativeDimensionOnSectionCreationData,
     AttributeBuiltInPropertyValues,
     AttributeClassification,
     AttributeClassifications,
@@ -102,17 +102,17 @@ from .types import (
     BatchCommand,
     BatchCommandFailure,
     BatchCommandResponse,
-    BeamData,
+    BeamCreationData,
+    BeamModificationData,
     BeamRelations,
     BeamSegmentRelations,
-    BeamWithDetails,
     BoundingBox2D,
     BoundingBox2DArrayItem,
     BoundingBox3D,
     BoundingBox3DArrayItem,
     BuildingMaterialAttribute,
     BuildingMaterialAttributeField,
-    BuildingMaterialData,
+    BuildingMaterialCreationData,
     BuildingMaterialPhysicalPropertiesArrayItem,
     BuiltInScriptStartupStatistics,
     CalculatedParametersOfElements,
@@ -123,21 +123,22 @@ from .types import (
     CalculationUnitPreferencesUpdate,
     CalculationUnitVolumeFormat,
     Camera,
-    CameraData,
+    CameraCreationData,
     CameraModificationData,
     CameraSet,
-    CameraSetData,
+    CameraSetCreationData,
     CameraSetIdArrayItem,
     CameraSetModificationData,
     Change,
-    ChangeMarkerData,
-    ChangeMarkerWithDetails,
+    ChangeMarkerCreationData,
+    ChangeMarkerModificationData,
     ChangedLayoutSubset,
-    CircleData,
+    CircleCreationData,
     ClassificationIdArrayItem,
     ClassificationItemConflictPolicy,
     ClassificationItemElements,
     ClassificationItemIdArrayItem,
+    ClassificationItemMove,
     ClassificationItemParent,
     ClassificationItemUpdate,
     ClassificationItemVisibilities,
@@ -152,13 +153,13 @@ from .types import (
     Collision,
     CollisionCheckSettings,
     ColorRGB,
-    ColumnData,
-    ColumnWithDetails,
+    ColumnCreationData,
+    ColumnModificationData,
     Comment,
     ComponentPropertyDefinitions,
     CompositeAttribute,
     CompositeAttributeField,
-    CompositeData,
+    CompositeCreationData,
     Conflict,
     ConnectedElementsWrapper,
     ContainingDatabase,
@@ -176,11 +177,11 @@ from .types import (
     CurrentTool,
     CurtainWallAbsoluteBottom,
     CurtainWallClassModificationData,
-    CurtainWallData,
-    CurtainWallFrameWithDetails,
-    CurtainWallPanelWithDetails,
+    CurtainWallCreationData,
+    CurtainWallFrameModificationData,
+    CurtainWallModificationData,
+    CurtainWallPanelModificationData,
     CurtainWallRecreationData,
-    CurtainWallWithDetails,
     CurveApproximation,
     CustomSchemeItem,
     CutPlane,
@@ -216,9 +217,10 @@ from .types import (
     DesignOptionSetIdArrayItem,
     DesignOptionSetMove,
     DesignOptionSetRename,
-    DetailData,
-    DetailMarkerData,
     DetailMarkersWithDetail,
+    DetailWorksheetCreationData,
+    DetailWorksheetMarkerCreationData,
+    Details,
     DetailsOfElement,
     DimensionAppearance,
     DimensionData,
@@ -228,15 +230,12 @@ from .types import (
     Direction,
     Document3DAttributeOptions,
     Document3DBoundaryDisplay,
-    Document3DData,
+    Document3DCreationData,
     Document3DPlanConnection,
     Document3DSettings,
     DocumentRevision,
-    DoorData,
-    DoorRecreationData,
-    DoorWithDetails,
     DrawingContentBox,
-    DrawingData,
+    DrawingCreationData,
     DrawingNumberingGridLine,
     DrawingPrimitive,
     DrawingsWithNewLink,
@@ -256,7 +255,6 @@ from .types import (
     ElectricalPanelModificationData,
     ElectricalPanelToolDefaults,
     ElectricalWiringType,
-    Element,
     ElementAnalyticalRelease,
     ElementBodyMaterials,
     ElementCategoryDetails,
@@ -315,6 +313,7 @@ from .types import (
     ElementNotSplit,
     ElementPolygonVertexIds,
     ElementProfileValues,
+    ElementProfileValuesUpdate,
     ElementPropertyEditabilityResult,
     ElementPropertyObjects,
     ElementPropertyValue,
@@ -322,8 +321,8 @@ from .types import (
     ElementPropertyValueWithValue,
     ElementQuantityDetails,
     ElementRenovationStatus,
+    ElementRenovationStatusModificationData,
     ElementReservationStatus,
-    ElementSetData,
     ElementSetDetails,
     ElementSetIdArrayItem,
     ElementSetsOfElement,
@@ -332,7 +331,6 @@ from .types import (
     ElementSurfaceQuantities,
     ElementSurfaceTypes,
     ElementTableFieldColumn,
-    ElementTablePropertyColumn,
     ElementTextureCoordinates,
     ElementTriangulation,
     ElementTrimPair,
@@ -346,7 +344,6 @@ from .types import (
     ElementUserData,
     ElementUserDataUpdate,
     ElementWithMarkerParameters,
-    ElementWithRenovationStatus,
     Elements,
     ElementsByIFCId,
     ElementsOfDesignOption,
@@ -358,12 +355,13 @@ from .types import (
     ElementsWithMoveVector,
     ElementsWithRotation,
     ElementsWrapper,
-    ElevationData,
+    ElevationCreationData,
     EmbeddedLibraryFile,
     EmbeddedLibraryItem,
     Error,
     ErrorItem,
     FailedExecutionResult,
+    FailedGDLParameterUpdate,
     FavoriteContents,
     FavoriteCreationConflictPolicy,
     FavoriteCreationOutcome,
@@ -389,7 +387,7 @@ from .types import (
     Fill,
     FillAttribute,
     FillAttributeField,
-    FillData,
+    FillCreationData,
     Filter,
     Filter3DSettings,
     FindModelViewOptionParameters,
@@ -401,13 +399,13 @@ from .types import (
     GDLDate,
     GDLParameterList,
     GDLParameterValue,
-    GraphicOverrideCombinationData,
+    GraphicOverrideCombinationCreationData,
     GraphicOverrideCombinationDetails,
     GraphicOverrideCombinationId,
     GraphicOverrideCombinationIdArrayItem,
     GraphicOverrideCombinationModificationData,
     GraphicOverrideRule,
-    GraphicOverrideRuleData,
+    GraphicOverrideRuleCreationData,
     GraphicOverrideRuleGroup,
     GraphicOverrideRuleGroupRename,
     GraphicOverrideRuleIdArrayItem,
@@ -417,15 +415,16 @@ from .types import (
     GraphicOverrideRuleReference,
     GraphicalOverrideRuleDetails,
     GraphicalOverrideStyle,
-    GridElementData,
+    GridElementCreationData,
     GridElementDetails,
     GridSettings,
     Group,
     GroupIdArrayItem,
     GroupUserDataResult,
+    Guid,
     GuidId,
-    HatchData,
-    HatchWithDetails,
+    HatchCreationData,
+    HatchModificationData,
     HierarchicalElementOwner,
     HierarchicalOwnerMode,
     HighlightedColor,
@@ -447,7 +446,7 @@ from .types import (
     HotlinkProxyElementTable,
     HotlinkSourceReference,
     HotlinkSourceStatusResult,
-    HotspotData,
+    HotspotCreationData,
     IFCElementsToExport,
     IFCExportTranslator,
     IFCObject,
@@ -471,41 +470,42 @@ from .types import (
     IssueId,
     IssueIdArrayItem,
     KeynoteAutoTextTokens,
-    KeynoteFolderData,
+    KeynoteFolderCreationData,
     KeynoteFolderDetails,
     KeynoteFolderIdArrayItem,
     KeynoteFolderModificationData,
-    KeynoteItemData,
+    KeynoteItemCreationData,
     KeynoteItemDetails,
     KeynoteItemIdArrayItem,
     KeynoteItemModificationData,
-    KeynoteLabelData,
-    LabelData,
+    KeynoteLabelCreationData,
+    LabelCreationData,
     LabelsWithDetail,
-    LampData,
-    LampWithDetails,
+    LampCreationData,
+    LampModificationData,
     Layer,
     LayerAttribute,
     LayerAttributeField,
     LayerCombinationAttribute,
     LayerCombinationDataArrayItem,
-    LayerData,
+    LayerCreationData,
     LayerModificationData,
     Layers,
     LayersOfElementDefault,
     LayersOfElementDefaults,
-    LayoutData,
+    LayoutCreationData,
     LayoutDatabaseId,
     LayoutPreferences,
     LayoutPreferencesUpdate,
-    LayoutSetting,
-    LayoutSettingsData,
+    LayoutSettings,
+    LayoutSettingsModificationData,
+    LayoutSubsetCreationData,
     LayoutSubsetSettings,
     LayoutSubsetSettingsChange,
     LegacyPreferences,
     LegacyPreferencesUpdate,
     Length,
-    LevelDimensionData,
+    LevelDimensionCreationData,
     LevelDimensionsWithDetail,
     LibPartDetails,
     Library,
@@ -568,9 +568,9 @@ from .types import (
     LicenseType,
     Line,
     LineAttribute,
+    LineAttributeCreationData,
     LineAttributeField,
-    LineData,
-    LineElementData,
+    LineElementCreationData,
     LinkedPropertyObjectsByElement,
     LinkedPropertyObjectsByToolDefault,
     LockableObjectSetStatus,
@@ -608,8 +608,8 @@ from .types import (
     MEPPreferenceTableAddition,
     MEPPreferenceTableChange,
     MEPPreferenceTableContainer,
+    MEPPreferenceTableCreationData,
     MEPPreferenceTableCreationResult,
-    MEPPreferenceTableData,
     MEPPreferenceTableDomain,
     MEPPreferenceTableId,
     MEPPreferenceTableSizes,
@@ -622,7 +622,7 @@ from .types import (
     MEPRoutingParameters,
     MEPSystemAttribute,
     MEPSystemAttributeField,
-    MEPSystemData,
+    MEPSystemCreationData,
     MEPSystemGroupData,
     MEPSystemGroupDetails,
     MEPSystemGroupIdArrayItem,
@@ -633,14 +633,15 @@ from .types import (
     MarkerParametersOfElement,
     MarqueeType,
     MergedElements,
-    MeshData,
-    MeshWithDetails,
+    MeshCreationData,
+    MeshModificationItem,
     Method,
     MissingAttribute,
     MissingAttributeSource,
     MissingLibraryPartName,
     Mode,
     Model3DCount,
+    Model3DElementBodies,
     ModelClassificationCount,
     ModelElementTypeCount,
     ModelLayerCount,
@@ -657,8 +658,8 @@ from .types import (
     ModelViewOptions,
     ModulData,
     ModuleDataEntry,
-    MorphData,
-    MorphWithDetails,
+    MorphCreationData,
+    MorphModificationData,
     NameToResolve,
     NavigatorItem,
     NavigatorItemId,
@@ -677,11 +678,11 @@ from .types import (
     NotificationBubbleOffset,
     NotificationBubbleOffsetInput,
     NotificationBubbleScreenPoint,
-    ObjectData,
+    ObjectCreationData,
+    ObjectModificationData,
     ObjectType,
-    ObjectWithDetails,
     OnlineCheckStartupStatistics,
-    OpeningData,
+    OpeningCreationData,
     OpeningDefaultFloorPlanParameters,
     OpeningDetails,
     OpeningExtrusionParameters,
@@ -703,30 +704,30 @@ from .types import (
     PenData,
     PenTableAttribute,
     PenTableAttributeField,
-    PenTableData,
+    PenTableCreationData,
     PenTablePen,
     PenTarget,
     PerspectiveProjectionParameters,
     PerspectiveProjectionSettings,
     PickableAttributeType,
-    PictureData,
-    PictureWithDetails,
+    PictureCreationData,
+    PictureModificationData,
     PlaceInfo,
     PlaceSettingsUpdate,
     PlotterInfo,
     PolyArc,
     PolygonInputMethod,
     PolygonRegularizationData,
-    PolylineData,
+    PolylineCreationData,
+    PolylineModificationData,
     PolylineRegularizationData,
-    PolylineWithDetails,
     PrintArea,
     PrinterInfo,
     PrinterPrintArea,
     ProductDomain,
     ProfileAttribute,
     ProfileAttributeField,
-    ProfileData,
+    ProfileCreationData,
     ProgressRingCancellationSource,
     ProjectAttributes,
     ProjectDataKey,
@@ -740,7 +741,7 @@ from .types import (
     ProjectInfoFieldMove,
     ProjectInfoFieldRename,
     ProjectInfoGroup,
-    ProjectInfoGroupData,
+    ProjectInfoGroupCreationData,
     ProjectInfoGroupIdArrayItem,
     ProjectInfoGroupMove,
     ProjectInfoGroupRename,
@@ -771,14 +772,16 @@ from .types import (
     PropertyValueSummary,
     PropertyValuesArrayItem,
     PublisherSet,
-    RadialDimensionData,
-    RadialDimensionWithDetails,
-    RailingData,
-    RailingFromPolylineData,
+    QuickPickItem,
+    RadialDimensionCreationData,
+    RadialDimensionModificationData,
+    RailingCreationData,
+    RailingFromPolylineCreationData,
     RailingRecreationData,
     RailingSegmentPatternsResult,
     RailingsWithDetail,
     RebuiltMEPRoutingElement,
+    RecreatePreview,
     RecreatedElement,
     References,
     RegularizedPolygons,
@@ -795,10 +798,10 @@ from .types import (
     RevisionIssueCustomSchemeItem,
     RevisionIssueModificationData,
     Rights,
-    RoofData,
+    RoofCreationData,
+    RoofModificationData,
     RoofOrShellRelationsOfElement,
     RoofPlanesOfElements,
-    RoofWithDetails,
     ScheduleSummary,
     SchemaLoadingStatistics,
     ScreenPoint,
@@ -807,7 +810,7 @@ from .types import (
     ScriptDownloadStartupStatistics,
     ScriptUIShown,
     Scripts,
-    SectionData,
+    SectionCreationData,
     SectionElement,
     SectionElevationDetails,
     SectionOrElevationDetailsUpdate,
@@ -815,57 +818,62 @@ from .types import (
     Set3DProjectionSettingsParameters,
     SetActiveGraphicalOverrideCombinationParameters,
     SetActiveRenovationFilterParameters,
-    ShellData,
-    ShellWithDetails,
+    ShellCreationData,
+    ShellModificationData,
     SkippedLibraryPart,
-    SkylightData,
+    SkylightCreationData,
     SkylightHolePolygon,
     SkylightRecreationData,
     SkylightsWithDetail,
-    SlabData,
-    SlabWithDetails,
+    SlabCreationData,
+    SlabModificationData,
     SnapFilter,
     SnapPointsOfElements,
     SolidLinkData,
     SolidLinkReference,
     SolidLinksOfElement,
-    SolidOperationData,
+    SolidOperationCreationData,
     SolidOperationResult,
     SpecialFolderPath,
     SpecialFolderType,
-    SplineData,
+    SplineCreationData,
     SplineDistanceInput,
     SplineMaxDistance,
     SplitElementParts,
     SsaLevel,
     StairBaselineData,
     StairBaselineSolution,
-    StairData,
+    StairCreationData,
+    StairModificationData,
     StairRecreationData,
-    StairWithDetails,
+    StairSymbolParameters,
+    StairSymbolParametersUpdate,
+    StairSymbolType,
+    StairSymbolViewType,
     StoredGDLParameter,
     Story,
     StoryInsertionPosition,
     StoryParameters,
     StorySettings,
     Style3DDetails,
-    Subelement,
-    SubsetData,
+    Subelements,
+    SuccessfulCurtainWallClassModification,
     SuccessfulExecutionResult,
     SuccessfulExecutionResultWithWarnings,
+    SuccessfulGDLParameterUpdate,
     SunDateTime,
     SunDateTimeUpdate,
     SunLightSettings,
     SunPosition,
     SurfaceAttribute,
     SurfaceAttributeField,
-    SurfaceData,
+    SurfaceCreationData,
     SurveyPoint,
     SurveyPointUpdate,
     TapirCommandDescription,
     TeamworkUser,
     TextContentChange,
-    TextData,
+    TextCreationData,
     TextDataWithRuns,
     TextDataWithText,
     TextMeasurement,
@@ -882,6 +890,7 @@ from .types import (
     ToolboxItem,
     TraceMethod,
     TrimType,
+    Type,
     TypedPropertyValuesForElement,
     UnitValueConversionData,
     UnusedAttributeTypeSummary,
@@ -891,7 +900,7 @@ from .types import (
     UserDataPair,
     ValueType,
     ViewCloneData,
-    ViewData,
+    ViewCreationData,
     ViewDesignOptionCombination,
     ViewImageFormat,
     ViewImageSource,
@@ -900,20 +909,19 @@ from .types import (
     ViewSettings,
     ViewTransformations,
     VisibleSkinStatus,
-    WallData,
+    WallCreationData,
+    WallEndCreationData,
+    WallModificationData,
     WallRelations,
-    WallThicknessDimensionData,
-    WallWithDetails,
+    WallThicknessDimensionCreationData,
     WindowByNavigatorItem,
-    WindowData,
-    WindowRecreationData,
+    WindowDoorCreationData,
+    WindowDoorModificationData,
+    WindowDoorRecreationData,
     WindowToClose,
     WindowType,
-    WindowWithDetails,
     WorkingUnitPreferences,
     WorkingUnitPreferencesUpdate,
-    WorksheetData,
-    WorksheetMarkerData,
     WouldChangeExecutionResult,
     WouldDeleteExecutionResult,
     WouldDeleteStory,
@@ -921,8 +929,9 @@ from .types import (
     ZoneBoundariesWrapper,
     ZoneCategoryAttribute,
     ZoneCategoryAttributeField,
-    ZoneCategoryData,
-    ZoneData,
+    ZoneCategoryCreationData,
+    ZoneCreationData,
+    ZoneModificationData,
     ZonePreferences,
     ZonePreferencesUpdate,
     ZoneRecreationData,
@@ -931,7 +940,6 @@ from .types import (
     ZoneSettings,
     ZoneStampCategory,
     ZoneStampOfDefaults,
-    ZoneWithDetails,
     Zoom,
 )
 
@@ -1443,7 +1451,7 @@ class ConvertAnalyticalLinksToNonShortestParameters(APIModel):
 class ConvertAnalyticalLinksToNonShortestResult(APIModel):
     links: list[ConvertedAnalyticalLink | ErrorItem] = Field(
         ...,
-        description="The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.",
+        description="The link each element holds after the conversion, read back from it, in the order of the input: an end that followed an edge is a CustomVertex at a fixed coordinate, an end at a vertex is unchanged. Archicad changes no link, so it is replaced by the converted one, which keeps its elementId, Element ID, classifications and property values. An element that cannot be converted, or a link with both ends at a vertex already, is represented by an error object.",
     )
 
 
@@ -1564,7 +1572,7 @@ class CopyLibraryPartsResult(APIModel):
 
 
 class Create3DDocumentsParameters(APIModel):
-    documentsData: list[Document3DData] = Field(..., description="One item per new 3D Document.")
+    documentsData: list[Document3DCreationData] = Field(..., description="One item per new 3D Document.")
 
 
 class Create3DDocumentsResult(APIModel):
@@ -1585,7 +1593,7 @@ class Create3DStylesResult(APIModel):
 
 
 class CreateAddOnViewpointsParameters(APIModel):
-    viewpoints: list[AddOnViewpointData] = Field(
+    viewpoints: list[AddOnViewpointCreationData] = Field(
         ...,
         description="The add-on viewpoint items to create. The identifier of a new root or group is only known from the response, so create the parents in an earlier call.",
     )
@@ -1656,7 +1664,7 @@ class CreateAnalyticalLoadsResult(APIModel):
 class CreateAnalyticalSupportsParameters(APIModel):
     supports: list[AnalyticalSupport] = Field(
         ...,
-        description="The supports to create, as GetAnalyticalSupports returns them. Each is created from the defaults of the Analytical Support tool.",
+        description="The supports to create, as GetAnalyticalSupports returns them. Each is created on the layer of its supported member with the Existing renovation status, not from the defaults of the Analytical Support tool (#3842).",
     )
 
 
@@ -1665,13 +1673,13 @@ class CreateAnalyticalSupportsResult(APIModel):
 
 
 class CreateAngleDimensionsParameters(APIModel):
-    angleDimensionsData: list[AngleDimensionData] = Field(
+    angleDimensionsData: list[AngleDimensionCreationData] = Field(
         ...,
         description="Array of data to create Angle Dimensions (the Angle Dimension tool). They are created in the current database (the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active), or in the one given by databaseId.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a section, an elevation, a worksheet or a detail (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a section, an elevation, a worksheet or a detail (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -1680,10 +1688,10 @@ class CreateAngleDimensionsResult(APIModel):
 
 
 class CreateArcsParameters(APIModel):
-    arcsData: list[ArcData] = Field(..., description="Array of data to create Arcs.")
+    arcsData: list[ArcCreationData] = Field(..., description="Array of data to create Arcs.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -1692,7 +1700,7 @@ class CreateArcsResult(APIModel):
 
 
 class CreateAssociativeDimensionsOnSectionParameters(APIModel):
-    dimensionsData: list[AssociativeDimensionOnSectionData]
+    dimensionsData: list[AssociativeDimensionOnSectionCreationData]
 
 
 class CreateAssociativeDimensionsOnSectionResult(APIModel):
@@ -1700,7 +1708,7 @@ class CreateAssociativeDimensionsOnSectionResult(APIModel):
 
 
 class CreateAssociativeDimensionsParameters(APIModel):
-    dimensionsData: list[AssociativeDimensionData]
+    dimensionsData: list[AssociativeDimensionCreationData]
 
 
 class CreateAssociativeDimensionsResult(APIModel):
@@ -1718,7 +1726,7 @@ class CreateAttributeFoldersResult(APIModel):
 
 
 class CreateBeamsParameters(APIModel):
-    beamsData: list[BeamData]
+    beamsData: list[BeamCreationData]
 
 
 class CreateBeamsResult(APIModel):
@@ -1726,7 +1734,7 @@ class CreateBeamsResult(APIModel):
 
 
 class CreateBuildingMaterialsParameters(APIModel):
-    buildingMaterialDataArray: list[BuildingMaterialData] = Field(
+    buildingMaterialDataArray: list[BuildingMaterialCreationData] = Field(
         ..., description="Array of data to create new Building Materials."
     )
     overwriteExisting: bool | None = Field(
@@ -1742,7 +1750,7 @@ class CreateBuildingMaterialsResult(APIModel):
 
 
 class CreateCameraSetsParameters(APIModel):
-    cameraSets: list[CameraSetData] = Field(
+    cameraSets: list[CameraSetCreationData] = Field(
         ...,
         description="The Camera Sets (camera paths) to create, each empty: cameras are added to them later.",
         min_length=1,
@@ -1757,7 +1765,7 @@ class CreateCameraSetsResult(APIModel):
 
 
 class CreateCamerasParameters(APIModel):
-    cameras: list[CameraData] = Field(
+    cameras: list[CameraCreationData] = Field(
         ...,
         description="The perspective cameras to create. Each is added at the end of the path of its Camera Set, in the order of this list. The values not given come from the Camera tool defaults.",
         min_length=1,
@@ -1772,7 +1780,7 @@ class CreateCamerasResult(APIModel):
 
 
 class CreateChangeMarkersParameters(APIModel):
-    changeMarkersData: list[ChangeMarkerData] = Field(
+    changeMarkersData: list[ChangeMarkerCreationData] = Field(
         ...,
         description="The Change Markers to create, in the database of the active window (the floor plan story, a section, a detail, a worksheet or a layout).",
     )
@@ -1783,10 +1791,10 @@ class CreateChangeMarkersResult(APIModel):
 
 
 class CreateCirclesParameters(APIModel):
-    circlesData: list[CircleData] = Field(..., description="Array of data to create Circles.")
+    circlesData: list[CircleCreationData] = Field(..., description="Array of data to create Circles.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -1825,7 +1833,7 @@ class CreateClassificationSystemsResult(APIModel):
 
 
 class CreateColumnsParameters(APIModel):
-    columnsData: list[ColumnData] = Field(..., description="Array of data to create Columns.")
+    columnsData: list[ColumnCreationData] = Field(..., description="Array of data to create Columns.")
 
 
 class CreateColumnsResult(APIModel):
@@ -1833,7 +1841,7 @@ class CreateColumnsResult(APIModel):
 
 
 class CreateCompositesParameters(APIModel):
-    compositeDataArray: list[CompositeData] = Field(..., description="Array of data to create Composites.")
+    compositeDataArray: list[CompositeCreationData] = Field(..., description="Array of data to create Composites.")
     overwriteExisting: bool | None = Field(
         None,
         description="Overwrite the Composite if exists with the same name, or if index is given with the same index. The default is false.",
@@ -1847,7 +1855,7 @@ class CreateCompositesResult(APIModel):
 
 
 class CreateCurtainWallsParameters(APIModel):
-    curtainWallsData: list[CurtainWallData] = Field(..., description="Array of data to create Curtain Walls.")
+    curtainWallsData: list[CurtainWallCreationData] = Field(..., description="Array of data to create Curtain Walls.")
 
 
 class CreateCurtainWallsResult(APIModel):
@@ -1885,7 +1893,7 @@ class CreateDesignOptionsResult(APIModel):
 
 
 class CreateDetailMarkersParameters(APIModel):
-    detailMarkersData: list[DetailMarkerData]
+    detailMarkersData: list[DetailWorksheetMarkerCreationData]
 
 
 class CreateDetailMarkersResult(APIModel):
@@ -1893,7 +1901,7 @@ class CreateDetailMarkersResult(APIModel):
 
 
 class CreateDetailsParameters(APIModel):
-    detailsData: list[DetailData]
+    detailsData: list[DetailWorksheetCreationData]
 
 
 class CreateDetailsResult(APIModel):
@@ -1901,7 +1909,7 @@ class CreateDetailsResult(APIModel):
 
 
 class CreateDoorsParameters(APIModel):
-    doorsData: list[DoorData]
+    doorsData: list[WindowDoorCreationData]
 
 
 class CreateDoorsResult(APIModel):
@@ -1909,7 +1917,7 @@ class CreateDoorsResult(APIModel):
 
 
 class CreateDrawingsParameters(APIModel):
-    drawingsData: list[DrawingData]
+    drawingsData: list[DrawingCreationData]
 
 
 class CreateDrawingsResult(APIModel):
@@ -1950,7 +1958,10 @@ class CreateElectricalPanelsResult(APIModel):
 
 
 class CreateElementSetsParameters(APIModel):
-    elementSets: list[ElementSetData] = Field(..., description="The element sets to create.")
+    elementSets: list[ElementsWrapper] = Field(
+        ...,
+        description="The element sets to create. Each item lists the elements to put into one set.",
+    )
 
 
 class CreateElementSetsResult(APIModel):
@@ -1975,7 +1986,7 @@ class CreateElementsFromAnalyticalMembersResult(APIModel):
 
 
 class CreateElevationsParameters(APIModel):
-    elevationsData: list[ElevationData]
+    elevationsData: list[ElevationCreationData]
 
 
 class CreateElevationsResult(APIModel):
@@ -2031,7 +2042,7 @@ class CreateFavoritesFromElementsResult(APIModel):
 
 
 class CreateFillsParameters(APIModel):
-    fillDataArray: list[FillData] = Field(..., description="Array of data to create new Fills.")
+    fillDataArray: list[FillCreationData] = Field(..., description="Array of data to create new Fills.")
     overwriteExisting: bool | None = Field(
         None,
         description="Overwrite the Fill if exists with the same name, or if index is given with the same index. The default is false.",
@@ -2056,7 +2067,7 @@ CreateFolderInEmbeddedLibraryResult: TypeAlias = SuccessfulExecutionResult | Fai
 
 
 class CreateGraphicOverrideCombinationsParameters(APIModel):
-    graphicOverrideCombinations: list[GraphicOverrideCombinationData] = Field(
+    graphicOverrideCombinations: list[GraphicOverrideCombinationCreationData] = Field(
         ..., description="The graphic override combinations to create."
     )
 
@@ -2082,7 +2093,7 @@ class CreateGraphicOverrideRuleGroupsResult(APIModel):
 
 
 class CreateGraphicOverrideRulesParameters(APIModel):
-    graphicOverrideRules: list[GraphicOverrideRuleData] = Field(
+    graphicOverrideRules: list[GraphicOverrideRuleCreationData] = Field(
         ..., description="The graphic override rules to create."
     )
 
@@ -2122,10 +2133,7 @@ class CreateGraphicalOverrideRuleParameters(APIModel):
         None,
         description="Optional criterion XML. Archicad only takes XML in its own format: read it from a rule made in the GUI with GetGraphicalOverrideRules and change the values. XML written from scratch is dropped without an error, and so is an empty one: the rule then applies to all elements.",
     )
-    surfaceRGB: ColorRGB | None = Field(
-        None,
-        description="Optional color override of the cut and uncut surfaces. Components are in the 0..1 range.",
-    )
+    surfaceRGB: ColorRGB | None = Field(None, description="Optional color override of the cut and uncut surfaces.")
     linePenIndex: int | None = Field(
         None,
         description="Optional pen index override for lines, markers and texts. Only a positive index takes effect.",
@@ -2141,7 +2149,7 @@ class CreateGraphicalOverrideRuleResult(APIModel):
 
 
 class CreateGridElementsParameters(APIModel):
-    gridElements: list[GridElementData]
+    gridElements: list[GridElementCreationData]
 
 
 class CreateGridElementsResult(APIModel):
@@ -2158,18 +2166,19 @@ class CreateGroupsParameters(APIModel):
 
 class CreateGroupsResult(APIModel):
     groupGuids: list[GroupIdArrayItem | ErrorItem] = Field(
-        ..., description="The results of the group creation operations."
+        ...,
+        description="The results of the group creation operations. A group is only reported as created when Archicad put every given element into it; when it leaves some out, the item is an error that names them, and the elements it did take are ungrouped again.",
     )
 
 
 class CreateHatchesParameters(APIModel):
-    hatchesData: list[HatchData] = Field(
+    hatchesData: list[HatchCreationData] = Field(
         ...,
         description="Array of data to create Hatches. The settings left out come from the Fill tool defaults, or from the favorite given by favoriteName.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2200,10 +2209,10 @@ class CreateHotlinkNodesResult(APIModel):
 
 
 class CreateHotspotsParameters(APIModel):
-    hotspotsData: list[HotspotData] = Field(..., description="Array of data to create Hotspots.")
+    hotspotsData: list[HotspotCreationData] = Field(..., description="Array of data to create Hotspots.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2232,7 +2241,7 @@ class CreateIssueResult(APIModel):
 
 
 class CreateKeynoteFoldersParameters(APIModel):
-    foldersData: list[KeynoteFolderData] = Field(..., description="Array of data to create keynote folders.")
+    foldersData: list[KeynoteFolderCreationData] = Field(..., description="Array of data to create keynote folders.")
 
 
 class CreateKeynoteFoldersResult(APIModel):
@@ -2242,7 +2251,7 @@ class CreateKeynoteFoldersResult(APIModel):
 
 
 class CreateKeynoteItemsParameters(APIModel):
-    itemsData: list[KeynoteItemData] = Field(..., description="Array of data to create keynote items.")
+    itemsData: list[KeynoteItemCreationData] = Field(..., description="Array of data to create keynote items.")
 
 
 class CreateKeynoteItemsResult(APIModel):
@@ -2252,7 +2261,7 @@ class CreateKeynoteItemsResult(APIModel):
 
 
 class CreateKeynoteLabelsParameters(APIModel):
-    labelsData: list[KeynoteLabelData] = Field(..., description="Array of data to create keynote labels.")
+    labelsData: list[KeynoteLabelCreationData] = Field(..., description="Array of data to create keynote labels.")
 
 
 class CreateKeynoteLabelsResult(APIModel):
@@ -2260,10 +2269,10 @@ class CreateKeynoteLabelsResult(APIModel):
 
 
 class CreateLabelsParameters(APIModel):
-    labelsData: list[LabelData] = Field(..., description="Array of data to create Labels.")
+    labelsData: list[LabelCreationData] = Field(..., description="Array of data to create Labels.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2272,10 +2281,10 @@ class CreateLabelsResult(APIModel):
 
 
 class CreateLampsParameters(APIModel):
-    lampsData: list[LampData] = Field(..., description="Array of data to create Lamps.")
+    lampsData: list[LampCreationData] = Field(..., description="Array of data to create Lamps.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2300,7 +2309,7 @@ class CreateLayerCombinationsResult(APIModel):
 
 
 class CreateLayersParameters(APIModel):
-    layerDataArray: list[LayerData] = Field(..., description="Array of data to create new Layers.")
+    layerDataArray: list[LayerCreationData] = Field(..., description="Array of data to create new Layers.")
     overwriteExisting: bool | None = Field(
         None,
         description="Overwrite the Layer if exists with the same name, or if index is given with the same index. The default is false.",
@@ -2314,7 +2323,7 @@ class CreateLayersResult(APIModel):
 
 
 class CreateLayoutParameters(APIModel):
-    layoutsData: list[LayoutData]
+    layoutsData: list[LayoutCreationData]
 
 
 class CreateLayoutResult(APIModel):
@@ -2322,7 +2331,7 @@ class CreateLayoutResult(APIModel):
 
 
 class CreateLayoutSubsetParameters(APIModel):
-    subsetsData: list[SubsetData]
+    subsetsData: list[LayoutSubsetCreationData]
 
 
 class CreateLayoutSubsetResult(APIModel):
@@ -2330,13 +2339,13 @@ class CreateLayoutSubsetResult(APIModel):
 
 
 class CreateLevelDimensionsParameters(APIModel):
-    levelDimensionsData: list[LevelDimensionData] = Field(
+    levelDimensionsData: list[LevelDimensionCreationData] = Field(
         ...,
         description="Array of data to create Level Dimensions (the Level Dimension tool). They are created in the current database (the floor plan, or the worksheet or detail whose window is active; from the 3D window on the floor plan), or in the one given by databaseId. Archicad has no Level Dimensions in sections, elevations, interior elevations, 3D Documents and layouts: with one of those current or given, nothing is created and the call fails.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails.",
+        description="Optional database to create the elements in: the floor plan, a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, or it is a database without Level Dimensions (a section, an elevation, a 3D Document, a layout), nothing is created and the call fails.",
     )
 
 
@@ -2455,10 +2464,10 @@ class CreateLibraryPartsResult(APIModel):
 
 
 class CreateLineElementsParameters(APIModel):
-    linesData: list[LineElementData] = Field(..., description="Array of data to create Lines.")
+    linesData: list[LineElementCreationData] = Field(..., description="Array of data to create Lines.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2467,7 +2476,7 @@ class CreateLineElementsResult(APIModel):
 
 
 class CreateLinesParameters(APIModel):
-    lineDataArray: list[LineData] = Field(..., description="Array of data to create new Lines.")
+    lineDataArray: list[LineAttributeCreationData] = Field(..., description="Array of data to create new Lines.")
     overwriteExisting: bool | None = Field(
         None,
         description="Overwrite the Line if exists with the same name, or if index is given with the same index. The default is false.",
@@ -2511,7 +2520,7 @@ class CreateMEPPhysicalSystemsResult(APIModel):
 
 class CreateMEPPreferenceTablesParameters(APIModel):
     domain: MEPPreferenceTableDomain = Field(..., description="The MEP domain of a preference table container.")
-    tables: list[MEPPreferenceTableData] = Field(
+    tables: list[MEPPreferenceTableCreationData] = Field(
         ...,
         description="The tables to add, empty, to the preference table container of the domain.",
     )
@@ -2542,7 +2551,7 @@ class CreateMEPSystemGroupsResult(APIModel):
 
 
 class CreateMEPSystemsParameters(APIModel):
-    mepSystemDataArray: list[MEPSystemData] = Field(..., description="Array of data to create new MEP Systems.")
+    mepSystemDataArray: list[MEPSystemCreationData] = Field(..., description="Array of data to create new MEP Systems.")
     overwriteExisting: bool | None = Field(
         None,
         description="Overwrite the MEP System if exists with the same name, or if index is given with the same index. The default is false.",
@@ -2567,7 +2576,7 @@ class CreateMEPTakeOffsResult(APIModel):
 
 
 class CreateMeshesParameters(APIModel):
-    meshesData: list[MeshData] = Field(..., description="Array of data to create Meshes.")
+    meshesData: list[MeshCreationData] = Field(..., description="Array of data to create Meshes.")
 
 
 class CreateMeshesResult(APIModel):
@@ -2575,7 +2584,7 @@ class CreateMeshesResult(APIModel):
 
 
 class CreateMorphsParameters(APIModel):
-    morphsData: list[MorphData]
+    morphsData: list[MorphCreationData]
 
 
 class CreateMorphsResult(APIModel):
@@ -2583,10 +2592,10 @@ class CreateMorphsResult(APIModel):
 
 
 class CreateObjectsParameters(APIModel):
-    objectsData: list[ObjectData] = Field(..., description="Array of data to create Objects.")
+    objectsData: list[ObjectCreationData] = Field(..., description="Array of data to create Objects.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are placed in the current database, or on the floor plan when the current database is a section, an elevation, an interior elevation or a 3D Document. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2595,7 +2604,7 @@ class CreateObjectsResult(APIModel):
 
 
 class CreateOpeningsParameters(APIModel):
-    openingsData: list[OpeningData]
+    openingsData: list[OpeningCreationData]
 
 
 class CreateOpeningsResult(APIModel):
@@ -2603,7 +2612,7 @@ class CreateOpeningsResult(APIModel):
 
 
 class CreatePenTablesParameters(APIModel):
-    penTableDataArray: list[PenTableData] = Field(..., description="Array of data to create new Pen Tables.")
+    penTableDataArray: list[PenTableCreationData] = Field(..., description="Array of data to create new Pen Tables.")
     overwriteExisting: bool | None = Field(
         None,
         description="Overwrite the Pen Table if exists with the same name, or if index is given with the same index. The default is false.",
@@ -2617,10 +2626,10 @@ class CreatePenTablesResult(APIModel):
 
 
 class CreatePicturesParameters(APIModel):
-    picturesData: list[PictureData] = Field(..., description="Array of data to create Pictures.")
+    picturesData: list[PictureCreationData] = Field(..., description="Array of data to create Pictures.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the pictures in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the pictures are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the pictures in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the pictures are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2629,13 +2638,13 @@ class CreatePicturesResult(APIModel):
 
 
 class CreatePolylinesParameters(APIModel):
-    polylinesData: list[PolylineData] = Field(
+    polylinesData: list[PolylineCreationData] = Field(
         ...,
         description="Array of data to create Polylines. The settings left out come from the Polyline tool defaults, or from the favorite given by favoriteName.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2644,7 +2653,7 @@ class CreatePolylinesResult(APIModel):
 
 
 class CreateProfilesParameters(APIModel):
-    profileDataArray: list[ProfileData] = Field(..., description="Array of data to create new Profiles.")
+    profileDataArray: list[ProfileCreationData] = Field(..., description="Array of data to create new Profiles.")
     overwriteExisting: bool | None = Field(
         None,
         description="Overwrite the Profile if exists with the same name, or if index is given with the same index. The default is false.",
@@ -2671,7 +2680,7 @@ class CreateProjectInfoFieldsResult(APIModel):
 
 
 class CreateProjectInfoGroupsParameters(APIModel):
-    projectInfoGroups: list[ProjectInfoGroupData] = Field(
+    projectInfoGroups: list[ProjectInfoGroupCreationData] = Field(
         ...,
         description="The Project Info groups to create, in order. Each is added to the end of the group list.",
         min_length=1,
@@ -2692,6 +2701,10 @@ class CreatePropertyDefinitionsParameters(APIModel):
 
 class CreatePropertyDefinitionsResult(APIModel):
     propertyIds: list[PropertyIdArrayItem | ErrorItem] = Field(..., description="A list of property identifiers.")
+    warnings: list[str] | None = Field(
+        None,
+        description="What Archicad did not keep of a property that was created, prefixed with the index of its definition: isEditable false of an expression-based property that still reads editable. Left out when there is nothing to say.",
+    )
 
 
 class CreatePropertyGroupsParameters(APIModel):
@@ -2699,19 +2712,20 @@ class CreatePropertyGroupsParameters(APIModel):
 
 
 class CreatePropertyGroupsResult(APIModel):
-    propertyGroupIds: list[PropertyGroupIdArrayItem] = Field(
-        ..., description="The identifiers of the created property groups."
+    propertyGroupIds: list[PropertyGroupIdArrayItem | ErrorItem] = Field(
+        ...,
+        description="The identifiers of the created property groups, one item for each group of the input, in the same order; an error for a group that was not created.",
     )
 
 
 class CreateRadialDimensionsParameters(APIModel):
-    radialDimensionsData: list[RadialDimensionData] = Field(
+    radialDimensionsData: list[RadialDimensionCreationData] = Field(
         ...,
         description="Array of data to create Radial Dimensions (the Radial Dimension tool), each measuring the radius of an arc, a circle or a curved wall. They are created in the current database (the floor plan, or the worksheet or detail whose window is active), or in the one given by databaseId, which must hold the measured element.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet or a detail (see GetDatabases), which must hold the measured elements. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet or a detail (see GetDatabases), which must hold the measured elements. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2720,7 +2734,7 @@ class CreateRadialDimensionsResult(APIModel):
 
 
 class CreateRailingsFromPolylineParameters(APIModel):
-    railingsData: list[RailingFromPolylineData] = Field(..., description="Array of data to create Railings.")
+    railingsData: list[RailingFromPolylineCreationData] = Field(..., description="Array of data to create Railings.")
 
 
 class CreateRailingsFromPolylineResult(APIModel):
@@ -2728,7 +2742,7 @@ class CreateRailingsFromPolylineResult(APIModel):
 
 
 class CreateRailingsParameters(APIModel):
-    railingsData: list[RailingData] = Field(..., description="Array of data to create Railings.")
+    railingsData: list[RailingCreationData] = Field(..., description="Array of data to create Railings.")
 
 
 class CreateRailingsResult(APIModel):
@@ -2736,7 +2750,7 @@ class CreateRailingsResult(APIModel):
 
 
 class CreateRoofsParameters(APIModel):
-    roofsData: list[RoofData]
+    roofsData: list[RoofCreationData]
 
 
 class CreateRoofsResult(APIModel):
@@ -2744,7 +2758,7 @@ class CreateRoofsResult(APIModel):
 
 
 class CreateSectionsParameters(APIModel):
-    sectionsData: list[SectionData]
+    sectionsData: list[SectionCreationData]
 
 
 class CreateSectionsResult(APIModel):
@@ -2752,7 +2766,7 @@ class CreateSectionsResult(APIModel):
 
 
 class CreateShellsParameters(APIModel):
-    shellsData: list[ShellData] = Field(..., description="Array of data to create Shells.")
+    shellsData: list[ShellCreationData] = Field(..., description="Array of data to create Shells.")
 
 
 class CreateShellsResult(APIModel):
@@ -2760,7 +2774,7 @@ class CreateShellsResult(APIModel):
 
 
 class CreateSkylightsParameters(APIModel):
-    skylightsData: list[SkylightData] = Field(..., description="Array of data to create Skylights.")
+    skylightsData: list[SkylightCreationData] = Field(..., description="Array of data to create Skylights.")
 
 
 class CreateSkylightsResult(APIModel):
@@ -2768,7 +2782,7 @@ class CreateSkylightsResult(APIModel):
 
 
 class CreateSlabsParameters(APIModel):
-    slabsData: list[SlabData] = Field(..., description="Array of data to create Slabs.")
+    slabsData: list[SlabCreationData] = Field(..., description="Array of data to create Slabs.")
 
 
 class CreateSlabsResult(APIModel):
@@ -2786,7 +2800,7 @@ class CreateSolidElementLinksResult(APIModel):
 
 
 class CreateSolidOperationsParameters(APIModel):
-    operations: list[SolidOperationData] = Field(
+    operations: list[SolidOperationCreationData] = Field(
         ...,
         description="The solid operations to run, each on two morphs. The target and the operator morph are replaced by the resulting morph.",
     )
@@ -2800,13 +2814,13 @@ class CreateSolidOperationsResult(APIModel):
 
 
 class CreateSplinesParameters(APIModel):
-    splinesData: list[SplineData] = Field(
+    splinesData: list[SplineCreationData] = Field(
         ...,
-        description="Array of data to create Splines. Only auto-smoothed curves are supported (bezier handle positions are calculated automatically by Archicad from the point positions).",
+        description="Array of data to create Splines. A spline given bezierHandles keeps those handles at its points; without them Archicad smooths the curve itself from the point positions.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2815,7 +2829,7 @@ class CreateSplinesResult(APIModel):
 
 
 class CreateStairsParameters(APIModel):
-    stairsData: list[StairData] = Field(..., description="Array of data to create Stair elements.")
+    stairsData: list[StairCreationData] = Field(..., description="Array of data to create Stair elements.")
 
 
 class CreateStairsResult(APIModel):
@@ -2823,7 +2837,7 @@ class CreateStairsResult(APIModel):
 
 
 class CreateSurfacesParameters(APIModel):
-    surfaceDataArray: list[SurfaceData] = Field(..., description="Array of data to create new surfaces.")
+    surfaceDataArray: list[SurfaceCreationData] = Field(..., description="Array of data to create new surfaces.")
     overwriteExisting: bool | None = Field(
         None,
         description="Overwrite the Surface if exists with the same name, or if index is given with the same index. The default is false.",
@@ -2837,10 +2851,10 @@ class CreateSurfacesResult(APIModel):
 
 
 class CreateTextsParameters(APIModel):
-    textsData: list[TextData] = Field(..., description="Array of data to create Texts.")
+    textsData: list[TextCreationData] = Field(..., description="Array of data to create Texts.")
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
+        description="Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.",
     )
 
 
@@ -2861,7 +2875,7 @@ class CreateViewMapFolderResult(APIModel):
 
 
 class CreateViewsInViewMapParameters(APIModel):
-    viewsData: list[ViewData] = Field(
+    viewsData: list[ViewCreationData] = Field(
         ...,
         description="Array of views to create as independent (non-clone) items in the View Map.",
     )
@@ -2871,8 +2885,16 @@ class CreateViewsInViewMapResult(APIModel):
     navigatorItems: list[NavigatorItemIdArrayItem | ErrorItem]
 
 
+class CreateWallEndsParameters(APIModel):
+    wallEndsData: list[WallEndCreationData] = Field(..., description="The wall ends to place.")
+
+
+class CreateWallEndsResult(APIModel):
+    elements: list[ElementIdArrayItem | ErrorItem] = Field(..., description="A list of element identifiers or errors.")
+
+
 class CreateWallThicknessDimensionsParameters(APIModel):
-    dimensionsData: list[WallThicknessDimensionData]
+    dimensionsData: list[WallThicknessDimensionCreationData]
 
 
 class CreateWallThicknessDimensionsResult(APIModel):
@@ -2880,7 +2902,7 @@ class CreateWallThicknessDimensionsResult(APIModel):
 
 
 class CreateWallsParameters(APIModel):
-    wallsData: list[WallData]
+    wallsData: list[WallCreationData]
 
 
 class CreateWallsResult(APIModel):
@@ -2888,7 +2910,7 @@ class CreateWallsResult(APIModel):
 
 
 class CreateWindowsParameters(APIModel):
-    windowsData: list[WindowData]
+    windowsData: list[WindowDoorCreationData]
 
 
 class CreateWindowsResult(APIModel):
@@ -2896,7 +2918,7 @@ class CreateWindowsResult(APIModel):
 
 
 class CreateWorksheetMarkersParameters(APIModel):
-    worksheetMarkersData: list[WorksheetMarkerData]
+    worksheetMarkersData: list[DetailWorksheetMarkerCreationData]
 
 
 class CreateWorksheetMarkersResult(APIModel):
@@ -2904,7 +2926,7 @@ class CreateWorksheetMarkersResult(APIModel):
 
 
 class CreateWorksheetsParameters(APIModel):
-    worksheetsData: list[WorksheetData]
+    worksheetsData: list[DetailWorksheetCreationData]
 
 
 class CreateWorksheetsResult(APIModel):
@@ -2912,7 +2934,7 @@ class CreateWorksheetsResult(APIModel):
 
 
 class CreateZoneCategoriesParameters(APIModel):
-    zoneCategoryDataArray: list[ZoneCategoryData] = Field(
+    zoneCategoryDataArray: list[ZoneCategoryCreationData] = Field(
         ..., description="Array of data to create new Zone Categories."
     )
     overwriteExisting: bool | None = Field(
@@ -2928,7 +2950,7 @@ class CreateZoneCategoriesResult(APIModel):
 
 
 class CreateZonesParameters(APIModel):
-    zonesData: list[ZoneData] = Field(..., description="Array of data to create Zones.")
+    zonesData: list[ZoneCreationData] = Field(..., description="Array of data to create Zones.")
 
 
 class CreateZonesResult(APIModel):
@@ -3374,15 +3396,24 @@ class DeleteModulDataResult(APIModel):
 
 class DeleteNavigatorItemsParameters(APIModel):
     navigatorItemIds: list[NavigatorItemIdArrayItem] = Field(..., description="A list of navigator item identifiers.")
+    deleteSubsetContents: bool | None = Field(
+        None,
+        description="If true, a Layout Book subset that is not empty is deleted together with all the layouts and subsets in it. If false, only an empty subset is deleted, and one that is not empty gives a failed result that says how many layouts and subsets it holds. Items of other types ignore it. Default is false.",
+    )
     dryRun: bool | None = Field(
         None,
-        description="If true, nothing is deleted: each execution result says what the deletion would do for that item, from the checks made before deleting (corrupt id, item not found, layout subset, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved. Default is false.",
+        description="The checks are the ones made before deleting (corrupt id, item not found, layout subset that is not empty while deleteSubsetContents is false, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved.",
     )
 
 
 class DeleteNavigatorItemsResult(APIModel):
-    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
-        ..., description="A list of execution results."
+    dryRun: Literal[True] | None = Field(
+        None,
+        description="Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+    )
+    executionResults: list[SuccessfulExecutionResult | WouldDeleteExecutionResult | FailedExecutionResult] = Field(
+        ...,
+        description="One result for each input navigator item, in the order of the input. On a dry run an item that passes the checks made before deleting gets wouldDelete.",
     )
 
 
@@ -3916,6 +3947,32 @@ class Get3DGeometryOfElementsResult(APIModel):
     geometries3D: list[ElementGeometry3D | ErrorItem] = Field(
         ...,
         description="The 3D geometry of each element, aligned with the input: the solid bodies of its 3D model, or an error.",
+    )
+
+
+class Get3DModelBodiesOfElementsParameters(APIModel):
+    elements: list[ElementIdArrayItem] | None = Field(
+        None,
+        description="The elements to report, e.g. the ones an export expects. The output is then aligned with this list, and an element without a body in the model is reported as absent. Left out, every element that has a body in the model and is not on a hidden layer is reported, in the order of its first body.",
+    )
+    includeSurfaces: bool | None = Field(
+        None,
+        description="Also list the surface attributes the faces of each element's bodies use, which reads every face of those bodies. False by default.",
+    )
+
+
+class Get3DModelBodiesOfElementsResult(APIModel):
+    elements: list[Model3DElementBodies | ErrorItem] = Field(
+        ...,
+        description="The bodies of each element in the 3D model, or an error for an element that does not exist.",
+    )
+    bodyCount: int = Field(
+        ...,
+        description="The number of bodies in the 3D model, the bodies of every element included (the Body count of Get3DModelCounts, without the bodies removed from the model).",
+    )
+    unassignedBodyCount: int = Field(
+        ...,
+        description="The number of bodies of the 3D model that belong to no element.",
     )
 
 
@@ -4535,8 +4592,9 @@ class GetBuildingMaterialPhysicalPropertiesParameters(APIModel):
 
 
 class GetBuildingMaterialPhysicalPropertiesResult(APIModel):
-    properties: list[BuildingMaterialPhysicalPropertiesArrayItem] = Field(
-        ..., description="A list of building material physical properties"
+    properties: list[BuildingMaterialPhysicalPropertiesArrayItem | ErrorItem] = Field(
+        ...,
+        description="A list of building material physical properties, one item for each attribute of the input, in the same order; an error for an attribute that cannot be read.",
     )
 
 
@@ -4942,7 +5000,10 @@ class GetDatabaseIdFromNavigatorItemIdParameters(APIModel):
 
 
 class GetDatabaseIdFromNavigatorItemIdResult(APIModel):
-    databases: list[DatabaseIdArrayItem] = Field(..., description="A list of Archicad databases.")
+    databases: list[DatabaseIdArrayItem | ErrorItem] = Field(
+        ...,
+        description="The database of each navigator item of the input, in the same order; an error for an item that is not found or has no database.",
+    )
 
 
 class GetDatabasesParameters(APIModel):
@@ -5015,7 +5076,7 @@ class GetDesignOptionsResult(APIModel):
 class GetDetailsOfElementsParameters(APIModel):
     elements: list[ElementIdArrayItem] | None = Field(
         None,
-        description="Optional list of elements to get details for. When omitted, all elements in the current database (optionally filtered by the filter parameter) are used; an empty list returns no details.",
+        description="Optional list of elements to get details for. When omitted, all elements in the current database (optionally filtered by the filter and filters parameters) are used, without the objects that belong to another element (see filters); an empty list returns no details. A listed element is always returned, also a zone stamp.",
     )
     fields: list[ElementDetailsField] | None = Field(
         None,
@@ -5025,6 +5086,10 @@ class GetDetailsOfElementsParameters(APIModel):
     filter: ElementTypeFloorLayerFilter | None = Field(
         None,
         description="Optional server-side filter. Without elements, only the elements matching it are returned. A listed element that does not match it gets an error entry in its place.",
+    )
+    filters: list[ElementFilter] | None = Field(
+        None,
+        description="Optional Archicad API element filter flags for the query of a call without elements; an error together with elements. Objects that belong to another element (zone stamps, the parts of stairs, railings and curtain walls) are left out unless IncludeSubElemObjects is given, as in GetElementsByType and GetAllElements.",
     )
     additionalFields: list[ElementDetailsAdditionalField] | None = Field(
         None,
@@ -5056,7 +5121,7 @@ class GetDialogAutoCloseResult(APIModel):
 
 
 class GetDimensionDataParameters(APIModel):
-    elements: list[Element] = Field(..., description="The identifier of the dimension elements.")
+    elements: list[ElementIdArrayItem] = Field(..., description="The identifier of the dimension elements.")
 
 
 class GetDimensionDataResult(APIModel):
@@ -5377,7 +5442,7 @@ class GetElementSetsOfElementsResult(APIModel):
 
 
 class GetElementTableParameters(APIModel):
-    columns: list[ElementTableFieldColumn | ElementTablePropertyColumn] = Field(
+    columns: list[ElementTableFieldColumn | PropertyIdArrayItem] = Field(
         ...,
         description="The columns of the table after the element's guid, in this order, at most 50: a field of every element, or a property.",
         max_length=50,
@@ -5735,7 +5800,10 @@ class GetGDLParametersOfElementsParameters(APIModel):
 
 
 class GetGDLParametersOfElementsResult(APIModel):
-    gdlParametersOfElements: list[GDLParameterList] = Field(..., description="The GDL parameters of elements.")
+    gdlParametersOfElements: list[GDLParameterList | ErrorItem] = Field(
+        ...,
+        description="The GDL parameters of elements, one item for each element of the input, in the same order; an error for an element whose parameters cannot be read.",
+    )
     cancelled: Literal[True] | None = Field(
         None,
         description="Present, and true, only when the user stopped the command with Esc or the Stop button of the Tapir Palette while it ran: the response holds what the command had read until then, so its lists can be shorter than the input. Left out when the command finished.",
@@ -6200,7 +6268,7 @@ class GetLayoutSettingsParameters(APIModel):
 
 
 class GetLayoutSettingsResult(APIModel):
-    layoutSettings: list[LayoutSetting]
+    layoutSettings: list[LayoutSettings | ErrorItem]
 
 
 class GetLayoutSubsetSettingsParameters(APIModel):
@@ -6582,7 +6650,7 @@ class GetMEPDistributionSystemsResult(APIModel):
     distributionSystems: list[MEPDistributionSystem] = Field(
         ..., description="The distribution systems of the project."
     )
-    ports: list[UUID] | None = Field(
+    ports: list[Guid] | None = Field(
         None,
         description="The ports in the distribution systems graph (see GetMEPPorts).",
     )
@@ -7895,6 +7963,22 @@ class GetSplineMaxDistancesResult(APIModel):
     )
 
 
+class GetStairSymbolParametersOfDefaultsParameters(APIModel):
+    view: StairSymbolViewType | None = Field(None, description="Optional. Only the symbols of this view are returned.")
+    symbol: StairSymbolType | None = Field(None, description="Optional. Only this symbol is returned.")
+    parameterNames: list[str] | None = Field(
+        None,
+        description="Optional. Only the parameters with these GDL variable names are returned (case-insensitive). A name a symbol does not have is left out.",
+    )
+
+
+class GetStairSymbolParametersOfDefaultsResult(APIModel):
+    symbols: list[StairSymbolParameters] = Field(
+        ...,
+        description="The symbols of the Stair tool defaults. A symbol a view does not have is left out.",
+    )
+
+
 class GetStoriesResult(APIModel):
     firstStory: int = Field(..., description="First story index.")
     lastStory: int = Field(..., description="Last story index.")
@@ -7934,7 +8018,7 @@ class GetSubelementsOfHierarchicalElementsParameters(APIModel):
 
 
 class GetSubelementsOfHierarchicalElementsResult(APIModel):
-    subelements: list[Subelement]
+    subelements: list[Subelements | ErrorItem]
 
 
 class GetSunSettingsResult(APIModel):
@@ -7952,10 +8036,13 @@ class GetSunSettingsResult(APIModel):
 
 
 class GetSurfaceQuantitiesOfElementsParameters(APIModel):
-    elements: list[ElementIdArrayItem] = Field(..., description="The elements to get the surface quantities of.")
+    elements: list[ElementIdArrayItem] = Field(
+        ...,
+        description="The elements to get the surface quantities of. An element without a 3D model (a Text, Label, Line, Dimension or other 2D element) gets an error item.",
+    )
     coverElements: list[ElementIdArrayItem] | None = Field(
         None,
-        description="Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself.",
+        description="Optional covering elements: the area where one of them overlaps a surface of an element is subtracted from that surface, so for example a slab on a wall takes its footprint off the top surface of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph, Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty array to get the whole surfaces with nothing subtracted. An element never covers itself, and a covering element without a 3D model (a Text, Label, Line or other 2D element) covers nothing.",
     )
 
 
@@ -8739,7 +8826,7 @@ class ModelToScreenResult(APIModel):
 
 
 class ModifyAngleDimensionsParameters(APIModel):
-    angleDimensionsWithDetails: list[AngleDimensionWithDetails] = Field(
+    angleDimensionsWithDetails: list[AngleDimensionModificationData] = Field(
         ...,
         description="The Angle Dimensions to change, each with the settings to change. Only the given settings are changed; the keys are those CreateAngleDimensions takes and GetDetailsOfElements returns. The lines and the arc position cannot be changed: Archicad keeps them as they are, so delete the dimension and create it again with CreateAngleDimensions.",
     )
@@ -8752,7 +8839,7 @@ class ModifyAngleDimensionsResult(APIModel):
 
 
 class ModifyAssociativeDimensionsParameters(APIModel):
-    dimensionsWithDetails: list[AssociativeDimensionWithDetails] = Field(
+    dimensionsWithDetails: list[AssociativeDimensionModificationData] = Field(
         ...,
         description="The linear dimensions to change (the Dimension tool's elements, also those placed in sections), each with the settings to change. Only the given settings are changed.",
     )
@@ -8765,7 +8852,7 @@ class ModifyAssociativeDimensionsResult(APIModel):
 
 
 class ModifyBeamsParameters(APIModel):
-    beamsWithDetails: list[BeamWithDetails]
+    beamsWithDetails: list[BeamModificationData]
 
 
 class ModifyBeamsResult(APIModel):
@@ -8804,7 +8891,7 @@ class ModifyCamerasResult(APIModel):
 
 
 class ModifyChangeMarkersParameters(APIModel):
-    changeMarkersWithDetails: list[ChangeMarkerWithDetails] = Field(
+    changeMarkersWithDetails: list[ChangeMarkerModificationData] = Field(
         ...,
         description="The Change Markers to change, in the database of the active window, each with the settings to change. Only the given settings are changed; the keys are those CreateChangeMarkers takes and GetDetailsOfElements returns. The cloud polygon cannot be changed: besides the settings, ACAPI_Element_Change only changes the position of a marker without a polygon, so delete the marker and create it again with CreateChangeMarkers for a new polygon.",
     )
@@ -8817,7 +8904,7 @@ class ModifyChangeMarkersResult(APIModel):
 
 
 class ModifyColumnsParameters(APIModel):
-    columnsWithDetails: list[ColumnWithDetails]
+    columnsWithDetails: list[ColumnModificationData]
 
 
 class ModifyColumnsResult(APIModel):
@@ -8835,13 +8922,13 @@ class ModifyCurtainWallClassesParameters(APIModel):
 
 
 class ModifyCurtainWallClassesResult(APIModel):
-    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
-        ..., description="A list of execution results."
+    executionResults: list[SuccessfulCurtainWallClassModification | FailedExecutionResult] = Field(
+        ..., description="One result per item of curtainWallsWithClasses."
     )
 
 
 class ModifyCurtainWallFramesParameters(APIModel):
-    framesWithDetails: list[CurtainWallFrameWithDetails] = Field(
+    framesWithDetails: list[CurtainWallFrameModificationData] = Field(
         ...,
         description="Curtain Wall Frames to modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to change. Only the given fields are changed. EXPERIMENTAL.",
     )
@@ -8854,7 +8941,7 @@ class ModifyCurtainWallFramesResult(APIModel):
 
 
 class ModifyCurtainWallPanelsParameters(APIModel):
-    panelsWithDetails: list[CurtainWallPanelWithDetails] = Field(
+    panelsWithDetails: list[CurtainWallPanelModificationData] = Field(
         ...,
         description="Curtain Wall Panels to modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to change. Only the given fields are changed.",
     )
@@ -8867,9 +8954,9 @@ class ModifyCurtainWallPanelsResult(APIModel):
 
 
 class ModifyCurtainWallsParameters(APIModel):
-    curtainWallsWithDetails: list[CurtainWallWithDetails] = Field(
+    curtainWallsWithDetails: list[CurtainWallModificationData] = Field(
         ...,
-        description="Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+        description="Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item. A new height, primaryPattern, secondaryPattern or cells make Archicad rebuild the frames of the curtain wall, which takes their type and contour from their class: the type (objectType: Invisible, GDL, ...) and the frameContour each frame had before are written back on the rebuilt frames on its line, also on a piece Archicad adds to it at a new top, and on the frame a lower or higher edge moved (a frame whose class the cells changed keeps its class's, except a customized frame; with cornerFrame or boundaryFrame in the same item only customized frames are written back). The other settings of a frame (surface, pens, panel connection hole) are not written back, and Archicad may keep a frame in two pieces where it was one. A frame Archicad does not keep so fails the item, the other fields applied. When a frame or curtain wall setting is not applied and the item is put back, the frames are written back the same way; an item that fails on another field Archicad did not apply (the height, the pattern, the coordinates, ...) leaves the frames as Archicad rebuilt them.",
     )
 
 
@@ -8890,7 +8977,7 @@ class ModifyDetailMarkersResult(APIModel):
 
 
 class ModifyDoorsParameters(APIModel):
-    doorsWithDetails: list[DoorWithDetails]
+    doorsWithDetails: list[WindowDoorModificationData]
 
 
 class ModifyDoorsResult(APIModel):
@@ -8984,13 +9071,13 @@ class ModifyGraphicOverrideRulesResult(APIModel):
 
 
 class ModifyHatchesParameters(APIModel):
-    hatchesWithDetails: list[HatchWithDetails] = Field(
+    hatchesWithDetails: list[HatchModificationData] = Field(
         ...,
         description="The Hatches (Fills) to change, each with the settings to change. Only the given settings are changed; the keys are those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs and holes.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.",
+        description="Optional database the hatches are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the hatches are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.",
     )
 
 
@@ -9040,9 +9127,9 @@ class ModifyLabelsResult(APIModel):
 
 
 class ModifyLampsParameters(APIModel):
-    lampsWithDetails: list[LampWithDetails] = Field(
+    lampsWithDetails: list[LampModificationData] = Field(
         ...,
-        description="Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+        description="Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.",
     )
 
 
@@ -9224,7 +9311,7 @@ class ModifyMEPSystemGroupsResult(APIModel):
 
 
 class ModifyMeshesParameters(APIModel):
-    meshesData: list[MeshWithDetails] = Field(..., description="Array of meshes to modify.")
+    meshesData: list[MeshModificationItem] = Field(..., description="Array of meshes to modify.")
 
 
 class ModifyMeshesResult(APIModel):
@@ -9234,7 +9321,7 @@ class ModifyMeshesResult(APIModel):
 
 
 class ModifyMorphsParameters(APIModel):
-    morphsWithDetails: list[MorphWithDetails]
+    morphsWithDetails: list[MorphModificationData]
 
 
 class ModifyMorphsResult(APIModel):
@@ -9244,9 +9331,9 @@ class ModifyMorphsResult(APIModel):
 
 
 class ModifyObjectsParameters(APIModel):
-    objectsWithDetails: list[ObjectWithDetails] = Field(
+    objectsWithDetails: list[ObjectModificationData] = Field(
         ...,
-        description="Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
+        description="Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle' Archicad did not keep, which is put back as it was (#4619); the other details given are applied.",
     )
 
 
@@ -9281,13 +9368,13 @@ class ModifyPensResult(APIModel):
 
 
 class ModifyPicturesParameters(APIModel):
-    picturesWithDetails: list[PictureWithDetails] = Field(
+    picturesWithDetails: list[PictureModificationData] = Field(
         ...,
         description="Array of Picture elements to modify, with the settings to change. Only the given settings are changed; the others are left as they are. The image itself is not changed. Archicad cannot change a picture in place, so a picture with a change is replaced by a new picture with the same image, layer, story and ID, and the original is deleted: the new picture has a new elementId (returned in elements), and labels, dimensions, properties and classifications of the original are not carried over.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database the pictures are in, e.g. a worksheet, a detail or a layout (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the pictures are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.",
+        description="Optional database the pictures are in, e.g. a worksheet, a detail or a layout (see GetDatabases). The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the pictures are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.",
     )
 
 
@@ -9299,13 +9386,13 @@ class ModifyPicturesResult(APIModel):
 
 
 class ModifyPolylinesParameters(APIModel):
-    polylinesWithDetails: list[PolylineWithDetails] = Field(
+    polylinesWithDetails: list[PolylineModificationData] = Field(
         ...,
         description="The Polylines to change, each with the settings to change. Only the given settings are changed; the keys are those CreatePolylines takes and GetDetailsOfElements returns. coordinates replaces the whole polygon, with its arcs. The pen weight override (penWeightMm of CreatePolylines) is not taken: Archicad did not keep a pen weight changed on an existing polyline.",
     )
     databaseId: DatabaseId | None = Field(
         None,
-        description="Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.",
+        description="Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.",
     )
 
 
@@ -9328,7 +9415,7 @@ ModifyPropertyValueOfElementsResult: TypeAlias = SuccessfulExecutionResult | Fai
 
 
 class ModifyRadialDimensionsParameters(APIModel):
-    radialDimensionsWithDetails: list[RadialDimensionWithDetails] = Field(
+    radialDimensionsWithDetails: list[RadialDimensionModificationData] = Field(
         ...,
         description="The Radial Dimensions to change, each with the settings to change. Only the given settings are changed, also inside marker and textBox; the keys are those CreateRadialDimensions takes and GetDetailsOfElements returns. The measured element and the dimension line cannot be changed here: delete the dimension and create it again with CreateRadialDimensions.",
     )
@@ -9364,7 +9451,7 @@ class ModifyRevisionIssuesResult(APIModel):
 
 
 class ModifyRoofsParameters(APIModel):
-    roofsWithDetails: list[RoofWithDetails]
+    roofsWithDetails: list[RoofModificationData]
 
 
 class ModifyRoofsResult(APIModel):
@@ -9384,7 +9471,7 @@ class ModifySectionsResult(APIModel):
 
 
 class ModifyShellsParameters(APIModel):
-    shellsWithDetails: list[ShellWithDetails]
+    shellsWithDetails: list[ShellModificationData]
 
 
 class ModifyShellsResult(APIModel):
@@ -9407,7 +9494,7 @@ class ModifySkylightsResult(APIModel):
 
 
 class ModifySlabsParameters(APIModel):
-    slabsWithDetails: list[SlabWithDetails]
+    slabsWithDetails: list[SlabModificationData]
 
 
 class ModifySlabsResult(APIModel):
@@ -9417,7 +9504,7 @@ class ModifySlabsResult(APIModel):
 
 
 class ModifyStairsParameters(APIModel):
-    stairsWithDetails: list[StairWithDetails] = Field(
+    stairsWithDetails: list[StairModificationData] = Field(
         ...,
         description="Array of Stair elements to modify, with the settings to change. Only the given settings are changed; the baseline, the position and the omitted settings are kept.",
     )
@@ -9468,7 +9555,7 @@ class ModifyTextsResult(APIModel):
 
 
 class ModifyWallsParameters(APIModel):
-    wallsWithDetails: list[WallWithDetails]
+    wallsWithDetails: list[WallModificationData]
 
 
 class ModifyWallsResult(APIModel):
@@ -9478,7 +9565,7 @@ class ModifyWallsResult(APIModel):
 
 
 class ModifyWindowsParameters(APIModel):
-    windowsWithDetails: list[WindowWithDetails]
+    windowsWithDetails: list[WindowDoorModificationData]
 
 
 class ModifyWindowsResult(APIModel):
@@ -9488,7 +9575,7 @@ class ModifyWindowsResult(APIModel):
 
 
 class ModifyZonesParameters(APIModel):
-    zonesWithDetails: list[ZoneWithDetails] = Field(
+    zonesWithDetails: list[ZoneModificationData] = Field(
         ...,
         description="Array of Zone elements to modify, with the fields to change. Only the given fields are changed and the omitted fields are kept; the polygon is kept unless geometry is given. The same fields as the ZoneSettings of SetDetailsOfElements, plus geometry and allowOverlap.",
     )
@@ -9522,6 +9609,20 @@ class MoveAttributesAndFoldersResult(APIModel):
     folderExecutionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
         ...,
         description="One result per item of attributeFolders, in the same order.",
+    )
+
+
+class MoveClassificationItemsParameters(APIModel):
+    classificationItemsToMove: list[ClassificationItemMove] = Field(
+        ...,
+        description="The items to move, one after the other. An item moves with the items below it, and only within its classification system.",
+        min_length=1,
+    )
+
+
+class MoveClassificationItemsResult(APIModel):
+    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
+        ..., description="A list of execution results."
     )
 
 
@@ -9668,7 +9769,7 @@ OpenLibraryPartInEditorResult: TypeAlias = SuccessfulExecutionResult | FailedExe
 class OpenProjectParameters(APIModel):
     projectFilePath: str = Field(
         ...,
-        description="The target project file to open, a .pln or a .pla. Opening a .pla shows Archicad's dialog for the archive's library parts, which someone has to answer.",
+        description="The target project file to open, a .pln or a .pla. A .pla is opened with the library parts inside the archive. While it opens, Archicad's dialogs are closed with their default button, as with SetDialogAutoClose, so nobody has to answer them. Tested in Archicad 30 on Windows.",
     )
 
 
@@ -9969,6 +10070,10 @@ RebuildViewResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
 
 
 class RecreateAngleDimensionsParameters(APIModel):
+    dryRun: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID.",
+    )
     angleDimensions: list[AngleDimensionRecreationData] = Field(
         ...,
         description="The angle dimensions to recreate on new lines, with a new arc position.",
@@ -9976,13 +10081,17 @@ class RecreateAngleDimensionsParameters(APIModel):
 
 
 class RecreateAngleDimensionsResult(APIModel):
-    results: list[RecreatedElement | ErrorItem] = Field(
+    results: list[RecreatedElement | RecreatePreview | ErrorItem] = Field(
         ...,
         description="One item per input angle dimension: the new angle dimension, or an error. After an error nothing was changed for that angle dimension. The old one leaves its group.",
     )
 
 
 class RecreateCurtainWallsParameters(APIModel):
+    dryRun: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID.",
+    )
     curtainWalls: list[CurtainWallRecreationData] = Field(
         ...,
         description="The curtain walls to recreate on a new reference line, with a new height or with a new slant. Give at least one of coordinates, height and angle.",
@@ -9990,75 +10099,99 @@ class RecreateCurtainWallsParameters(APIModel):
 
 
 class RecreateCurtainWallsResult(APIModel):
-    results: list[RecreatedElement | ErrorItem] = Field(
+    results: list[RecreatedElement | RecreatePreview | ErrorItem] = Field(
         ...,
         description="One item per input curtain wall: the new curtain wall, or an error. After an error nothing was changed for that curtain wall. Its labels are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.",
     )
 
 
 class RecreateDoorsParameters(APIModel):
-    doors: list[DoorRecreationData] = Field(..., description="The doors to recreate in another wall.")
+    dryRun: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID.",
+    )
+    doors: list[WindowDoorRecreationData] = Field(..., description="The doors to recreate in another wall.")
 
 
 class RecreateDoorsResult(APIModel):
-    results: list[RecreatedElement | ErrorItem] = Field(
+    results: list[RecreatedElement | RecreatePreview | ErrorItem] = Field(
         ...,
         description="One item per input door: the new door, or an error. After an error nothing was changed for that door. Labels of the old door are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.",
     )
 
 
 class RecreateRailingsParameters(APIModel):
+    dryRun: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID.",
+    )
     railings: list[RailingRecreationData] = Field(..., description="The railings to recreate on a new reference line.")
 
 
 class RecreateRailingsResult(APIModel):
-    results: list[RecreatedElement | ErrorItem] = Field(
+    results: list[RecreatedElement | RecreatePreview | ErrorItem] = Field(
         ...,
         description="One item per input railing: the new railing, or an error. After an error nothing was changed for that railing. Its labels are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group. The link of a railing to the slab or stair it was placed on cannot be read through the Archicad API, so it is not listed in notCarriedOver: the new railing has none.",
     )
 
 
 class RecreateSkylightsParameters(APIModel):
+    dryRun: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID.",
+    )
     skylights: list[SkylightRecreationData] = Field(
         ..., description="The skylights to recreate on another roof or shell."
     )
 
 
 class RecreateSkylightsResult(APIModel):
-    results: list[RecreatedElement | ErrorItem] = Field(
+    results: list[RecreatedElement | RecreatePreview | ErrorItem] = Field(
         ...,
         description="One item per input skylight: the new skylight, or an error. After an error nothing was changed for that skylight. Labels of the old skylight are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.",
     )
 
 
 class RecreateStairsParameters(APIModel):
+    dryRun: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID.",
+    )
     stairs: list[StairRecreationData] = Field(..., description="The stairs to recreate on a new baseline.")
 
 
 class RecreateStairsResult(APIModel):
-    results: list[RecreatedElement | ErrorItem] = Field(
+    results: list[RecreatedElement | RecreatePreview | ErrorItem] = Field(
         ...,
         description="One item per input stair: the new stair, or an error. After an error nothing was changed for that stair. Labels of the old stair are deleted with it; dimensions measuring it lose those witness points or are deleted.",
     )
 
 
 class RecreateWindowsParameters(APIModel):
-    windows: list[WindowRecreationData] = Field(..., description="The windows to recreate in another wall.")
+    dryRun: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID.",
+    )
+    windows: list[WindowDoorRecreationData] = Field(..., description="The windows to recreate in another wall.")
 
 
 class RecreateWindowsResult(APIModel):
-    results: list[RecreatedElement | ErrorItem] = Field(
+    results: list[RecreatedElement | RecreatePreview | ErrorItem] = Field(
         ...,
         description="One item per input window: the new window, or an error. After an error nothing was changed for that window. Labels of the old window are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.",
     )
 
 
 class RecreateZonesParameters(APIModel):
+    dryRun: bool | None = Field(
+        None,
+        description="Optional, false by default. When true, nothing is created, deleted, detached or changed: each item is checked and its element read as the command does before it recreates it, and its result is a RecreatePreview, which lists what the new element would get from the old one, what would be lost (associative labels, dimensions of the database searched, the group), the database searched for dimensions, and what the preview cannot check. The preview does not try to create the new element, so Archicad may still refuse it when the command runs; the new element always gets a new GUID.",
+    )
     zones: list[ZoneRecreationData] = Field(..., description="The zones to recreate as manual zones.")
 
 
 class RecreateZonesResult(APIModel):
-    results: list[RecreatedElement | ErrorItem] = Field(
+    results: list[RecreatedElement | RecreatePreview | ErrorItem] = Field(
         ...,
         description="One item per input zone: the new manual zone, or an error. After an error nothing was changed for that zone. Labels of the old zone are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.",
     )
@@ -10725,15 +10858,41 @@ class SaveCurrentWindowAsImageParameters(APIModel):
     )
     entireDrawing: bool | None = Field(
         None,
-        description="Optional, false by default. Whether the image covers the entire drawing of a 2D window instead of its current zoom, as the Entire Drawing option of the Save as picture dialog does.",
+        description="Optional, false by default. Whether the image covers the entire drawing of a 2D window instead of its current zoom, as the Entire Drawing option of the Save as picture dialog does. With width, height or resolution the image of a 2D window always covers the entire drawing, so false is refused with them.",
+    )
+    width: int | None = Field(
+        None,
+        description="Optional. The width of the image in pixels. For a 2D window give one of width, height and resolution: the image shows the entire drawing with a margin around it, in the proportions of the window, so the other side follows. For the 3D window give width and height together. A 2D window gives at most 4000 pixels on the longer side, the 3D window at most 100 million pixels.",
+        ge=16,
+        le=32767,
+    )
+    height: int | None = Field(
+        None,
+        description="Optional. The height of the image in pixels, see width.",
+        ge=16,
+        le=32767,
+    )
+    resolution: int | None = Field(
+        None,
+        description="Optional, 2D windows only. The resolution of the image in dots per inch on paper, at the drawing scale of the window: at 100, the 420 mm of an A3 layout are 1654 pixels, and the margin comes on top. The longer side of the image cannot be more than 4000 pixels.",
+        ge=1,
+        le=2400,
     )
 
 
 class SaveCurrentWindowAsImageResult(APIModel):
     imageFilePath: str = Field(..., description="The path of the written image file.")
+    width: int | None = Field(
+        None,
+        description="The width of the written image in pixels, read from the file.",
+    )
+    height: int | None = Field(
+        None,
+        description="The height of the written image in pixels, read from the file.",
+    )
     zoom: Zoom | None = Field(
         None,
-        description="The zoom of the window the image shows, as GetView2DTransformations reports it. Absent for the 3D window.",
+        description="The zoom of the window the image shows, as GetView2DTransformations reports it. An image of the entire drawing (entireDrawing, width, height or resolution) shows more than this box. Absent for the 3D window.",
     )
     rotation: float | None = Field(
         None,
@@ -10788,7 +10947,7 @@ SaveProjectResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
 class ScaleElementsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(
         ...,
-        description="The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch or Hotspot, in the current database.",
+        description="The elements to scale: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch, Hotspot or Morph, in the current database.",
     )
     center: Coordinate2D = Field(
         ...,
@@ -10803,6 +10962,15 @@ class ScaleElementsParameters(APIModel):
         None,
         description="Optional scale factor in Y. Archicad's Resize scales X and Y by one ratio, so it must be the same as factor (or left out); a different value is refused.",
         gt=0.0,
+    )
+    factorZ: float | None = Field(
+        None,
+        description="Optional scale factor in Z, default 1 (heights kept). Only a Morph is scaled in Z: its vertical distances from centerZ are multiplied by factorZ, so factor 1 with factorZ 0.9 makes a morph 10% lower and keeps its plan. An element of another type gets a failed execution result when factorZ is not 1.",
+        gt=0.0,
+    )
+    centerZ: float | None = Field(
+        None,
+        description="Optional height of the fixed point of factorZ, from the project zero. Default: the bottom of each morph's 3D bounding box, so a morph keeps its base and its top moves.",
     )
 
 
@@ -11338,7 +11506,15 @@ class SetElementNotificationClientParameters(APIModel):
         None,
         description="The host address of the notification client. If not provided, localhost is used.",
     )
-    port: int = Field(..., description="The port number of the notification client.")
+    port: int = Field(
+        ...,
+        description="The port number of the notification client. The messages are sent in the background, so Archicad does not wait for the client. When the client cannot be reached, the message is lost and no other one is tried for 10 seconds, or until the client is registered again; it stays registered.",
+    )
+    clientId: str | None = Field(
+        None,
+        description='An id of your choice that Tapir sends back unchanged as clientId, next to the event, in every message to this client: {"projectEvent": ..., "clientId": ...}. With a different id in each Archicad, one client can tell which Archicad a message comes from. Registering the same client again replaces its id, or removes it when no clientId is given. Optional parameter, by default the messages have no clientId.',
+        min_length=1,
+    )
     notifyOnNewElement: bool | None = Field(
         None,
         description="Notify on creation of a new element. Optional parameter, by default true.",
@@ -11470,6 +11646,10 @@ class SetGDLParametersOfElementsParameters(APIModel):
         None,
         description='If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with "dryRun": true added, and says for each target what the real run would do. Default is false.',
     )
+    readBack: bool | None = Field(
+        None,
+        description="Optional. When true, the result of every element that was changed lists each given parameter in readBack: the value requested, the value read back after the change and whether it was kept, also for A, B and single array items, which the default comparison leaves out. It does not change which results succeed. Not given on a dry run, whose wouldChange is a prediction, nor for railing components. Default is false.",
+    )
 
 
 class SetGDLParametersOfElementsResult(APIModel):
@@ -11477,9 +11657,11 @@ class SetGDLParametersOfElementsResult(APIModel):
         None,
         description="Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
     )
-    executionResults: list[SuccessfulExecutionResult | WouldChangeExecutionResult | FailedExecutionResult] = Field(
-        ...,
-        description="One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them.",
+    executionResults: list[SuccessfulGDLParameterUpdate | WouldChangeExecutionResult | FailedGDLParameterUpdate] = (
+        Field(
+            ...,
+            description="One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them. With readBack true, the result of an element that was changed, successful or not, carries readBack.",
+        )
     )
 
 
@@ -11634,7 +11816,7 @@ class SetLayerOfElementDefaultsResult(APIModel):
 
 
 class SetLayoutSettingsParameters(APIModel):
-    layoutsData: list[LayoutSettingsData]
+    layoutsData: list[LayoutSettingsModificationData]
 
 
 class SetLayoutSettingsResult(APIModel):
@@ -11825,7 +12007,7 @@ class SetMEPRoutingParametersResult(APIModel):
 class SetMarkerLibraryPartOfElementsParameters(APIModel):
     elementsWithMarkerLibraryPart: list[ElementsWithMarkerLibraryPartItem] = Field(
         ...,
-        description="The elements with the library part their marker should use. A Window, Door or Skylight without a marker gets one with this library part.",
+        description="The elements with the library part their marker should use: Windows, Doors, Skylights, Sections, Elevations, Interior Elevations, Details and Worksheets. A Window, Door or Skylight without a marker gets one with this library part; a Section, Elevation or Interior Elevation that shows no marker of the kind given gets none.",
     )
 
 
@@ -11946,6 +12128,16 @@ class SetPlaceSettingsResult(APIModel):
     placeInfo: PlaceInfo = Field(..., description="Read back after the change.")
 
 
+class SetProfileValuesOfElementsParameters(APIModel):
+    elementsWithProfileValues: list[ElementProfileValuesUpdate]
+
+
+class SetProfileValuesOfElementsResult(APIModel):
+    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
+        ..., description="A list of execution results."
+    )
+
+
 class SetProjectDataParameters(APIModel):
     values: list[ProjectDataValueData] = Field(
         ...,
@@ -12057,7 +12249,8 @@ SetPropertyValueOfAttributesResult: TypeAlias = SuccessfulExecutionResult | Fail
 
 class SetPropertyValuesOfAttributesParameters(APIModel):
     attributePropertyValues: list[AttributePropertyValue] = Field(
-        ..., description="A list of attribute property values."
+        ...,
+        description="When a property is given more than once for the same attribute, the values are written in the order they are given, so the last one that can be written is kept.",
     )
 
 
@@ -12083,7 +12276,7 @@ class SetPropertyValuesOfElementDefaultsResult(APIModel):
 class SetPropertyValuesOfElementsParameters(APIModel):
     elementPropertyValues: list[ElementPropertyValue] = Field(
         ...,
-        description="A single real value accepts '.' or ',' as the decimal separator, so the value strings GetPropertyValuesOfElements returns can be written back: when both appear the last one is the decimal separator, a separator that appears more than once groups thousands, and a single separator is the decimal one. Unitless real and integer lists accept semicolon-separated numbers; an empty string sets an empty list. Invalid items reject the entire property write.",
+        description="A single real value accepts '.' or ',' as the decimal separator, so the value strings GetPropertyValuesOfElements returns can be written back: when both appear the last one is the decimal separator, a separator that appears more than once groups thousands, and a single separator is the decimal one. Unitless real and integer lists accept semicolon-separated numbers; an empty string sets an empty list. Invalid items reject the entire property write. When a property is given more than once for the same element, the values are written in the order they are given, so the last one that can be written is kept.",
     )
     dryRun: bool | None = Field(
         None,
@@ -12103,7 +12296,7 @@ class SetPropertyValuesOfElementsResult(APIModel):
 
 
 class SetRenovationStatusOfElementsParameters(APIModel):
-    elementsWithRenovationStatus: list[ElementWithRenovationStatus] = Field(
+    elementsWithRenovationStatus: list[ElementRenovationStatusModificationData] = Field(
         ..., description="The elements and the renovation status each gets."
     )
     dryRun: bool | None = Field(
@@ -12127,6 +12320,16 @@ class SetSectionsAndElevationsDetailsParameters(APIModel):
 
 
 class SetSectionsAndElevationsDetailsResult(APIModel):
+    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
+        ..., description="A list of execution results."
+    )
+
+
+class SetStairSymbolParametersOfDefaultsParameters(APIModel):
+    symbols: list[StairSymbolParametersUpdate] = Field(..., description="The symbols to change, with their parameters.")
+
+
+class SetStairSymbolParametersOfDefaultsResult(APIModel):
     executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] = Field(
         ..., description="A list of execution results."
     )
@@ -12407,6 +12610,52 @@ class ShowNotificationBubbleResult(APIModel):
     redrawCountLimit: int | None = Field(
         None,
         description="How many times the bubble is shown at most. Missing when it has no limit.",
+    )
+
+
+class ShowQuickPickParameters(APIModel):
+    items: list[QuickPickItem] = Field(
+        ...,
+        description="The items to choose from, listed in this order.",
+        max_length=30000,
+        min_length=1,
+    )
+    title: str | None = Field(None, description="The title of the dialog. Quick Pick by default.")
+    placeholder: str | None = Field(
+        None,
+        description="The text above the search field, e.g. what to choose. Type to filter: by default.",
+    )
+    value: str | None = Field(
+        None,
+        description="The text the search field starts with, which filters the list at once.",
+    )
+    selectedIds: list[str] | None = Field(
+        None,
+        description="The ids of the items selected when the dialog opens. Without multiSelect the first of them the filter lists is selected; without any, the first item listed is.",
+    )
+    multiSelect: bool | None = Field(
+        None,
+        description="Lets the user choose several items (Ctrl, Command on a Mac, or Shift click); the answer gives their ids. False by default.",
+    )
+    allowCustomText: bool | None = Field(
+        None,
+        description="Lets the user choose the text typed in the search field when no item is chosen, e.g. when the filter lists none; the answer gives the text. False by default.",
+    )
+
+
+class ShowQuickPickResult(APIModel):
+    cancelled: bool = Field(
+        ...,
+        description="True when the user closed the dialog with Cancel or Esc; then nothing else is returned.",
+    )
+    id: str | None = Field(None, description="Without multiSelect, the id of the item chosen.")
+    ids: list[str] | None = Field(
+        None,
+        description="With multiSelect, the ids of the items chosen, in the order of the items given, also those the filter hid when the user pressed OK.",
+    )
+    text: str | None = Field(
+        None,
+        description="With allowCustomText, the text typed in the search field when the user chose no item.",
     )
 
 
@@ -12733,7 +12982,13 @@ class UpdateDrawingsParameters(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
 
 
-UpdateDrawingsResult: TypeAlias = SuccessfulExecutionResult | FailedExecutionResult
+class UpdateDrawingsResult(APIModel):
+    """success is true only when every given Drawing was updated; otherwise error says how many were not, and executionResults which."""
+    success: bool
+    error: Error | None = None
+    executionResults: list[SuccessfulExecutionResult | FailedExecutionResult] | None = Field(
+        None, description="A list of execution results."
+    )
 
 
 class UpdateFavoritesFromElementsParameters(APIModel):

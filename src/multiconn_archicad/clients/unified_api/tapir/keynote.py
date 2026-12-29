@@ -29,13 +29,13 @@ from multiconn_archicad.models.tapir.types import (
     ErrorItem,
     FailedExecutionResult,
     KeynoteAutoTextTokens,
-    KeynoteFolderData,
+    KeynoteFolderCreationData,
     KeynoteFolderIdArrayItem,
     KeynoteFolderModificationData,
-    KeynoteItemData,
+    KeynoteItemCreationData,
     KeynoteItemIdArrayItem,
     KeynoteItemModificationData,
-    KeynoteLabelData,
+    KeynoteLabelCreationData,
     SuccessfulExecutionResult,
 )
 
@@ -48,14 +48,15 @@ class KeynoteCommands:
         self._core = core
 
     def create_keynote_folders(
-        self, folders_data: list[KeynoteFolderData]
+        self, folders_data: list[KeynoteFolderCreationData]
     ) -> list[ErrorItem | KeynoteFolderIdArrayItem]:
         """
         Creates keynote folders under the given parent folders (or under the root folder).
         Available from Archicad 28.
 
         Args:
-            folders_data (list[KeynoteFolderData]): Array of data to create keynote folders.
+            folders_data (list[KeynoteFolderCreationData]): Array of data to create keynote
+                folders.
 
         Returns:
             list[ErrorItem | KeynoteFolderIdArrayItem]: A list of keynote folder identifiers or
@@ -77,13 +78,15 @@ class KeynoteCommands:
         validated_response = CreateKeynoteFoldersResult.model_validate(response_dict)
         return validated_response.keynoteFolderIdsOrErrors
 
-    def create_keynote_items(self, items_data: list[KeynoteItemData]) -> list[ErrorItem | KeynoteItemIdArrayItem]:
+    def create_keynote_items(
+        self, items_data: list[KeynoteItemCreationData]
+    ) -> list[ErrorItem | KeynoteItemIdArrayItem]:
         """
         Creates keynote items in the given parent folders (or in the root folder). Available
         from Archicad 28.
 
         Args:
-            items_data (list[KeynoteItemData]): Array of data to create keynote items.
+            items_data (list[KeynoteItemCreationData]): Array of data to create keynote items.
 
         Returns:
             list[ErrorItem | KeynoteItemIdArrayItem]: A list of keynote item identifiers or
@@ -105,13 +108,16 @@ class KeynoteCommands:
         validated_response = CreateKeynoteItemsResult.model_validate(response_dict)
         return validated_response.keynoteItemIdsOrErrors
 
-    def create_keynote_labels(self, labels_data: list[KeynoteLabelData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_keynote_labels(
+        self, labels_data: list[KeynoteLabelCreationData]
+    ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Label elements that reference the given keynote items via autotext. Available
         from Archicad 28.
 
         Args:
-            labels_data (list[KeynoteLabelData]): Array of data to create keynote labels.
+            labels_data (list[KeynoteLabelCreationData]): Array of data to create keynote
+                labels.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.

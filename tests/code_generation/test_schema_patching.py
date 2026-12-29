@@ -223,52 +223,29 @@ def test_union_extraction_rejects_existing_definition():
     assert definitions == original
 
 
-def test_surface_rgb_bounds_belong_to_breaking_source_review():
+def test_released_color_and_marker_constraints():
     schema_dir = Path(__file__).resolve().parents[2] / "code_generation/tapir/schema"
     definitions = json.loads((schema_dir / "tapir_unpatched_schema.json").read_text(encoding="utf-8"))["$defs"]
     fields = definitions["CreateGraphicalOverrideRuleParameters"]["properties"]
-    description = fields["surfaceRGB"]["description"]
-    assert all(channel == {"type": "number"} for channel in fields["surfaceRGB"]["properties"].values())
-
-    schema_patching.apply_breaking_source_review_patches(definitions)
-
-    assert fields["surfaceRGB"] == {"$ref": "#/$defs/ColorRGB", "description": description}
+    assert fields["surfaceRGB"]["$ref"] == "#/$defs/ColorRGB"
     for channel in ("red", "green", "blue"):
         bounds = definitions["ColorRGB"]["properties"][channel]
         assert (bounds["minimum"], bounds["maximum"]) == (0, 1)
 
-
-def test_eligible_temporary_stage_keeps_inline_input_union_alternatives():
-    schema_dir = Path(__file__).resolve().parents[2] / "code_generation/tapir/schema"
-    definitions = json.loads((schema_dir / "tapir_unpatched_schema.json").read_text(encoding="utf-8"))["$defs"]
-    schema_patching.apply_permanent_patches(definitions)
-    schema_patching.apply_breaking_source_review_patches(definitions)
-    schema_patching.apply_temporary_patches(definitions)
-
     alternatives = definitions["MarkerParameterUpdate"]["oneOf"]
-    assert all("$ref" not in branch for branch in alternatives)
-    assert alternatives[0]["required"] == ["name", "value"]
-    assert alternatives[1]["required"] == ["index", "value"]
-    assert "MarkerParameterUpdateByName" not in definitions
-    assert "MarkerParameterUpdateByIndex" not in definitions
-    # Ordinary input extractions remain eligible; this is not an input-reachability gate.
-    assert definitions["SetOpeningDetailsParameters"]["properties"]["openingsWithDetails"]["items"] == {
-        "$ref": "#/$defs/OpeningModificationData"
-    }
-    assert definitions["GetMarkerParametersOfElementsResult"]["properties"]["markerParametersOfElements"]["items"][
-        "oneOf"
-    ][0] == {"$ref": "#/$defs/MarkerParametersOfElement"}
+    for branch, selector in zip(alternatives, ("name", "index"), strict=True):
+        name = "MarkerParameterUpdateBy" + selector.capitalize()
+        assert branch == {"$ref": f"#/$defs/{name}"}
+        assert definitions[name]["required"] == [selector, "value"]
 
 
-def test_ref_validation_gate_reclassification_preserves_published_client_schema():
+def test_patch_stages_reproduce_published_client_schema():
     schema_dir = Path(__file__).resolve().parents[2] / "code_generation/tapir/schema"
     definitions = json.loads((schema_dir / "tapir_unpatched_schema.json").read_text(encoding="utf-8"))["$defs"]
     for apply in (
-        schema_patching.apply_permanent_patches,
         schema_patching.apply_breaking_permanent_patches,
         schema_patching.apply_breaking_source_review_patches,
         schema_patching.apply_temporary_patches,
-        schema_patching.apply_ref_validation_gated_patches,
         schema_patching.apply_permanent_variant_patches,
     ):
         apply(definitions)

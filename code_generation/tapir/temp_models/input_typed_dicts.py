@@ -23,6 +23,11 @@ AddOnViewpointType: TypeAlias = Literal["Root", "Group", "Leaf"]
 AddOnViewpointTypeOrUndefined: TypeAlias = Literal["Root", "Group", "Leaf", "Undefined"]
 
 
+class AddedCurtainWallPanelClass(TypedDict):
+    classIndex: int
+    className: str
+
+
 AnalyticalCoordSysDirection: TypeAlias = Literal["Global", "Local"]
 
 
@@ -659,14 +664,6 @@ class BuildingMaterialPhysicalPropertiesArrayItem(TypedDict):
     properties: BuildingMaterialPhysicalProperties
 
 
-BuildingMaterialPhysicalPropertiesList: TypeAlias = list[
-    BuildingMaterialPhysicalPropertiesArrayItem
-]
-"""
-A list of building material physical properties
-"""
-
-
 class BuiltInScriptStartupStatistics(TypedDict):
     """
     The built-in scripts (the configured repository ENZYME-APD/tapir-archicad-automation, builtin-scripts), which the add-on carries and writes out to the Tapir temporary folder when they are listed, instead of downloading them from GitHub. Absent while they have not been listed, or when they are not in Documents/Tapir/config.json.
@@ -713,7 +710,7 @@ class CalculationUnitAreaFormatUpdate(TypedDict):
     decimals: NotRequired[int]
 
 
-class CameraSetData(TypedDict):
+class CameraSetCreationData(TypedDict):
     name: str
     isActive: NotRequired[bool]
 
@@ -742,6 +739,9 @@ class ClassificationItemDetails(TypedDict):
     name: str
     description: str
     children: NotRequired[list[ClassificationItemDetails]]
+
+
+ClassificationItemMovePosition: TypeAlias = Literal["first", "last"]
 
 
 ClassificationSystemConflictPolicy: TypeAlias = Literal["merge", "replace", "skip"]
@@ -933,7 +933,7 @@ class CoverFillTransformation(TypedDict):
 
 
 class CreateCameraSetsParameters(TypedDict):
-    cameraSets: list[CameraSetData]
+    cameraSets: list[CameraSetCreationData]
 
 
 class CreateDesignOptionSetsParameters(TypedDict):
@@ -1033,29 +1033,12 @@ CurtainWallAccessoryCategory: TypeAlias = Literal["System", "Custom"]
 CurtainWallBoundaryFramePosition: TypeAlias = Literal["Outside", "Center", "Inside"]
 
 
-class CurtainWallClassFrameContourUpdate(TypedDict):
-    """
-    The contour of the frames of the class. Only the given keys are changed. a1 and a2 are each half of the frame width (a 60 mm wide frame has a1 and a2 of 0.03), b2 is the depth outside and b1 + b2 the whole depth.
-    """
-
-    a1: NotRequired[float]
-    a2: NotRequired[float]
-    b1: NotRequired[float]
-    b2: NotRequired[float]
-
-
 CurtainWallCrossingFrameType: TypeAlias = Literal[
     "None", "FromBottomLeftToTopRight", "FromTopLeftToBottomRight"
 ]
 
 
 CurtainWallFlexibleIndex: TypeAlias = int
-
-
-class CurtainWallFrameClassUpdate(TypedDict):
-    classIndex: NotRequired[int]
-    className: NotRequired[str]
-    frameContour: NotRequired[CurtainWallClassFrameContourUpdate]
 
 
 class CurtainWallFrameContour(TypedDict):
@@ -1135,6 +1118,9 @@ class CurtainWallMemberSettings(TypedDict):
     """
 
     flipped: NotRequired[bool]
+
+
+CurtainWallPanelClassType: TypeAlias = Literal["Generic", "LibraryPart"]
 
 
 class CurtainWallPatternCell(TypedDict):
@@ -1242,7 +1228,11 @@ DesignOptionLinkType: TypeAlias = Literal[
 ]
 
 
-class DetailData(TypedDict):
+class DetailWorksheetCreationData(TypedDict):
+    """
+    The name and reference ID of a new Detail or Worksheet.
+    """
+
     name: str
     referenceId: str
 
@@ -1418,7 +1408,11 @@ Document3DBoundaryDisplay: TypeAlias = Literal[
 ]
 
 
-class Document3DData(TypedDict):
+class Document3DCreationData(TypedDict):
+    """
+    The name and reference ID of a new 3D Document.
+    """
+
     name: str
     referenceId: str
 
@@ -1505,6 +1499,9 @@ DrawingColorMode: TypeAlias = Literal["OriginalColors", "BlackAndWhite", "Graysc
 
 class DrawingContentBox(TypedDict):
     contentBox: BoundingBox2D
+
+
+DrawingLinkContentType: TypeAlias = Literal["Drawing", "Image", "PDF", "Undefined"]
 
 
 DrawingLinkType: TypeAlias = Literal[
@@ -2252,6 +2249,9 @@ class GDLDate(TypedDict):
     second: int
 
 
+GDLParameterReadBackOutcome: TypeAlias = Literal["kept", "changed", "unverifiable"]
+
+
 GDLParameterValueType: TypeAlias = Literal[
     "Integer",
     "Length",
@@ -2472,10 +2472,6 @@ class GetAutoTextKeysResult(TypedDict):
 
 class GetAutoTextNameParameters(TypedDict):
     keys: list[AutoTextKeyValue]
-
-
-class GetBuildingMaterialPhysicalPropertiesResult(TypedDict):
-    properties: BuildingMaterialPhysicalPropertiesList
 
 
 class Parameter(TypedDict):
@@ -3661,6 +3657,15 @@ class InteriorElevationData(TypedDict):
     floorIndex: NotRequired[int]
 
 
+class PolygonEdge(TypedDict):
+    """
+    The edge of the interior elevation that the segment is linked to (API_SectionSegment::iePolygonEdge).
+    """
+
+    startCoordinate: Coordinate2D
+    endCoordinate: Coordinate2D
+
+
 InteriorElevationStoryVisibility: TypeAlias = Literal[
     "All", "OneStory", "InRange", "PartRange"
 ]
@@ -3771,7 +3776,7 @@ class KeynoteFolderModificationData(TypedDict):
     reference: NotRequired[str]
 
 
-class KeynoteItemData(TypedDict):
+class KeynoteItemCreationData(TypedDict):
     parentFolderId: NotRequired[KeynoteFolderId]
     key: str
     title: NotRequired[str]
@@ -3808,7 +3813,7 @@ class KeynoteItemModificationData(TypedDict):
     reference: NotRequired[str]
 
 
-class KeynoteLabelData(TypedDict):
+class KeynoteLabelCreationData(TypedDict):
     keynoteItemId: KeynoteItemId
     position: Coordinate2D
     contentFields: NotRequired[
@@ -3875,18 +3880,6 @@ class LayeredElementDimensions(TypedDict):
     referenceLine: NotRequired[bool]
 
 
-class LayoutCustomData(TypedDict):
-    customSchemeKey: str
-    customSchemeName: NotRequired[str]
-    customSchemeValue: str
-
-
-class LayoutCustomDataToSet(TypedDict):
-    customSchemeKey: NotRequired[str]
-    customSchemeName: NotRequired[str]
-    customSchemeValue: str
-
-
 class LayoutParameters(TypedDict):
     horizontalSize: NotRequired[float]
     verticalSize: NotRequired[float]
@@ -3898,6 +3891,18 @@ class LayoutParameters(TypedDict):
     customLayoutNumbering: NotRequired[bool]
     doNotIncludeInNumbering: NotRequired[bool]
     displayMasterLayoutBelow: NotRequired[bool]
+
+
+class LayoutCustomData(TypedDict):
+    customSchemeKey: str
+    customSchemeName: NotRequired[str]
+    customSchemeValue: str
+
+
+class LayoutCustomDataToSet(TypedDict):
+    customSchemeKey: NotRequired[str]
+    customSchemeName: NotRequired[str]
+    customSchemeValue: str
 
 
 LayoutInsertionPosition: TypeAlias = Literal["first", "last"]
@@ -4143,6 +4148,9 @@ class LibraryPartLookupByIndex(TypedDict):
 class LibraryPartLookupByPath(TypedDict):
     index: NotRequired[int]
     path: str
+
+
+LibraryPartMarker: TypeAlias = Literal["Main", "StoryHandle", "Common"]
 
 
 class LibraryPartMetadata(TypedDict):
@@ -4805,7 +4813,7 @@ class MEPPreferenceRowValues(TypedDict):
     description: NotRequired[str]
 
 
-class MEPPreferenceTableData(TypedDict):
+class MEPPreferenceTableCreationData(TypedDict):
     name: str
 
 
@@ -5078,6 +5086,15 @@ MissingAttributeSource: TypeAlias = Literal[
 ]
 
 
+Model3DAbsenceReason: TypeAlias = Literal[
+    "hiddenLayer",
+    "hiddenByRenovationFilter",
+    "hiddenByStructureDisplay",
+    "notShownIn3D",
+    "unknown",
+]
+
+
 Model3DComponentType: TypeAlias = Literal[
     "Body", "Pgon", "Pedg", "Edge", "Vert", "Vect", "Umat", "Lght"
 ]
@@ -5086,6 +5103,9 @@ Model3DComponentType: TypeAlias = Literal[
 class Model3DCount(TypedDict):
     componentType: Model3DComponentType
     count: int
+
+
+Model3DElementStatus: TypeAlias = Literal["present", "absent"]
 
 
 class ModelElementTypeCount(TypedDict):
@@ -5541,7 +5561,7 @@ OnlineCheckSchedule: TypeAlias = Literal["everyStart", "daily", "onRequest"]
 
 class OnlineCheckStartupStatistics(TypedDict):
     """
-    When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).
+    When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also set in Tapir > Settings...), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).
     """
 
     setting: OnlineCheckSchedule
@@ -5595,18 +5615,6 @@ OpeningEdgeStyle: TypeAlias = Literal["Hide", "ShowUncut", "ShowOverhead"]
 OpeningFloorPlanDisplayMode: TypeAlias = Literal[
     "Symbolic", "SymbolicCut", "SymbolicOverhead", "Projected"
 ]
-
-
-class OpeningGeometry(TypedDict):
-    """
-    The geometry reported for an opening.
-    """
-
-    anchorPoint: Coordinate3D
-    extrusionDirection: Coordinate3D
-    xAxis: Coordinate3D
-    yAxis: Coordinate3D
-    polygon: NotRequired[list[Coordinate2D]]
 
 
 OpeningLimitType: TypeAlias = Literal["Infinite", "Finite", "HalfInfinite"]
@@ -5756,7 +5764,7 @@ PictureColorDepth: TypeAlias = Literal[
 ]
 
 
-class PictureData(TypedDict):
+class PictureCreationData(TypedDict):
     """
     The parameters of the new Picture. Give the image either as a file (path) or as its bytes (imageData), not both.
     """
@@ -6018,6 +6026,12 @@ class ProfileModifierRename(TypedDict):
     name: str
 
 
+class ProfileModifierUpdate(TypedDict):
+    name: str
+    value: NotRequired[float]
+    reset: NotRequired[bool]
+
+
 class ProfileNominalSize(TypedDict):
     """
     The nominal width and height lines of a profile (Profile Editor): the x of the left and right nominal width lines and the y of the bottom and top nominal height lines, in the coordinates of GetProfiles' skins[].outlineCoords. The nominal width is right - left, the nominal height top - bottom.
@@ -6128,7 +6142,7 @@ A list of project info fields.
 """
 
 
-class ProjectInfoGroupData(TypedDict):
+class ProjectInfoGroupCreationData(TypedDict):
     name: str
 
 
@@ -6329,6 +6343,9 @@ class PropertyGroupIdArrayItem(TypedDict):
     propertyGroupId: PropertyGroupId
 
 
+PropertyGroupIdOrError: TypeAlias = PropertyGroupIdArrayItem | ErrorItem
+
+
 class PropertyGroupUpdate(TypedDict):
     propertyGroupId: PropertyGroupId
     name: NotRequired[str]
@@ -6465,6 +6482,12 @@ class PublishPublisherSetParameters(TypedDict):
 class PublishPublisherSetResult(TypedDict):
     outputFolder: NotRequired[str]
     writtenFiles: NotRequired[list[str]]
+
+
+class QuickPickItem(TypedDict):
+    id: str
+    label: str
+    detail: NotRequired[str]
 
 
 RadialDimensionTextContent: TypeAlias = Literal["Measured", "Custom"]
@@ -6687,6 +6710,21 @@ class ReadFavoritesFileResult(TypedDict):
 
 class RebuildViewParameters(TypedDict):
     regenerate: NotRequired[bool]
+
+
+RecreateCarriedOverRelation: TypeAlias = Literal[
+    "ElementID",
+    "Classification",
+    "Property",
+    "Category",
+    "SolidElementOperation",
+    "Trim",
+]
+
+
+RecreatePreviewNotChecked: TypeAlias = Literal[
+    "DimensionsOfOtherDatabases", "NewElementAccepted", "RailingHost"
+]
 
 
 RecreatedElementLostRelation: TypeAlias = Literal[
@@ -6914,6 +6952,11 @@ class RoofLevelWithLevelHeight(TypedDict):
     angle: NotRequired[float]
 
 
+class EdgeTrim(TypedDict):
+    trimType: NotRequired[EdgeTrimTypeUpdate]
+    angle: NotRequired[float]
+
+
 RoofOverhangType: TypeAlias = Literal["Offset", "Manual"]
 
 
@@ -6975,11 +7018,6 @@ RoofSegmentType: TypeAlias = Literal["SegmentsByCircle", "SegmentsByArc"]
 RoofStructureType: TypeAlias = Literal["Basic", "Composite"]
 
 
-class EdgeTrim(TypedDict):
-    trimType: NotRequired[EdgeTrimTypeUpdate]
-    angle: NotRequired[float]
-
-
 class Rotation(TypedDict):
     """
     Rotation parameters for an element.
@@ -7001,6 +7039,9 @@ class SaveCurrentWindowAsImageParameters(TypedDict):
     colorDepth: NotRequired[ImageColorDepth]
     dithered: NotRequired[bool]
     entireDrawing: NotRequired[bool]
+    width: NotRequired[int]
+    height: NotRequired[int]
+    resolution: NotRequired[int]
 
 
 class SaveProjectAsArchiveParameters(TypedDict):
@@ -7140,6 +7181,7 @@ class SectionDetails(TypedDict):
     name: str
     idStr: str
     mainCoordinates: list[Coordinate2D]
+    distantAreaCoordinates: NotRequired[list[Coordinate2D]]
     depthCoordinates: list[Coordinate2D]
     startCoordinate: NotRequired[Coordinate2D]
     endCoordinate: NotRequired[Coordinate2D]
@@ -7587,6 +7629,23 @@ class ShowNotificationBubbleResult(TypedDict):
     redrawCountLimit: NotRequired[int]
 
 
+class ShowQuickPickParameters(TypedDict):
+    items: list[QuickPickItem]
+    title: NotRequired[str]
+    placeholder: NotRequired[str]
+    value: NotRequired[str]
+    selectedIds: NotRequired[list[str]]
+    multiSelect: NotRequired[bool]
+    allowCustomText: NotRequired[bool]
+
+
+class ShowQuickPickResult(TypedDict):
+    cancelled: bool
+    id: NotRequired[str]
+    ids: NotRequired[list[str]]
+    text: NotRequired[str]
+
+
 class ShowScriptProgressParameters(TypedDict):
     text: NotRequired[str]
     done: NotRequired[int]
@@ -7768,6 +7827,16 @@ SpecialFolderType: TypeAlias = Literal[
     "EmbeddedProjectLibraryHotlink",
     "ProjectPreviews",
 ]
+
+
+class SplineBezierHandle(TypedDict):
+    """
+    The Bezier handle of one point of a Spline (API_SplineDir): the direction of the curve through the point and how far its two handles reach along it, before and after the point.
+    """
+
+    direction: float
+    previousLength: float
+    nextLength: float
 
 
 class SplineMaxDistance(TypedDict):
@@ -8088,7 +8157,15 @@ StairSymbolPart: TypeAlias = Literal["Visible", "Hidden", "Unknown"]
 StairSymbolStructureType: TypeAlias = Literal["UnderStructure", "Stringer"]
 
 
+StairSymbolType: TypeAlias = Literal[
+    "Grid", "BreakMark", "WalkingLine", "Numbering", "UpDownText", "Description"
+]
+
+
 StairSymbolView: TypeAlias = Literal["FloorPlan", "CeilingPlan", "Unknown"]
+
+
+StairSymbolViewType: TypeAlias = Literal["FloorPlan", "ReflectedCeilingPlan"]
 
 
 StairTreadNosingType: TypeAlias = Literal["ByValue", "BySlanting"]
@@ -8296,18 +8373,9 @@ class Style3DDetails(TypedDict):
     show3DHotSpotsOnly: NotRequired[bool]
 
 
-class SubsetData(TypedDict):
-    name: str
-    parentNavigatorItemId: NotRequired[NavigatorItemId]
-    ownPrefix: NotRequired[str]
-    customNumber: NotRequired[str]
-    numberingStyle: NotRequired[NumberingStyle]
-    startAt: NotRequired[int]
-    continueNumbering: NotRequired[bool]
-    useUpperPrefix: NotRequired[bool]
-    includeToIDSequence: NotRequired[bool]
-    customNumbering: NotRequired[bool]
-    addOwnPrefix: NotRequired[bool]
+class SuccessfulCurtainWallClassModification(TypedDict):
+    success: Literal[True]
+    addedPanelClasses: NotRequired[list[AddedCurtainWallPanelClass]]
 
 
 class SuccessfulExecutionResult(TypedDict):
@@ -8791,7 +8859,7 @@ class ViewCloneData(TypedDict):
     parentNavigatorItemId: NavigatorItemId
 
 
-class ViewData(TypedDict):
+class ViewCreationData(TypedDict):
     navigatorItemId: NavigatorItemId
     parentNavigatorItemId: NavigatorItemId
     name: NotRequired[str]
@@ -8815,7 +8883,7 @@ ViewImageSource: TypeAlias = Literal["3DWindow", "RenderingWindow"]
 
 class SaveFlags(TypedDict):
     """
-    Which settings the view stores: the "stored in this view" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom.
+    Which settings the view stores: the "stored in this view" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom. Archicad's API changes only zoom: a view that stores one of the other settings keeps storing it, so giving that flag as false fails the item.
     """
 
     zoom: NotRequired[bool]
@@ -8850,6 +8918,9 @@ VolumeType: TypeAlias = Literal[
     "CubicYard",
     "Gallon",
 ]
+
+
+WallEndPosition: TypeAlias = Literal["Beginning", "End"]
 
 
 WallGeometryType: TypeAlias = Literal["Straight", "Trapezoid", "Polygonal"]
@@ -9009,22 +9080,6 @@ class WorkingUnitVolumeFormat(TypedDict):
 class WorkingUnitVolumeFormatUpdate(TypedDict):
     unit: NotRequired[VolumeType]
     decimals: NotRequired[int]
-
-
-class WorksheetData(TypedDict):
-    name: str
-    referenceId: str
-
-
-class WorksheetMarkerData(TypedDict):
-    clipPolygon: list[Coordinate2D]
-    polygonArcs: NotRequired[list[PolyArc]]
-    markerCoordinate: NotRequired[Coordinate2D]
-    angle: NotRequired[float]
-    name: NotRequired[str]
-    id: NotRequired[str]
-    floorIndex: NotRequired[int]
-    constructionElementsOnly: NotRequired[bool]
 
 
 class WouldChange(TypedDict):
@@ -9843,7 +9898,7 @@ class BuildingMaterialAttribute(TypedDict):
 BuildingMaterialAttributeOrError: TypeAlias = BuildingMaterialAttribute | ErrorItem
 
 
-class BuildingMaterialData(TypedDict):
+class BuildingMaterialCreationData(TypedDict):
     """
     Data to create a Building Material.
     """
@@ -9867,6 +9922,11 @@ class BuildingMaterialData(TypedDict):
     showUncutLines: NotRequired[bool]
     collisionDetection: NotRequired[bool]
     cutFillOrientation: NotRequired[CutFillOrientation]
+
+
+BuildingMaterialPhysicalPropertiesOrError: TypeAlias = (
+    BuildingMaterialPhysicalPropertiesArrayItem | ErrorItem
+)
 
 
 class BuiltInPropertyValue(TypedDict):
@@ -9968,7 +10028,7 @@ class ChangeFavoriteParameters(TypedDict):
     source: FavoriteSettingsSource
 
 
-class ChangeMarkerData(TypedDict):
+class ChangeMarkerCreationData(TypedDict):
     polygon: list[Coordinate2D]
     markerComponent: NotRequired[ChangeMarkerComponent]
     changeId: NotRequired[str]
@@ -10006,7 +10066,7 @@ class CheckPropertyValuesResult(TypedDict):
     results: list[PropertyValueCheck | ErrorItem]
 
 
-class CircleData(TypedDict):
+class CircleCreationData(TypedDict):
     """
     The parameters of the new Circle.
     """
@@ -10049,6 +10109,15 @@ ClassificationItemIdsOrErrors: TypeAlias = list[ClassificationItemIdOrError]
 """
 A list of classification item identifiers or errors.
 """
+
+
+class ClassificationItemMove(TypedDict):
+    classificationItemId: ClassificationItemId
+    parentClassificationItemId: NotRequired[ClassificationItemId]
+    topLevel: NotRequired[bool]
+    previousClassificationItemId: NotRequired[ClassificationItemId]
+    nextClassificationItemId: NotRequired[ClassificationItemId]
+    position: NotRequired[ClassificationItemMovePosition]
 
 
 class ClassificationItemUpdate(TypedDict):
@@ -10191,7 +10260,7 @@ class Separator(TypedDict):
     linePen: int
 
 
-class CompositeData(TypedDict):
+class CompositeCreationData(TypedDict):
     """
     Data to create a Composite.
     """
@@ -10277,7 +10346,7 @@ class CoverFillOrientation(TypedDict):
 
 
 class Create3DDocumentsParameters(TypedDict):
-    documentsData: list[Document3DData]
+    documentsData: list[Document3DCreationData]
 
 
 class Create3DStylesParameters(TypedDict):
@@ -10313,7 +10382,7 @@ class CreateAttributeFoldersParameters(TypedDict):
 
 
 class CreateBuildingMaterialsParameters(TypedDict):
-    buildingMaterialDataArray: list[BuildingMaterialData]
+    buildingMaterialDataArray: list[BuildingMaterialCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -10322,7 +10391,7 @@ class CreateBuildingMaterialsResult(TypedDict):
 
 
 class CreateChangeMarkersParameters(TypedDict):
-    changeMarkersData: list[ChangeMarkerData]
+    changeMarkersData: list[ChangeMarkerCreationData]
 
 
 class CreateClassificationSystemsParameters(TypedDict):
@@ -10330,7 +10399,7 @@ class CreateClassificationSystemsParameters(TypedDict):
 
 
 class CreateCompositesParameters(TypedDict):
-    compositeDataArray: list[CompositeData]
+    compositeDataArray: list[CompositeCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -10343,7 +10412,7 @@ class CreateDesignOptionsParameters(TypedDict):
 
 
 class CreateDetailsParameters(TypedDict):
-    detailsData: list[DetailData]
+    detailsData: list[DetailWorksheetCreationData]
 
 
 class CreateFavoriteFolderResult(TypedDict):
@@ -10394,7 +10463,7 @@ class CreateKeynoteFoldersResult(TypedDict):
 
 
 class CreateKeynoteItemsParameters(TypedDict):
-    itemsData: list[KeynoteItemData]
+    itemsData: list[KeynoteItemCreationData]
 
 
 class CreateKeynoteItemsResult(TypedDict):
@@ -10402,7 +10471,7 @@ class CreateKeynoteItemsResult(TypedDict):
 
 
 class CreateKeynoteLabelsParameters(TypedDict):
-    labelsData: list[KeynoteLabelData]
+    labelsData: list[KeynoteLabelCreationData]
 
 
 class CreateLayerCombinationsResult(TypedDict):
@@ -10411,10 +10480,6 @@ class CreateLayerCombinationsResult(TypedDict):
 
 class CreateLayersResult(TypedDict):
     attributeIds: AttributeIdsOrErrors
-
-
-class CreateLayoutSubsetParameters(TypedDict):
-    subsetsData: list[SubsetData]
 
 
 class CreateLayoutSubsetResult(TypedDict):
@@ -10440,7 +10505,7 @@ class CreateMEPPhysicalSystemsResult(TypedDict):
 
 class CreateMEPPreferenceTablesParameters(TypedDict):
     domain: MEPPreferenceTableDomain
-    tables: list[MEPPreferenceTableData]
+    tables: list[MEPPreferenceTableCreationData]
 
 
 class CreateMEPSystemGroupsParameters(TypedDict):
@@ -10464,7 +10529,7 @@ class CreateProfilesResult(TypedDict):
 
 
 class CreateProjectInfoGroupsParameters(TypedDict):
-    projectInfoGroups: list[ProjectInfoGroupData]
+    projectInfoGroups: list[ProjectInfoGroupCreationData]
 
 
 class CreateProjectInfoGroupsResult(TypedDict):
@@ -10473,6 +10538,7 @@ class CreateProjectInfoGroupsResult(TypedDict):
 
 class CreatePropertyDefinitionsResult(TypedDict):
     propertyIds: PropertyIdOrErrorArray
+    warnings: NotRequired[list[str]]
 
 
 class CreatePropertyGroupsParameters(TypedDict):
@@ -10480,7 +10546,7 @@ class CreatePropertyGroupsParameters(TypedDict):
 
 
 class CreatePropertyGroupsResult(TypedDict):
-    propertyGroupIds: list[PropertyGroupIdArrayItem]
+    propertyGroupIds: list[PropertyGroupIdOrError]
 
 
 class CreateSurfacesResult(TypedDict):
@@ -10497,19 +10563,15 @@ class CreateViewMapFolderResult(TypedDict):
 
 
 class CreateViewsInViewMapParameters(TypedDict):
-    viewsData: list[ViewData]
+    viewsData: list[ViewCreationData]
 
 
 class CreateViewsInViewMapResult(TypedDict):
     navigatorItems: list[NavigatorItemIdOrError]
 
 
-class CreateWorksheetMarkersParameters(TypedDict):
-    worksheetMarkersData: list[WorksheetMarkerData]
-
-
 class CreateWorksheetsParameters(TypedDict):
-    worksheetsData: list[WorksheetData]
+    worksheetsData: list[DetailWorksheetCreationData]
 
 
 class CreateZoneCategoriesResult(TypedDict):
@@ -10532,6 +10594,11 @@ A list of created project info fields or errors, one per requested field.
 """
 
 
+CurtainWallClassModificationResult: TypeAlias = (
+    SuccessfulCurtainWallClassModification | FailedExecutionResult
+)
+
+
 class CurtainWallFrameClass(TypedDict):
     """
     A custom frame class of a curtain wall: the defaults its frames of that class take.
@@ -10540,6 +10607,12 @@ class CurtainWallFrameClass(TypedDict):
     classIndex: int
     className: str
     frameContour: CurtainWallFrameContour
+
+
+class CurtainWallFrameClassUpdate(TypedDict):
+    classIndex: NotRequired[int]
+    className: NotRequired[str]
+    frameContour: NotRequired[CurtainWallFrameContourUpdate]
 
 
 class CurtainWallFrameInfo(TypedDict):
@@ -10623,9 +10696,28 @@ class CurtainWallPanelClass(TypedDict):
     thickness: float
     isDefault: NotRequired[bool]
     hasLibraryPart: NotRequired[bool]
+    libraryPartIndex: NotRequired[int]
+    libraryPartName: NotRequired[str]
     outerSurfaceId: NotRequired[AttributeId]
     innerSurfaceId: NotRequired[AttributeId]
     edgeSurfaceId: NotRequired[AttributeId]
+
+
+class CurtainWallPanelClassAddition(TypedDict):
+    """
+    A new panel class for the curtain wall, made as a copy of one of its panel classes with a name of its own and the given changes. It is numbered after the existing classes, in the order given.
+    """
+
+    newClassName: str
+    copyOfClassIndex: NotRequired[int]
+    copyOfClassName: NotRequired[str]
+    thickness: NotRequired[float]
+    outerSurfaceId: NotRequired[AttributeId]
+    innerSurfaceId: NotRequired[AttributeId]
+    edgeSurfaceId: NotRequired[AttributeId]
+    panelType: NotRequired[CurtainWallPanelClassType]
+    libraryPartName: NotRequired[str]
+    libraryPartIndex: NotRequired[int]
 
 
 class CurtainWallPanelClassUpdate(TypedDict):
@@ -10635,6 +10727,9 @@ class CurtainWallPanelClassUpdate(TypedDict):
     outerSurfaceId: NotRequired[AttributeId]
     innerSurfaceId: NotRequired[AttributeId]
     edgeSurfaceId: NotRequired[AttributeId]
+    panelType: NotRequired[CurtainWallPanelClassType]
+    libraryPartName: NotRequired[str]
+    libraryPartIndex: NotRequired[int]
 
 
 class CurtainWallPattern(TypedDict):
@@ -10833,7 +10928,8 @@ class DeleteMEPPhysicalSystemsParameters(TypedDict):
 
 class DeleteNavigatorItemsParameters(TypedDict):
     navigatorItemIds: NavigatorItemIds
-    dryRun: NotRequired[bool]
+    deleteSubsetContents: NotRequired[bool]
+    dryRun: NotRequired[DryRun]
 
 
 class DeleteProjectDataParameters(TypedDict):
@@ -10975,7 +11071,11 @@ class DesignOptionSetRename(TypedDict):
     name: str
 
 
-class DetailMarkerData(TypedDict):
+class DetailWorksheetMarkerCreationData(TypedDict):
+    """
+    A new Detail or Worksheet marker and the viewpoint it makes.
+    """
+
     clipPolygon: list[Coordinate2D]
     polygonArcs: NotRequired[list[PolyArc]]
     markerCoordinate: NotRequired[Coordinate2D]
@@ -11057,7 +11157,7 @@ class DimensionWitnessExtensionLine(TypedDict):
 
 class DimensionWitnessPointText(TypedDict):
     """
-    The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine for a text with a leader line and textPosition for a text moved by hand without one).
+    The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine and anchorAtTextEnd for a text with a leader line and textPosition for a text moved by hand without one).
     """
 
     index: int
@@ -11068,6 +11168,7 @@ class DimensionWitnessPointText(TypedDict):
     textPosition: NotRequired[Coordinate2D]
     useLeaderLine: NotRequired[bool]
     leaderLine: NotRequired[DimensionTextLeaderLine]
+    anchorAtTextEnd: NotRequired[bool]
 
 
 class Document3DAttributeSettings(TypedDict):
@@ -11177,7 +11278,7 @@ All document revisions belong to the current issue.
 """
 
 
-class DrawingData(TypedDict):
+class DrawingCreationData(TypedDict):
     navigatorItemId: NavigatorItemId
     layoutDatabaseId: NotRequired[DatabaseId]
     name: NotRequired[str]
@@ -11473,6 +11574,18 @@ class ElementPolygonVertexIds(TypedDict):
     contours: list[PolygonVertexIdContour]
 
 
+class ElementProfileValuesUpdate(TypedDict):
+    elementId: ElementId
+    segmentIndex: NotRequired[int]
+    profileModifiers: NotRequired[list[ProfileModifierUpdate]]
+    width: NotRequired[float]
+    height: NotRequired[float]
+    nominalWidth: NotRequired[float]
+    nominalHeight: NotRequired[float]
+    widthStretch: NotRequired[float]
+    heightStretch: NotRequired[float]
+
+
 class ElementPropertyEditabilityResult(TypedDict):
     propertyEditabilities: list[ElementPropertyEditabilityStatus | ErrorItem]
 
@@ -11522,6 +11635,11 @@ class ElementRenovationStatus(TypedDict):
     renovationStatus: RenovationStatusOrUndefined
 
 
+class ElementRenovationStatusModificationData(TypedDict):
+    elementId: ElementId
+    renovationStatus: RenovationStatus
+
+
 ElementRenovationStatusOrError: TypeAlias = ElementRenovationStatus | ErrorItem
 
 
@@ -11569,10 +11687,6 @@ class ElementSurfaceQuantity(TypedDict):
     exposedArea: float
 
 
-class ElementTablePropertyColumn(TypedDict):
-    propertyId: PropertyId
-
-
 class ElementTextureCoordinates(TypedDict):
     bodies: list[BodyTextureCoordinates | ErrorItem]
 
@@ -11606,11 +11720,6 @@ class ElementUserDataUpdate(TypedDict):
     elementId: ElementId
     userData: NotRequired[list[UserDataPair]]
     keysToDelete: NotRequired[list[UserDataKey]]
-
-
-class ElementWithRenovationStatus(TypedDict):
-    elementId: ElementId
-    renovationStatus: RenovationStatus
 
 
 Elements: TypeAlias = list[ElementIdArrayItem]
@@ -11885,6 +11994,27 @@ class GDLParameterDetails(TypedDict):
     itemDescriptions: NotRequired[list[str]]
 
 
+class GDLParameterReadBack(TypedDict):
+    """
+    A given GDL parameter compared with what the element holds after the change: the value requested and the value read back, both in the format of the value of GetGDLParametersOfElements (A and B in metres, an Angle in radians, a whole array as a flat list of its items row by row).
+    """
+
+    name: str
+    index: NotRequired[int]
+    index1: NotRequired[int]
+    index2: NotRequired[int]
+    requestedValue: NotRequired[Any]
+    valueReadBack: NotRequired[Any]
+    tolerance: NotRequired[float]
+    outcome: GDLParameterReadBackOutcome
+
+
+GDLParameterReadBackList: TypeAlias = list[GDLParameterReadBack]
+"""
+One item for each given GDL parameter of the element, in the order given.
+"""
+
+
 class GDLParameterValue(TypedDict):
     """
     A GDL parameter value read from a parameter list.
@@ -11932,6 +12062,11 @@ class Get3DDocumentSettingsParameters(TypedDict):
 
 class Get3DGeometryOfElementsParameters(TypedDict):
     elements: Elements
+
+
+class Get3DModelBodiesOfElementsParameters(TypedDict):
+    elements: NotRequired[Elements]
+    includeSurfaces: NotRequired[bool]
 
 
 class Get3DModelCountsResult(TypedDict):
@@ -12260,7 +12395,7 @@ class GetDatabaseIdFromNavigatorItemIdParameters(TypedDict):
 
 
 class GetDatabaseIdFromNavigatorItemIdResult(TypedDict):
-    databases: Databases
+    databases: DatabaseIdsOrErrors
 
 
 class GetDescriptorsOfElementsParameters(TypedDict):
@@ -12296,16 +12431,13 @@ class GetDetailsOfElementsParameters(TypedDict):
     elements: NotRequired[Elements]
     fields: NotRequired[list[ElementDetailsField]]
     filter: NotRequired[ElementTypeFloorLayerFilter]
+    filters: NotRequired[list[ElementFilter]]
     additionalFields: NotRequired[list[ElementDetailsAdditionalField]]
     readFromOtherDatabases: NotRequired[bool]
 
 
-class Element(TypedDict):
-    elementId: ElementId
-
-
 class GetDimensionDataParameters(TypedDict):
-    elements: list[Element]
+    elements: list[ElementIdArrayItem]
 
 
 class GetDrawingContentBoxesParameters(TypedDict):
@@ -12619,28 +12751,6 @@ class LayoutDatabaseId(TypedDict):
 
 class GetLayoutSettingsParameters(TypedDict):
     layoutDatabaseIds: list[LayoutDatabaseId]
-
-
-class LayoutSetting(TypedDict):
-    layoutName: NotRequired[str]
-    horizontalSize: NotRequired[float]
-    verticalSize: NotRequired[float]
-    leftMargin: NotRequired[float]
-    topMargin: NotRequired[float]
-    rightMargin: NotRequired[float]
-    bottomMargin: NotRequired[float]
-    customLayoutNumber: NotRequired[str]
-    customLayoutNumbering: NotRequired[bool]
-    doNotIncludeInNumbering: NotRequired[bool]
-    displayMasterLayoutBelow: NotRequired[bool]
-    masterLayoutDatabaseId: NotRequired[DatabaseId]
-    masterNavigatorItemId: NotRequired[NavigatorItemId]
-    masterLayoutName: NotRequired[str]
-    customData: NotRequired[list[LayoutCustomData]]
-
-
-class GetLayoutSettingsResult(TypedDict):
-    layoutSettings: list[LayoutSetting]
 
 
 class GetLayoutSubsetSettingsParameters(TypedDict):
@@ -13136,6 +13246,12 @@ class GetSplineMaxDistancesResult(TypedDict):
     results: list[SplineMaxDistance | ErrorItem]
 
 
+class GetStairSymbolParametersOfDefaultsParameters(TypedDict):
+    view: NotRequired[StairSymbolViewType]
+    symbol: NotRequired[StairSymbolType]
+    parameterNames: NotRequired[list[str]]
+
+
 class GetStoryControlPrimitivesParameters(TypedDict):
     databaseId: DatabaseId
 
@@ -13151,45 +13267,6 @@ class GetStructureDisplayResult(TypedDict):
 
 class GetSubelementsOfHierarchicalElementsParameters(TypedDict):
     elements: Elements
-
-
-class Subelement(TypedDict):
-    """
-    Subelements grouped by type.
-    """
-
-    cWallSegments: NotRequired[Elements]
-    cWallFrames: NotRequired[Elements]
-    cWallPanels: NotRequired[Elements]
-    cWallJunctions: NotRequired[Elements]
-    cWallAccessories: NotRequired[Elements]
-    stairRisers: NotRequired[Elements]
-    stairTreads: NotRequired[Elements]
-    stairStructures: NotRequired[Elements]
-    railingNodes: NotRequired[Elements]
-    railingSegments: NotRequired[Elements]
-    railingPosts: NotRequired[Elements]
-    railingRailEnds: NotRequired[Elements]
-    railingRailConnections: NotRequired[Elements]
-    railingHandrailEnds: NotRequired[Elements]
-    railingHandrailConnections: NotRequired[Elements]
-    railingToprailEnds: NotRequired[Elements]
-    railingToprailConnections: NotRequired[Elements]
-    railingRails: NotRequired[Elements]
-    railingToprails: NotRequired[Elements]
-    railingHandrails: NotRequired[Elements]
-    railingPatterns: NotRequired[Elements]
-    railingInnerPosts: NotRequired[Elements]
-    railingPanels: NotRequired[Elements]
-    railingBalusterSets: NotRequired[Elements]
-    railingBalusters: NotRequired[Elements]
-    beamSegments: NotRequired[Elements]
-    columnSegments: NotRequired[Elements]
-    externalSubelements: NotRequired[Elements]
-
-
-class GetSubelementsOfHierarchicalElementsResult(TypedDict):
-    subelements: list[Subelement]
 
 
 class GetSunSettingsResult(TypedDict):
@@ -13339,8 +13416,8 @@ GraphicOverrideCombinationIdOrError: TypeAlias = (
 GraphicOverrideCriterion = TypedDict(
     "GraphicOverrideCriterion",
     {
-        "and": NotRequired[list["GraphicOverrideCriterion"]],
-        "or": NotRequired[list["GraphicOverrideCriterion"]],
+        "and": NotRequired[list[GraphicOverrideCriterion]],
+        "or": NotRequired[list[GraphicOverrideCriterion]],
         "criterionXML": NotRequired[str],
         "elementType": NotRequired[GraphicOverrideElementType],
         "elementTypeNot": NotRequired[GraphicOverrideElementType],
@@ -14177,7 +14254,7 @@ class GraphicalOverrideRuleDetails(TypedDict):
     criterionXML: str
 
 
-class GridElementData(TypedDict):
+class GridElementCreationData(TypedDict):
     begCoordinate: Coordinate2D
     endCoordinate: Coordinate2D
     lengthMode: NotRequired[GridElementLengthMode]
@@ -14430,7 +14507,7 @@ class HotlinkProxyElementTable(TypedDict):
     proxyElements: list[HotlinkProxyElement]
 
 
-class HotspotData(TypedDict):
+class HotspotCreationData(TypedDict):
     """
     The parameters of the new Hotspot.
     """
@@ -14580,7 +14657,7 @@ class IsLibraryPartSubtypeOfResult(TypedDict):
     results: list[LibraryPartSubtypeCheck | ErrorItem]
 
 
-class KeynoteFolderData(TypedDict):
+class KeynoteFolderCreationData(TypedDict):
     parentFolderId: NotRequired[KeynoteFolderId]
     key: str
     title: str
@@ -14688,7 +14765,7 @@ class LabelSymbolStyleSettableDetails(TypedDict):
     lightIsOn: NotRequired[bool]
 
 
-class LampData(TypedDict):
+class LampCreationData(TypedDict):
     """
     The parameters of the new Lamp.
     """
@@ -14726,7 +14803,7 @@ class LampData(TypedDict):
     layerIndex: NotRequired[int]
 
 
-class LampWithDetails(TypedDict):
+class LampModificationData(TypedDict):
     elementId: ElementId
     coordinates: NotRequired[Coordinate3D]
     origin: NotRequired[Coordinate3D]
@@ -14772,7 +14849,7 @@ class LayerAttribute(TypedDict):
 LayerAttributeOrError: TypeAlias = LayerAttribute | ErrorItem
 
 
-class LayerData(TypedDict):
+class LayerCreationData(TypedDict):
     """
     Data to create a Layer.
     """
@@ -14813,7 +14890,7 @@ List of Layers included in the Layer Combination.
 """
 
 
-class LayoutData(TypedDict):
+class LayoutCreationData(TypedDict):
     masterLayoutName: NotRequired[str]
     masterNavigatorItemId: NotRequired[NavigatorItemId]
     layoutName: str
@@ -14825,7 +14902,29 @@ class LayoutData(TypedDict):
     layoutParameters: NotRequired[LayoutParameters]
 
 
-class LayoutSettingsData(TypedDict):
+class LayoutSettings(TypedDict):
+    """
+    The settings of a layout or master layout.
+    """
+
+    layoutName: NotRequired[str]
+    horizontalSize: NotRequired[float]
+    verticalSize: NotRequired[float]
+    leftMargin: NotRequired[float]
+    topMargin: NotRequired[float]
+    rightMargin: NotRequired[float]
+    bottomMargin: NotRequired[float]
+    customLayoutNumber: NotRequired[str]
+    customLayoutNumbering: NotRequired[bool]
+    doNotIncludeInNumbering: NotRequired[bool]
+    displayMasterLayoutBelow: NotRequired[bool]
+    masterLayoutDatabaseId: NotRequired[DatabaseId]
+    masterNavigatorItemId: NotRequired[NavigatorItemId]
+    masterLayoutName: NotRequired[str]
+    customData: NotRequired[list[LayoutCustomData]]
+
+
+class LayoutSettingsModificationData(TypedDict):
     layoutDatabaseId: NotRequired[DatabaseId]
     layoutNavigatorItemId: NotRequired[NavigatorItemId]
     layoutName: NotRequired[str]
@@ -14843,6 +14942,23 @@ class LayoutSettingsData(TypedDict):
     masterLayoutDatabaseId: NotRequired[DatabaseId]
     masterLayoutName: NotRequired[str]
     customData: NotRequired[list[LayoutCustomDataToSet]]
+
+
+LayoutSettingsOrError: TypeAlias = LayoutSettings | ErrorItem
+
+
+class LayoutSubsetCreationData(TypedDict):
+    name: str
+    parentNavigatorItemId: NotRequired[NavigatorItemId]
+    ownPrefix: NotRequired[str]
+    customNumber: NotRequired[str]
+    numberingStyle: NotRequired[NumberingStyle]
+    startAt: NotRequired[int]
+    continueNumbering: NotRequired[bool]
+    useUpperPrefix: NotRequired[bool]
+    includeToIDSequence: NotRequired[bool]
+    customNumbering: NotRequired[bool]
+    addOwnPrefix: NotRequired[bool]
 
 
 class LayoutSubsetSettings(TypedDict):
@@ -14929,7 +15045,7 @@ class LengthDimensionFormatUpdate(TypedDict):
     hideZeroDecimals: NotRequired[bool]
 
 
-class LevelDimensionData(TypedDict):
+class LevelDimensionCreationData(TypedDict):
     """
     The parameters of the new Level Dimension.
     """
@@ -15198,10 +15314,7 @@ class LineAttribute(TypedDict):
     lineItems: NotRequired[list[LineSymbolItem]]
 
 
-LineAttributeOrError: TypeAlias = LineAttribute | ErrorItem
-
-
-class LineData(TypedDict):
+class LineAttributeCreationData(TypedDict):
     """
     Data to create a Line.
     """
@@ -15218,6 +15331,9 @@ class LineData(TypedDict):
     lineItems: NotRequired[list[LineSymbolItemData]]
 
 
+LineAttributeOrError: TypeAlias = LineAttribute | ErrorItem
+
+
 class LineDetails(TypedDict):
     begCoordinate: Coordinate2D
     endCoordinate: Coordinate2D
@@ -15231,7 +15347,7 @@ class LineDetails(TypedDict):
     zCoordinate: float
 
 
-class LineElementData(TypedDict):
+class LineElementCreationData(TypedDict):
     """
     The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused.
     """
@@ -15750,7 +15866,7 @@ class MEPSystemAttribute(TypedDict):
 MEPSystemAttributeOrError: TypeAlias = MEPSystemAttribute | ErrorItem
 
 
-class MEPSystemData(TypedDict):
+class MEPSystemCreationData(TypedDict):
     """
     Data to create an MEP System.
     """
@@ -15914,6 +16030,22 @@ class MissingLibraryPartName(TypedDict):
     libPartName: str
 
 
+class Model3DElementBodies(TypedDict):
+    """
+    The bodies an element has in the 3D model Archicad currently holds (the one of the 3D window, as it was last built), read without generating anything. An element hidden behind another one still has its bodies there. Whether a body is cut by a cutaway or a section plane cannot be read from the model.
+    """
+
+    elementId: ElementId
+    ownerElementId: NotRequired[ElementId]
+    status: Model3DElementStatus
+    bodyCount: int
+    polygonCount: int
+    edgeCount: int
+    vertexCount: int
+    surfaces: NotRequired[list[AttributeIdArrayItem]]
+    absenceReasons: NotRequired[list[Model3DAbsenceReason]]
+
+
 class ModelLayerCount(TypedDict):
     attributeId: AttributeId
     name: NotRequired[str]
@@ -16010,7 +16142,7 @@ class ModifyColumnsResult(TypedDict):
 
 
 class ModifyCurtainWallClassesResult(TypedDict):
-    executionResults: ExecutionResults
+    executionResults: list[CurtainWallClassModificationResult]
 
 
 class ModifyCurtainWallFramesResult(TypedDict):
@@ -16090,7 +16222,7 @@ class ModifyLabelsResult(TypedDict):
 
 
 class ModifyLampsParameters(TypedDict):
-    lampsWithDetails: list[LampWithDetails]
+    lampsWithDetails: list[LampModificationData]
 
 
 class ModifyLampsResult(TypedDict):
@@ -16392,6 +16524,14 @@ class MoveAttributesAndFoldersResult(TypedDict):
     folderExecutionResults: ExecutionResults
 
 
+class MoveClassificationItemsParameters(TypedDict):
+    classificationItemsToMove: list[ClassificationItemMove]
+
+
+class MoveClassificationItemsResult(TypedDict):
+    executionResults: ExecutionResults
+
+
 class DesignOptionAndSetPair(TypedDict):
     designOptionId: DesignOptionId
     setName: str
@@ -16539,7 +16679,7 @@ class NotAvailablePropertyValue(TypedDict):
     status: Literal["notAvailable"]
 
 
-class ObjectData(TypedDict):
+class ObjectCreationData(TypedDict):
     """
     The parameters of the new Object.
     """
@@ -16610,7 +16750,7 @@ class ObjectDetails(TypedDict):
     linkToSettings: NotRequired[LinkToSettings]
 
 
-class ObjectWithDetails(TypedDict):
+class ObjectModificationData(TypedDict):
     elementId: ElementId
     coordinates: NotRequired[Coordinate3D]
     origin: NotRequired[Coordinate3D]
@@ -16643,7 +16783,7 @@ OpenLibraryPartInEditorResult: TypeAlias = ExecutionResult
 OpenProjectResult: TypeAlias = ExecutionResult
 
 
-class OpeningData(TypedDict):
+class OpeningCreationData(TypedDict):
     ownerElementId: ElementId
     basePoint: Coordinate3D
     width: NotRequired[float]
@@ -16789,6 +16929,19 @@ class OpeningFloorPlanParametersUpdate(TypedDict):
     clearUnCutSymbol: NotRequired[bool]
 
 
+class OpeningGeometry(TypedDict):
+    """
+    The geometry reported for an opening.
+    """
+
+    anchorPoint: Coordinate3D
+    extrusionDirection: Coordinate3D
+    xAxis: Coordinate3D
+    yAxis: Coordinate3D
+    polygon: NotRequired[list[Coordinate2D]]
+    polygonArcs: NotRequired[list[PolyArc]]
+
+
 class OpeningModificationData(TypedDict):
     """
     Partial changes to the details of one opening.
@@ -16799,6 +16952,7 @@ class OpeningModificationData(TypedDict):
     addCutElements: NotRequired[list[ElementIdArrayItem]]
     removeCutElements: NotRequired[list[ElementIdArrayItem]]
     polygon: NotRequired[list[Coordinate2D]]
+    polygonArcs: NotRequired[list[PolyArc]]
     transformation: NotRequired[list[float]]
     extrusionParameters: NotRequired[OpeningExtrusionParametersUpdate]
 
@@ -16901,7 +17055,7 @@ class PenTableAttribute(TypedDict):
 PenTableAttributeOrError: TypeAlias = PenTableAttribute | ErrorItem
 
 
-class PenTableData(TypedDict):
+class PenTableCreationData(TypedDict):
     """
     Data to create a Pen Table.
     """
@@ -16967,7 +17121,7 @@ class PickLibraryPartResult(TypedDict):
     parameters: NotRequired[list[StoredGDLParameter]]
 
 
-class PictureWithDetails(TypedDict):
+class PictureModificationData(TypedDict):
     elementId: ElementId
     position: NotRequired[Coordinate2D]
     anchorPoint: NotRequired[PictureAnchorPoint]
@@ -17001,7 +17155,7 @@ class PolylineAncestry(TypedDict):
     edges: list[PolylineEdgeAncestry]
 
 
-class PolylineData(TypedDict):
+class PolylineCreationData(TypedDict):
     """
     The parameters of the new Polyline.
     """
@@ -17039,6 +17193,20 @@ class PolylineDetails(TypedDict):
     zCoordinate: float
 
 
+class PolylineModificationData(TypedDict):
+    elementId: ElementId
+    linePenIndex: NotRequired[int]
+    lineTypeIndex: NotRequired[int]
+    lineTypeId: NotRequired[AttributeId]
+    roomSeparator: NotRequired[bool]
+    lineCategory: NotRequired[LineCategory]
+    drawSegmentMode: NotRequired[PolylineDrawSegmentMode]
+    startArrow: NotRequired[LineArrowhead]
+    endArrow: NotRequired[LineArrowhead]
+    coordinates: NotRequired[list[Coordinate2D]]
+    arcs: NotRequired[list[PolyArc]]
+
+
 class PolylineSettings(TypedDict):
     """
     Settings for modifying a Polyline. Setting coordinates replaces the entire polygon (single contour, no holes) and may change the number of vertices.
@@ -17054,20 +17222,6 @@ class PolylineSettings(TypedDict):
     startArrow: NotRequired[LineArrowhead]
     endArrow: NotRequired[LineArrowhead]
     linkedArrowAttributes: NotRequired[LinkedArrowAttributes]
-
-
-class PolylineWithDetails(TypedDict):
-    elementId: ElementId
-    linePenIndex: NotRequired[int]
-    lineTypeIndex: NotRequired[int]
-    lineTypeId: NotRequired[AttributeId]
-    roomSeparator: NotRequired[bool]
-    lineCategory: NotRequired[LineCategory]
-    drawSegmentMode: NotRequired[PolylineDrawSegmentMode]
-    startArrow: NotRequired[LineArrowhead]
-    endArrow: NotRequired[LineArrowhead]
-    coordinates: NotRequired[list[Coordinate2D]]
-    arcs: NotRequired[list[PolyArc]]
 
 
 PrintViewResult: TypeAlias = ExecutionResult
@@ -17296,7 +17450,7 @@ class PropertyValueSummary(TypedDict):
 QuitArchicadResult: TypeAlias = ExecutionResult
 
 
-class RadialDimensionData(TypedDict):
+class RadialDimensionCreationData(TypedDict):
     """
     The parameters of the new Radial Dimension. It is linked to the measured element, so Archicad measures its radius and keeps the dimension up to date. Each new dimension is read back: when Archicad did not link it to the element, measured another radius, moved its dimension line off the given direction, or did not keep a given setting, the item fails with the values Archicad stored and the dimension is deleted again.
     """
@@ -17351,7 +17505,7 @@ class RadialDimensionDetails(TypedDict):
     textBox: DimensionNote
 
 
-class RadialDimensionWithDetails(TypedDict):
+class RadialDimensionModificationData(TypedDict):
     elementId: ElementId
     linePen: NotRequired[int]
     marker: NotRequired[DimensionMarker]
@@ -17382,7 +17536,7 @@ RailingComponentLibPart: TypeAlias = LibPartDetails
 RailingComponentOwnerElementId: TypeAlias = ElementId
 
 
-class RailingData(TypedDict):
+class RailingCreationData(TypedDict):
     """
     The parameters of the new Railing. Everything not given here - the posts, rails, handrails, toprails, panels and balusters - comes from the favorite or from the Railing tool defaults of the open project. Archicad generates one node per vertex and one segment per pair of consecutive vertices from them.
     """
@@ -17457,7 +17611,7 @@ class RailingFrameChange(TypedDict):
     verticalPosition: NotRequired[RailingVerticalPositionChange]
 
 
-class RailingFromPolylineData(TypedDict):
+class RailingFromPolylineCreationData(TypedDict):
     """
     The parameters of the new Railing. Everything not given here - the posts, rails, handrails, toprails, panels and balusters - comes from the favorite or from the Railing tool defaults of the open project. Archicad generates one node per vertex and one segment per pair of consecutive vertices from them.
     """
@@ -17512,7 +17666,7 @@ class RailingInnerPostUpdate(TypedDict):
 
 class RailingNodePost(TypedDict):
     """
-    The post model of the node (API_RailingNodeType::defPost), from which Archicad generates the posts of the node. ModifyRailings changes it with nodes[].post.
+    The post model of the node (API_RailingNodeType::defPost), from which Archicad generates its posts.
     """
 
     verticalPosition: RailingVerticalPosition
@@ -17769,6 +17923,15 @@ class RebuiltMEPRoutingElement(TypedDict):
     warnings: NotRequired[list[str]]
 
 
+class RecreateCarriedOver(TypedDict):
+    """
+    Something of the old element of a Recreate command that the new element would get.
+    """
+
+    relation: RecreateCarriedOverRelation
+    count: int
+
+
 class RecreateNotCarriedOver(TypedDict):
     """
     Something that was linked to the old element of a Recreate command and could not be moved to the new one.
@@ -17778,7 +17941,22 @@ class RecreateNotCarriedOver(TypedDict):
     elementId: NotRequired[ElementId]
 
 
+class RecreatePreview(TypedDict):
+    """
+    What a Recreate command run with dryRun found for one element, which it did not change: what the new element would get from the old one, what would be lost, and what the preview cannot check. Read before the command runs; the new element would get a new GUID.
+    """
+
+    oldElementId: ElementId
+    ownerId: NotRequired[ElementId]
+    newOwnerId: NotRequired[ElementId]
+    carriedOver: list[RecreateCarriedOver]
+    notCarriedOver: list[RecreateNotCarriedOver]
+    dimensionsSearchedIn: NotRequired[DatabaseId]
+    notChecked: list[RecreatePreviewNotChecked]
+
+
 class RecreateRailingsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     railings: list[RailingRecreationData]
 
 
@@ -17792,9 +17970,11 @@ class RecreatedElement(TypedDict):
     notCarriedOver: list[RecreateNotCarriedOver]
 
 
-RecreatedElementsOrErrors: TypeAlias = list[RecreatedElement | ErrorItem]
+RecreatedElementsOrErrors: TypeAlias = list[
+    RecreatedElement | RecreatePreview | ErrorItem
+]
 """
-One item per input element of a Recreate command: the new element, or an error. After an error nothing was changed for that element.
+One item per input element of a Recreate command: the new element, or an error, or with dryRun its preview. After an error nothing was changed for that element.
 """
 
 
@@ -18164,6 +18344,8 @@ SaveAsModuleFileResult: TypeAlias = ExecutionResult
 
 class SaveCurrentWindowAsImageResult(TypedDict):
     imageFilePath: str
+    width: NotRequired[int]
+    height: NotRequired[int]
     zoom: NotRequired[Zoom]
     rotation: NotRequired[float]
 
@@ -18179,6 +18361,8 @@ class ScaleElementsParameters(TypedDict):
     center: Coordinate2D
     factor: float
     factorY: NotRequired[float]
+    factorZ: NotRequired[float]
+    centerZ: NotRequired[float]
 
 
 class ScaleElementsResult(TypedDict):
@@ -18366,6 +18550,7 @@ class SetElementInfoStringsResult(TypedDict):
 class SetElementNotificationClientParameters(TypedDict):
     host: NotRequired[str]
     port: int
+    clientId: NotRequired[str]
     notifyOnNewElement: NotRequired[bool]
     notifyOnModificationOfAnElement: NotRequired[bool]
     elementTypesToObserve: NotRequired[list[ElementType]]
@@ -18424,11 +18609,7 @@ class ElementsWithGDLParameter(TypedDict):
 class SetGDLParametersOfElementsParameters(TypedDict):
     elementsWithGDLParameters: list[ElementsWithGDLParameter]
     dryRun: NotRequired[DryRun]
-
-
-class SetGDLParametersOfElementsResult(TypedDict):
-    dryRun: NotRequired[DryRunFlag]
-    executionResults: ChangeExecutionResults
+    readBack: NotRequired[bool]
 
 
 class SetGeoLocationParameters(TypedDict):
@@ -18494,7 +18675,7 @@ class SetLayerOfElementDefaultsResult(TypedDict):
 
 
 class SetLayoutSettingsParameters(TypedDict):
-    layoutsData: list[LayoutSettingsData]
+    layoutsData: list[LayoutSettingsModificationData]
 
 
 class SetLayoutSettingsResult(TypedDict):
@@ -18551,6 +18732,8 @@ class SetMEPRoutingParametersResult(TypedDict):
 class ElementsWithMarkerLibraryPartItem(TypedDict):
     elementId: ElementId
     libraryPartName: str
+    marker: NotRequired[LibraryPartMarker]
+    segmentIndex: NotRequired[int]
 
 
 class SetMarkerLibraryPartOfElementsParameters(TypedDict):
@@ -18601,6 +18784,14 @@ class SetOpeningSymbolParametersResult(TypedDict):
 
 
 class SetPensResult(TypedDict):
+    executionResults: ExecutionResults
+
+
+class SetProfileValuesOfElementsParameters(TypedDict):
+    elementsWithProfileValues: list[ElementProfileValuesUpdate]
+
+
+class SetProfileValuesOfElementsResult(TypedDict):
     executionResults: ExecutionResults
 
 
@@ -18655,7 +18846,7 @@ class SetPropertyValuesOfElementsResult(TypedDict):
 
 
 class SetRenovationStatusOfElementsParameters(TypedDict):
-    elementsWithRenovationStatus: list[ElementWithRenovationStatus]
+    elementsWithRenovationStatus: list[ElementRenovationStatusModificationData]
     dryRun: NotRequired[DryRun]
 
 
@@ -18665,6 +18856,10 @@ class SetRenovationStatusOfElementsResult(TypedDict):
 
 
 class SetSectionsAndElevationsDetailsResult(TypedDict):
+    executionResults: ExecutionResults
+
+
+class SetStairSymbolParametersOfDefaultsResult(TypedDict):
     executionResults: ExecutionResults
 
 
@@ -18747,7 +18942,7 @@ class ShellBaseFloorFill(TypedDict):
     orientation: NotRequired[HatchOrientation]
 
 
-class ShellData(TypedDict):
+class ShellCreationData(TypedDict):
     """
     The parameters of the new Shell.
     """
@@ -18801,7 +18996,7 @@ class ShellEdgeMaterials(TypedDict):
     endSideEdge: NotRequired[OverriddenMaterial]
 
 
-class ShellWithDetails(TypedDict):
+class ShellModificationData(TypedDict):
     elementId: ElementId
     structureType: NotRequired[ShellStructureType]
     buildingMaterialId: NotRequired[AttributeId]
@@ -18863,7 +19058,7 @@ class ShowElementsIn3DParameters(TypedDict):
 ShowElementsIn3DResult: TypeAlias = ExecutionResult
 
 
-class SkylightData(TypedDict):
+class SkylightCreationData(TypedDict):
     """
     The parameters of the new Skylight. The settings not given are the Skylight tool defaults' or the favorite's.
     """
@@ -18871,6 +19066,7 @@ class SkylightData(TypedDict):
     favoriteName: NotRequired[str]
     id: NotRequired[str]
     ownerId: ElementId
+    markerLibraryPartName: NotRequired[str]
     libraryPartName: NotRequired[str]
     anchorPosition: Coordinate2D
     anchorPoint: NotRequired[SkylightAnchorPoint]
@@ -18996,7 +19192,7 @@ class SolidLinksOfElement(TypedDict):
     solidLinksWithTheGivenOperator: list[SolidLinksWithTheGivenOperatorItem]
 
 
-class SolidOperationData(TypedDict):
+class SolidOperationCreationData(TypedDict):
     targetId: ElementId
     operatorId: ElementId
     operation: SolidOperationType
@@ -19010,7 +19206,7 @@ class SolveStairBaselineParameters(TypedDict):
     stairsData: list[StairBaselineData]
 
 
-class SplineData(TypedDict):
+class SplineCreationData(TypedDict):
     """
     The parameters of the new Spline.
     """
@@ -19022,6 +19218,7 @@ class SplineData(TypedDict):
     layerIndex: NotRequired[int]
     coordinates: list[Coordinate2D]
     closed: NotRequired[bool]
+    bezierHandles: NotRequired[list[SplineBezierHandle]]
     startArrow: NotRequired[LineArrowhead]
     endArrow: NotRequired[LineArrowhead]
     linkedArrowAttributes: NotRequired[LinkedArrowAttributes]
@@ -19033,11 +19230,13 @@ class SplineData(TypedDict):
 
 class SplineDetails(TypedDict):
     """
-    Geometry of a Spline element. Geometry is read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET.
+    Geometry of a Spline element. Its points and closed are read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET, and bezierHandles is tried there and read back (see SplineSettings).
     """
 
     coordinates: list[Coordinate2D]
     closed: bool
+    autoSmooth: NotRequired[bool]
+    bezierHandles: NotRequired[list[SplineBezierHandle]]
     roomSeparator: NotRequired[bool]
     linePenIndex: NotRequired[int]
     lineTypeId: NotRequired[AttributeId]
@@ -19060,9 +19259,10 @@ class SplineDistanceInput(TypedDict):
 
 class SplineSettings(TypedDict):
     """
-    Settings for modifying a Spline. Only these settings fields are modifiable - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry.
+    Settings for modifying a Spline. Only these fields are taken - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry.
     """
 
+    bezierHandles: NotRequired[list[SplineBezierHandle]]
     roomSeparator: NotRequired[bool]
     linePenIndex: NotRequired[int]
     lineTypeId: NotRequired[AttributeId]
@@ -19435,6 +19635,27 @@ class StairStructureSymbolSettings(TypedDict):
     hiddenFillBackgroundPen: NotRequired[int]
 
 
+class StairSymbolParameters(TypedDict):
+    """
+    A symbol of a Stair with its library part and GDL parameters.
+    """
+
+    view: StairSymbolViewType
+    symbol: StairSymbolType
+    libPart: NotRequired[LibPartDetails]
+    parameters: list[StoredGDLParameter]
+
+
+class StairSymbolParametersUpdate(TypedDict):
+    """
+    The GDL parameters to change of one symbol of a Stair.
+    """
+
+    view: StairSymbolViewType
+    symbol: StairSymbolType
+    parameters: list[MarkerParameterUpdate]
+
+
 class StairTreadDetails(TypedDict):
     """
     A tread of a stair (API_StairTreadType), as GetSubelementsOfHierarchicalElements lists them in stairTreads. Its GDL parameters are read by GetGDLParametersOfElements.
@@ -19474,6 +19695,53 @@ A list of story settings, used as input for creating or modifying multiple stori
 """
 
 
+class Subelements(TypedDict):
+    """
+    The subelements of a hierarchical element, grouped by type.
+    """
+
+    cWallSegments: NotRequired[Elements]
+    cWallFrames: NotRequired[Elements]
+    cWallPanels: NotRequired[Elements]
+    cWallJunctions: NotRequired[Elements]
+    cWallAccessories: NotRequired[Elements]
+    stairRisers: NotRequired[Elements]
+    stairTreads: NotRequired[Elements]
+    stairStructures: NotRequired[Elements]
+    railingNodes: NotRequired[Elements]
+    railingSegments: NotRequired[Elements]
+    railingPosts: NotRequired[Elements]
+    railingRailEnds: NotRequired[Elements]
+    railingRailConnections: NotRequired[Elements]
+    railingHandrailEnds: NotRequired[Elements]
+    railingHandrailConnections: NotRequired[Elements]
+    railingToprailEnds: NotRequired[Elements]
+    railingToprailConnections: NotRequired[Elements]
+    railingRails: NotRequired[Elements]
+    railingToprails: NotRequired[Elements]
+    railingHandrails: NotRequired[Elements]
+    railingPatterns: NotRequired[Elements]
+    railingInnerPosts: NotRequired[Elements]
+    railingPanels: NotRequired[Elements]
+    railingBalusterSets: NotRequired[Elements]
+    railingBalusters: NotRequired[Elements]
+    beamSegments: NotRequired[Elements]
+    columnSegments: NotRequired[Elements]
+    externalSubelements: NotRequired[Elements]
+
+
+SubelementsOrError: TypeAlias = Subelements | ErrorItem
+
+
+class SuccessfulGDLParameterUpdate(TypedDict):
+    """
+    The element was changed and every given value was kept, as compared by default.
+    """
+
+    success: Literal[True]
+    readBack: NotRequired[GDLParameterReadBackList]
+
+
 class SurfaceAttribute(TypedDict):
     """
     A surface attribute.
@@ -19500,7 +19768,7 @@ class SurfaceAttribute(TypedDict):
 SurfaceAttributeOrError: TypeAlias = SurfaceAttribute | ErrorItem
 
 
-class SurfaceData(TypedDict):
+class SurfaceCreationData(TypedDict):
     """
     Data to create a surface.
     """
@@ -19605,6 +19873,14 @@ class TextDetails(TypedDict):
     lines: NotRequired[list[str]]
     lineStarts: NotRequired[list[int]]
     runs: NotRequired[list[TextRunDetails]]
+
+
+class TextFavoriteSettings(TypedDict):
+    """
+    The settings stored with a Text Favorite, with the keys GetDetailsOfElements returns for a placed text and CreateTexts and ModifyTexts take.
+    """
+
+    style: TextStyleDetails
 
 
 class ToolDefaultProperties(TypedDict):
@@ -19721,7 +19997,14 @@ class UpdateDrawingsParameters(TypedDict):
     elements: Elements
 
 
-UpdateDrawingsResult: TypeAlias = ExecutionResult
+class UpdateDrawingsResult(TypedDict):
+    """
+    success is true only when every given Drawing was updated; otherwise error says how many were not, and executionResults which.
+    """
+
+    success: bool
+    error: NotRequired[Error]
+    executionResults: NotRequired[ExecutionResults]
 
 
 class UpdateFavoritesFromElementsParameters(TypedDict):
@@ -19804,7 +20087,7 @@ class ViewOptionsUpdate(TypedDict):
 
 class ViewSettings(TypedDict):
     """
-    The settings of a navigator view
+    The settings of a navigator view. SetViewSettings reads the view back and fails an item when Archicad did not keep a setting given, naming it with what the view still has; the other settings given are written. Archicad answers no error of its own when it ignores an empty name (a custom setting), an unknown graphicOverrideCombination or renovationFilterGuid, or a 3D setting on a view that has none.
     """
 
     modelViewOptions: NotRequired[str]
@@ -19842,7 +20125,7 @@ class ViewTransformations(TypedDict):
 ViewTransformationsOrError: TypeAlias = ViewTransformations | ErrorItem
 
 
-class WallData(TypedDict):
+class WallCreationData(TypedDict):
     favoriteName: NotRequired[str]
     id: NotRequired[str]
     drawIndex: NotRequired[NewElementDrawIndex]
@@ -19952,37 +20235,15 @@ class WallDetails(TypedDict):
     hasDoor: NotRequired[bool]
 
 
-class WallThicknessDimensionData(TypedDict):
-    favoriteName: NotRequired[str]
-    layerIndex: NotRequired[int]
-    textHeight: NotRequired[float]
-    textPen: NotRequired[int]
-    textFrame: NotRequired[bool]
-    textStyle: NotRequired[DimensionTextStyle]
-    appearance: NotRequired[DimensionAppearance]
-    elevationOrigin: NotRequired[DimensionOrigin]
-    elevationMarker: NotRequired[DimensionElevationMarker]
-    linePen: NotRequired[int]
-    marker: NotRequired[DimensionMarker]
-    textPlacement: NotRequired[DimensionTextPlacement]
-    defaultWitnessForm: NotRequired[DimensionWitnessForm]
-    defaultWitnessVal: NotRequired[float]
-    staticDimension: NotRequired[bool]
-    onlyDimensionText: NotRequired[bool]
-    openingHeightsInChain: NotRequired[bool]
-    openingHeightsNominal: NotRequired[bool]
-    layeredElementDimensions: NotRequired[LayeredElementDimensions]
-    textBox: NotRequired[DimensionNote]
-    textFillOrder: NotRequired[DimensionTextFillOrder]
-    clipDimensionLine: NotRequired[bool]
-    clipWitnessLine: NotRequired[bool]
-    witnessExtensionLine: NotRequired[DimensionWitnessExtensionLine]
-    wallId: ElementId
-    referencePoint: Coordinate2D
-    direction: Coordinate2D
+class WallEndCreationData(TypedDict):
+    ownerWallId: ElementId
+    end: WallEndPosition
+    libraryPartName: NotRequired[str]
+    parameters: NotRequired[list[ElementGDLParameterData]]
+    id: NotRequired[str]
 
 
-class WallWithDetails(TypedDict):
+class WallModificationData(TypedDict):
     elementId: ElementId
     begCoordinate: NotRequired[Coordinate2D]
     endCoordinate: NotRequired[Coordinate2D]
@@ -20034,6 +20295,36 @@ class WallWithDetails(TypedDict):
     logDetails: NotRequired[WallLogDetails]
 
 
+class WallThicknessDimensionCreationData(TypedDict):
+    favoriteName: NotRequired[str]
+    layerIndex: NotRequired[int]
+    textHeight: NotRequired[float]
+    textPen: NotRequired[int]
+    textFrame: NotRequired[bool]
+    textStyle: NotRequired[DimensionTextStyle]
+    appearance: NotRequired[DimensionAppearance]
+    elevationOrigin: NotRequired[DimensionOrigin]
+    elevationMarker: NotRequired[DimensionElevationMarker]
+    linePen: NotRequired[int]
+    marker: NotRequired[DimensionMarker]
+    textPlacement: NotRequired[DimensionTextPlacement]
+    defaultWitnessForm: NotRequired[DimensionWitnessForm]
+    defaultWitnessVal: NotRequired[float]
+    staticDimension: NotRequired[bool]
+    onlyDimensionText: NotRequired[bool]
+    openingHeightsInChain: NotRequired[bool]
+    openingHeightsNominal: NotRequired[bool]
+    layeredElementDimensions: NotRequired[LayeredElementDimensions]
+    textBox: NotRequired[DimensionNote]
+    textFillOrder: NotRequired[DimensionTextFillOrder]
+    clipDimensionLine: NotRequired[bool]
+    clipWitnessLine: NotRequired[bool]
+    witnessExtensionLine: NotRequired[DimensionWitnessExtensionLine]
+    wallId: ElementId
+    referencePoint: Coordinate2D
+    direction: Coordinate2D
+
+
 class WindowByNavigatorItem(TypedDict):
     navigatorItemId: NavigatorItemId
     windowType: NotRequired[WindowType]
@@ -20041,7 +20332,11 @@ class WindowByNavigatorItem(TypedDict):
     storyIndex: NotRequired[int]
 
 
-class WindowData(TypedDict):
+class WindowDoorCreationData(TypedDict):
+    """
+    A new window or door: its wall, where it sits in the wall and its settings, as CreateWindows and CreateDoors take it.
+    """
+
     id: NotRequired[str]
     layerIndex: NotRequired[int]
     ownerWallId: ElementId
@@ -20085,6 +20380,7 @@ class WindowDoorDetails(TypedDict):
     libPart: LibPartDetails
     ownerElementId: NotRequired[ElementId]
     ownerElementType: NotRequired[ElementType]
+    variation: NotRequired[str]
     width: float
     height: float
     sillHeight: float
@@ -20127,18 +20423,11 @@ class WindowDoorDetails(TypedDict):
     dirVector: NotRequired[Coordinate2D]
 
 
-class WindowRecreationData(TypedDict):
-    elementId: ElementId
-    ownerWallId: ElementId
-    centerOffset: NotRequired[float]
+class WindowDoorModificationData(TypedDict):
+    """
+    A window or door and the settings to change, as ModifyWindows and ModifyDoors take it. Only the given keys are changed.
+    """
 
-
-class WindowToClose(TypedDict):
-    databaseId: DatabaseId
-    windowType: NotRequired[WindowType]
-
-
-class WindowWithDetails(TypedDict):
     elementId: ElementId
     width: NotRequired[float]
     height: NotRequired[float]
@@ -20177,6 +20466,17 @@ class WindowWithDetails(TypedDict):
     jambDepthHead: NotRequired[float]
     jambDepthSill: NotRequired[float]
     wallCutUsing: NotRequired[bool]
+
+
+class WindowDoorRecreationData(TypedDict):
+    elementId: ElementId
+    ownerWallId: ElementId
+    centerOffset: NotRequired[float]
+
+
+class WindowToClose(TypedDict):
+    databaseId: DatabaseId
+    windowType: NotRequired[WindowType]
 
 
 class WorkingUnitPreferences(TypedDict):
@@ -20242,7 +20542,7 @@ class ZoneCategoryAttribute(TypedDict):
 ZoneCategoryAttributeOrError: TypeAlias = ZoneCategoryAttribute | ErrorItem
 
 
-class ZoneCategoryData(TypedDict):
+class ZoneCategoryCreationData(TypedDict):
     """
     Data to create a Zone Category.
     """
@@ -20411,7 +20711,7 @@ class AddLoadCasesToLoadCombinationResult(TypedDict):
     executionResults: ExecutionResults
 
 
-class AddOnViewpointData(TypedDict):
+class AddOnViewpointCreationData(TypedDict):
     itemType: AddOnViewpointType
     parentViewpointId: NotRequired[AddOnViewpointId]
     displayId: NotRequired[str]
@@ -20706,7 +21006,7 @@ class AnalyticalVaryingSegment(TypedDict):
     span: float
 
 
-class AngleDimensionData(TypedDict):
+class AngleDimensionCreationData(TypedDict):
     """
     The parameters of the new Angle Dimension: the angle between two lines, each given by two points. The dimension is static: it is not associated with the elements the points lie on.
     """
@@ -20756,14 +21056,7 @@ class AngleDimensionDetails(TypedDict):
     textBox: DimensionNote
 
 
-class AngleDimensionRecreationData(TypedDict):
-    elementId: ElementId
-    firstLine: AngleDimensionLine
-    secondLine: AngleDimensionLine
-    arcPosition: Coordinate2D
-
-
-class AngleDimensionWithDetails(TypedDict):
+class AngleDimensionModificationData(TypedDict):
     elementId: ElementId
     smallArc: NotRequired[bool]
     pen: NotRequired[int]
@@ -20778,6 +21071,13 @@ class AngleDimensionWithDetails(TypedDict):
     witnessValue: NotRequired[float]
     marker: NotRequired[DimensionMarker]
     textBox: NotRequired[DimensionNote]
+
+
+class AngleDimensionRecreationData(TypedDict):
+    elementId: ElementId
+    firstLine: AngleDimensionLine
+    secondLine: AngleDimensionLine
+    arcPosition: Coordinate2D
 
 
 class ApplyFavoritesToElementDefaultsResult(TypedDict):
@@ -20801,7 +21101,7 @@ class ApplyFavoritesToElementsResult(TypedDict):
     executionResults: ExecutionResults
 
 
-class ArcData(TypedDict):
+class ArcCreationData(TypedDict):
     """
     The parameters of the new Arc.
     """
@@ -20870,7 +21170,35 @@ class ArcSettings(TypedDict):
     linkedArrowAttributes: NotRequired[LinkedArrowAttributes]
 
 
-class AssociativeDimensionOnSectionData(TypedDict):
+class AssociativeDimensionModificationData(TypedDict):
+    elementId: ElementId
+    witnessPointTexts: NotRequired[list[DimensionWitnessPointText]]
+    witnessPointCoordinates: NotRequired[list[WitnessPointCoordinate]]
+    textHeight: NotRequired[float]
+    textPen: NotRequired[int]
+    textFrame: NotRequired[bool]
+    textStyle: NotRequired[DimensionTextStyle]
+    appearance: NotRequired[DimensionAppearance]
+    elevationOrigin: NotRequired[DimensionOrigin]
+    elevationMarker: NotRequired[DimensionElevationMarker]
+    linePen: NotRequired[int]
+    marker: NotRequired[DimensionMarker]
+    textPlacement: NotRequired[DimensionTextPlacement]
+    defaultWitnessForm: NotRequired[DimensionWitnessForm]
+    defaultWitnessVal: NotRequired[float]
+    staticDimension: NotRequired[bool]
+    onlyDimensionText: NotRequired[bool]
+    openingHeightsInChain: NotRequired[bool]
+    openingHeightsNominal: NotRequired[bool]
+    layeredElementDimensions: NotRequired[LayeredElementDimensions]
+    textBox: NotRequired[DimensionNote]
+    textFillOrder: NotRequired[DimensionTextFillOrder]
+    clipDimensionLine: NotRequired[bool]
+    clipWitnessLine: NotRequired[bool]
+    witnessExtensionLine: NotRequired[DimensionWitnessExtensionLine]
+
+
+class AssociativeDimensionOnSectionCreationData(TypedDict):
     favoriteName: NotRequired[str]
     layerIndex: NotRequired[int]
     textHeight: NotRequired[float]
@@ -20918,34 +21246,6 @@ class AssociativeDimensionOnSectionData(TypedDict):
     beginPlane: NotRequired[bool]
     totalSizePlane: NotRequired[bool]
     placeOnTop: NotRequired[bool]
-
-
-class AssociativeDimensionWithDetails(TypedDict):
-    elementId: ElementId
-    witnessPointTexts: NotRequired[list[DimensionWitnessPointText]]
-    witnessPointCoordinates: NotRequired[list[WitnessPointCoordinate]]
-    textHeight: NotRequired[float]
-    textPen: NotRequired[int]
-    textFrame: NotRequired[bool]
-    textStyle: NotRequired[DimensionTextStyle]
-    appearance: NotRequired[DimensionAppearance]
-    elevationOrigin: NotRequired[DimensionOrigin]
-    elevationMarker: NotRequired[DimensionElevationMarker]
-    linePen: NotRequired[int]
-    marker: NotRequired[DimensionMarker]
-    textPlacement: NotRequired[DimensionTextPlacement]
-    defaultWitnessForm: NotRequired[DimensionWitnessForm]
-    defaultWitnessVal: NotRequired[float]
-    staticDimension: NotRequired[bool]
-    onlyDimensionText: NotRequired[bool]
-    openingHeightsInChain: NotRequired[bool]
-    openingHeightsNominal: NotRequired[bool]
-    layeredElementDimensions: NotRequired[LayeredElementDimensions]
-    textBox: NotRequired[DimensionNote]
-    textFillOrder: NotRequired[DimensionTextFillOrder]
-    clipDimensionLine: NotRequired[bool]
-    clipWitnessLine: NotRequired[bool]
-    witnessExtensionLine: NotRequired[DimensionWitnessExtensionLine]
 
 
 class AssociativeWitnessPoint(TypedDict):
@@ -21112,58 +21412,6 @@ class BeamSegmentSurfaces(TypedDict):
     materialsChained: bool
 
 
-class BeamWithDetails(TypedDict):
-    elementId: ElementId
-    begCoordinate: NotRequired[Coordinate2D]
-    endCoordinate: NotRequired[Coordinate2D]
-    zCoordinate: NotRequired[float]
-    floorIndex: NotRequired[int]
-    level: NotRequired[float]
-    offset: NotRequired[float]
-    slantAngle: NotRequired[float]
-    arcAngle: NotRequired[float]
-    verticalCurveHeight: NotRequired[float]
-    beamShape: NotRequired[BeamShape]
-    isSlanted: NotRequired[bool]
-    isFlipped: NotRequired[bool]
-    profileAngle: NotRequired[float]
-    anchorPoint: NotRequired[BeamAnchorPoint]
-    width: NotRequired[float]
-    height: NotRequired[float]
-    isWidthAndHeightLinked: NotRequired[bool]
-    circleBased: NotRequired[bool]
-    buildingMaterialId: NotRequired[AttributeId]
-    profileId: NotRequired[AttributeId]
-    holes: NotRequired[list[BeamHoleModification]]
-    holeDefaults: NotRequired[BeamHoleDefaults]
-    junctionSequence: NotRequired[int]
-    linkToSettings: NotRequired[LinkToSettings]
-    segments: NotRequired[list[BeamSegmentModification]]
-    begCut: NotRequired[BeamEndCut]
-    endCut: NotRequired[BeamEndCut]
-    visibility: NotRequired[StoryVisibility]
-    isAutoOnStoryVisibility: NotRequired[bool]
-    displayOption: NotRequired[DisplayOption]
-    viewDepthLimitation: NotRequired[ViewDepthLimitation]
-    uncutProjectionMode: NotRequired[ElemProjectionMode]
-    overheadProjectionMode: NotRequired[ElemProjectionMode]
-    showContourLines: NotRequired[BeamVisibleLines]
-    showReferenceAxis: NotRequired[BeamVisibleLines]
-    cutContourLinePen: NotRequired[int]
-    cutContourLineTypeId: NotRequired[AttributeId]
-    belowViewLinePen: NotRequired[int]
-    belowViewLineTypeId: NotRequired[AttributeId]
-    aboveViewLinePen: NotRequired[int]
-    aboveViewLineTypeId: NotRequired[AttributeId]
-    hiddenLinePen: NotRequired[int]
-    hiddenLineTypeId: NotRequired[AttributeId]
-    referenceLinePen: NotRequired[int]
-    referenceLineTypeId: NotRequired[AttributeId]
-    cutFillPen: NotRequired[OverriddenPen]
-    cutFillBackgroundPen: NotRequired[OverriddenPen]
-    coverFill: NotRequired[CoverFill]
-
-
 class Body3D(TypedDict):
     """
     One solid body of an element's 3D model: a flat vertex list in world coordinates and the planar faces referencing it. The faces are not triangulated: a face is a closed loop of vertex indices (counterclockwise seen from outside the body) plus the loops of its holes.
@@ -21175,6 +21423,14 @@ class Body3D(TypedDict):
 
 class BreakHotlinkNodesResult(TypedDict):
     executionResults: ExecutionResults
+
+
+BuildingMaterialPhysicalPropertiesList: TypeAlias = list[
+    BuildingMaterialPhysicalPropertiesOrError
+]
+"""
+A list of building material physical properties, one item for each attribute of the input, in the same order; an error for an attribute that cannot be read.
+"""
 
 
 class CalculationUnitPreferences(TypedDict):
@@ -21199,7 +21455,7 @@ class CalculationUnitPreferencesUpdate(TypedDict):
     angle: NotRequired[AngleUnitFormatUpdate]
 
 
-class CameraData(TypedDict):
+class CameraCreationData(TypedDict):
     cameraSetElementId: ElementId
     cameraPosition: Coordinate3D
     targetPosition: Coordinate3D
@@ -21312,7 +21568,7 @@ class ChangeMarkerDetails(TypedDict):
     horizontalMarker: bool
 
 
-class ChangeMarkerWithDetails(TypedDict):
+class ChangeMarkerModificationData(TypedDict):
     elementId: ElementId
     markerComponent: NotRequired[ChangeMarkerComponent]
     changeId: NotRequired[str]
@@ -21399,7 +21655,7 @@ class CloseWindowsResult(TypedDict):
     executionResults: ExecutionResults
 
 
-class ColumnData(TypedDict):
+class ColumnCreationData(TypedDict):
     """
     The parameters of the new Column.
     """
@@ -21493,57 +21749,6 @@ class ColumnSegmentSurfacesModification(TypedDict):
     length: NotRequired[AssemblySegmentLengthModification]
 
 
-class ColumnWithDetails(TypedDict):
-    elementId: ElementId
-    origin: NotRequired[Coordinate2D]
-    zCoordinate: NotRequired[float]
-    floorIndex: NotRequired[int]
-    height: NotRequired[float]
-    bottomOffset: NotRequired[float]
-    axisRotationAngle: NotRequired[float]
-    coreAnchor: NotRequired[ColumnCoreAnchor]
-    isSlanted: NotRequired[bool]
-    slantAngle: NotRequired[float]
-    slantDirectionAngle: NotRequired[float]
-    isFlipped: NotRequired[bool]
-    wrapping: NotRequired[bool]
-    topOffset: NotRequired[float]
-    relativeTopStory: NotRequired[float]
-    width: NotRequired[float]
-    depth: NotRequired[float]
-    isWidthAndHeightLinked: NotRequired[bool]
-    circleBased: NotRequired[bool]
-    buildingMaterialId: NotRequired[AttributeId]
-    profileId: NotRequired[AttributeId]
-    veneer: NotRequired[ColumnVeneer]
-    linkToSettings: NotRequired[LinkToSettings]
-    begCut: NotRequired[BeamEndCut]
-    endCut: NotRequired[BeamEndCut]
-    segments: NotRequired[list[ColumnSegmentSurfacesModification]]
-    visibility: NotRequired[StoryVisibility]
-    isAutoOnStoryVisibility: NotRequired[bool]
-    displayOption: NotRequired[DisplayOption]
-    viewDepthLimitation: NotRequired[ViewDepthLimitation]
-    contourPen: NotRequired[int]
-    contourLineTypeId: NotRequired[AttributeId]
-    veneerLinePen: NotRequired[int]
-    veneerLineTypeId: NotRequired[AttributeId]
-    coreSymbolPen: NotRequired[int]
-    coreSymbolType: NotRequired[ColumnCoreSymbolType]
-    coreSymbolPar1: NotRequired[float]
-    coreSymbolPar2: NotRequired[float]
-    belowViewLinePen: NotRequired[int]
-    belowViewLineTypeId: NotRequired[AttributeId]
-    aboveViewLinePen: NotRequired[int]
-    aboveViewLineTypeId: NotRequired[AttributeId]
-    hiddenLinePen: NotRequired[int]
-    hiddenLineTypeId: NotRequired[AttributeId]
-    cutFillPen: NotRequired[OverriddenPen]
-    cutFillBackgroundPen: NotRequired[OverriddenPen]
-    zoneRel: NotRequired[WallZoneRelation]
-    coverFill: NotRequired[CoverFill]
-
-
 class CompositeAttribute(TypedDict):
     """
     A composite attribute.
@@ -21572,8 +21777,15 @@ class ConnectToElectricalCircuitsResult(TypedDict):
     executionResults: ExecutionResults
 
 
-class ConnectedElement(TypedDict):
+class ConnectedElements(TypedDict):
+    """
+    The elements connected to an element.
+    """
+
     elements: Elements
+
+
+ConnectedElementsItemOrError: TypeAlias = ConnectedElements | ErrorItem
 
 
 class ConnectedElementsWrapper(TypedDict):
@@ -21581,7 +21793,7 @@ class ConnectedElementsWrapper(TypedDict):
     The response of the GetConnectedElements command.
     """
 
-    connectedElements: list[ConnectedElement]
+    connectedElements: list[ConnectedElementsItemOrError]
 
 
 class ConnectionItem(TypedDict):
@@ -21647,6 +21859,7 @@ class CoordinateWitnessPoint(TypedDict):
     textPosition: NotRequired[Coordinate2D]
     useLeaderLine: NotRequired[bool]
     leaderLine: NotRequired[DimensionTextLeaderLine]
+    anchorAtTextEnd: NotRequired[bool]
 
 
 class CopyElementsParameters(TypedDict):
@@ -21682,7 +21895,7 @@ class Create3DStylesResult(TypedDict):
 
 
 class CreateAddOnViewpointsParameters(TypedDict):
-    viewpoints: list[AddOnViewpointData]
+    viewpoints: list[AddOnViewpointCreationData]
 
 
 class CreateAnalyticalLinksResult(TypedDict):
@@ -21712,7 +21925,7 @@ class CreateAnalyticalSupportsResult(TypedDict):
 
 
 class CreateAngleDimensionsParameters(TypedDict):
-    angleDimensionsData: list[AngleDimensionData]
+    angleDimensionsData: list[AngleDimensionCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -21721,7 +21934,7 @@ class CreateAngleDimensionsResult(TypedDict):
 
 
 class CreateArcsParameters(TypedDict):
-    arcsData: list[ArcData]
+    arcsData: list[ArcCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -21730,7 +21943,7 @@ class CreateArcsResult(TypedDict):
 
 
 class CreateAssociativeDimensionsOnSectionParameters(TypedDict):
-    dimensionsData: list[AssociativeDimensionOnSectionData]
+    dimensionsData: list[AssociativeDimensionOnSectionCreationData]
 
 
 class CreateAssociativeDimensionsOnSectionResult(TypedDict):
@@ -21754,7 +21967,7 @@ class CreateCameraSetsResult(TypedDict):
 
 
 class CreateCamerasParameters(TypedDict):
-    cameras: list[CameraData]
+    cameras: list[CameraCreationData]
 
 
 class CreateCamerasResult(TypedDict):
@@ -21766,7 +21979,7 @@ class CreateChangeMarkersResult(TypedDict):
 
 
 class CreateCirclesParameters(TypedDict):
-    circlesData: list[CircleData]
+    circlesData: list[CircleCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -21789,7 +22002,7 @@ class CreateClassificationSystemsResult(TypedDict):
 
 
 class CreateColumnsParameters(TypedDict):
-    columnsData: list[ColumnData]
+    columnsData: list[ColumnCreationData]
 
 
 class CreateColumnsResult(TypedDict):
@@ -21813,11 +22026,15 @@ class CreateDesignOptionsResult(TypedDict):
 
 
 class CreateDetailMarkersParameters(TypedDict):
-    detailMarkersData: list[DetailMarkerData]
+    detailMarkersData: list[DetailWorksheetMarkerCreationData]
 
 
 class CreateDetailMarkersResult(TypedDict):
     elements: ElementIdsOrErrors
+
+
+class CreateDoorsParameters(TypedDict):
+    doorsData: list[WindowDoorCreationData]
 
 
 class CreateDoorsResult(TypedDict):
@@ -21825,7 +22042,7 @@ class CreateDoorsResult(TypedDict):
 
 
 class CreateDrawingsParameters(TypedDict):
-    drawingsData: list[DrawingData]
+    drawingsData: list[DrawingCreationData]
 
 
 class CreateDrawingsResult(TypedDict):
@@ -21846,6 +22063,10 @@ class CreateElectricalPanelsParameters(TypedDict):
 
 class CreateElectricalPanelsResult(TypedDict):
     elements: ElementIdsOrErrors
+
+
+class CreateElementSetsParameters(TypedDict):
+    elementSets: list[ElementsWrapper]
 
 
 class CreateElementSetsResult(TypedDict):
@@ -21880,7 +22101,7 @@ class CreateGraphicOverrideRulesResult(TypedDict):
 
 
 class CreateGridElementsParameters(TypedDict):
-    gridElements: list[GridElementData]
+    gridElements: list[GridElementCreationData]
 
 
 class CreateGridElementsResult(TypedDict):
@@ -21909,7 +22130,7 @@ class CreateHotlinkNodesResult(TypedDict):
 
 
 class CreateHotspotsParameters(TypedDict):
-    hotspotsData: list[HotspotData]
+    hotspotsData: list[HotspotCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -21922,7 +22143,7 @@ class CreateInteriorElevationsResult(TypedDict):
 
 
 class CreateKeynoteFoldersParameters(TypedDict):
-    foldersData: list[KeynoteFolderData]
+    foldersData: list[KeynoteFolderCreationData]
 
 
 class CreateKeynoteLabelsResult(TypedDict):
@@ -21934,7 +22155,7 @@ class CreateLabelsResult(TypedDict):
 
 
 class CreateLampsParameters(TypedDict):
-    lampsData: list[LampData]
+    lampsData: list[LampCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -21960,16 +22181,20 @@ class CreateLayerCombinationsParameters(TypedDict):
 
 
 class CreateLayersParameters(TypedDict):
-    layerDataArray: list[LayerData]
+    layerDataArray: list[LayerCreationData]
     overwriteExisting: NotRequired[bool]
 
 
 class CreateLayoutParameters(TypedDict):
-    layoutsData: list[LayoutData]
+    layoutsData: list[LayoutCreationData]
+
+
+class CreateLayoutSubsetParameters(TypedDict):
+    subsetsData: list[LayoutSubsetCreationData]
 
 
 class CreateLevelDimensionsParameters(TypedDict):
-    levelDimensionsData: list[LevelDimensionData]
+    levelDimensionsData: list[LevelDimensionCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -21993,7 +22218,7 @@ class CreateLibraryPartFromElementsParameters(TypedDict):
 
 
 class CreateLineElementsParameters(TypedDict):
-    linesData: list[LineElementData]
+    linesData: list[LineElementCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -22002,7 +22227,7 @@ class CreateLineElementsResult(TypedDict):
 
 
 class CreateLinesParameters(TypedDict):
-    lineDataArray: list[LineData]
+    lineDataArray: list[LineAttributeCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -22027,7 +22252,7 @@ class CreateMEPRoutingElementsResult(TypedDict):
 
 
 class CreateMEPSystemsParameters(TypedDict):
-    mepSystemDataArray: list[MEPSystemData]
+    mepSystemDataArray: list[MEPSystemCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -22048,7 +22273,7 @@ class CreateMorphsResult(TypedDict):
 
 
 class CreateObjectsParameters(TypedDict):
-    objectsData: list[ObjectData]
+    objectsData: list[ObjectCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -22057,7 +22282,7 @@ class CreateObjectsResult(TypedDict):
 
 
 class CreateOpeningsParameters(TypedDict):
-    openingsData: list[OpeningData]
+    openingsData: list[OpeningCreationData]
 
 
 class CreateOpeningsResult(TypedDict):
@@ -22065,12 +22290,12 @@ class CreateOpeningsResult(TypedDict):
 
 
 class CreatePenTablesParameters(TypedDict):
-    penTableDataArray: list[PenTableData]
+    penTableDataArray: list[PenTableCreationData]
     overwriteExisting: NotRequired[bool]
 
 
 class CreatePicturesParameters(TypedDict):
-    picturesData: list[PictureData]
+    picturesData: list[PictureCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -22079,7 +22304,7 @@ class CreatePicturesResult(TypedDict):
 
 
 class CreatePolylinesParameters(TypedDict):
-    polylinesData: list[PolylineData]
+    polylinesData: list[PolylineCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -22096,7 +22321,7 @@ class CreateProjectInfoFieldsResult(TypedDict):
 
 
 class CreateRadialDimensionsParameters(TypedDict):
-    radialDimensionsData: list[RadialDimensionData]
+    radialDimensionsData: list[RadialDimensionCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -22105,7 +22330,7 @@ class CreateRadialDimensionsResult(TypedDict):
 
 
 class CreateRailingsFromPolylineParameters(TypedDict):
-    railingsData: list[RailingFromPolylineData]
+    railingsData: list[RailingFromPolylineCreationData]
 
 
 class CreateRailingsFromPolylineResult(TypedDict):
@@ -22113,7 +22338,7 @@ class CreateRailingsFromPolylineResult(TypedDict):
 
 
 class CreateRailingsParameters(TypedDict):
-    railingsData: list[RailingData]
+    railingsData: list[RailingCreationData]
 
 
 class CreateRailingsResult(TypedDict):
@@ -22129,7 +22354,7 @@ class CreateSectionsResult(TypedDict):
 
 
 class CreateShellsParameters(TypedDict):
-    shellsData: list[ShellData]
+    shellsData: list[ShellCreationData]
 
 
 class CreateShellsResult(TypedDict):
@@ -22137,7 +22362,7 @@ class CreateShellsResult(TypedDict):
 
 
 class CreateSkylightsParameters(TypedDict):
-    skylightsData: list[SkylightData]
+    skylightsData: list[SkylightCreationData]
 
 
 class CreateSkylightsResult(TypedDict):
@@ -22157,7 +22382,7 @@ class CreateSolidElementLinksResult(TypedDict):
 
 
 class CreateSolidOperationsParameters(TypedDict):
-    operations: list[SolidOperationData]
+    operations: list[SolidOperationCreationData]
 
 
 class CreateSolidOperationsResult(TypedDict):
@@ -22165,7 +22390,7 @@ class CreateSolidOperationsResult(TypedDict):
 
 
 class CreateSplinesParameters(TypedDict):
-    splinesData: list[SplineData]
+    splinesData: list[SplineCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -22178,7 +22403,7 @@ class CreateStairsResult(TypedDict):
 
 
 class CreateSurfacesParameters(TypedDict):
-    surfaceDataArray: list[SurfaceData]
+    surfaceDataArray: list[SurfaceCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -22186,8 +22411,16 @@ class CreateTextsResult(TypedDict):
     elements: ElementIdsOrErrors
 
 
+class CreateWallEndsParameters(TypedDict):
+    wallEndsData: list[WallEndCreationData]
+
+
+class CreateWallEndsResult(TypedDict):
+    elements: ElementIdsOrErrors
+
+
 class CreateWallThicknessDimensionsParameters(TypedDict):
-    dimensionsData: list[WallThicknessDimensionData]
+    dimensionsData: list[WallThicknessDimensionCreationData]
 
 
 class CreateWallThicknessDimensionsResult(TypedDict):
@@ -22195,7 +22428,7 @@ class CreateWallThicknessDimensionsResult(TypedDict):
 
 
 class CreateWallsParameters(TypedDict):
-    wallsData: list[WallData]
+    wallsData: list[WallCreationData]
 
 
 class CreateWallsResult(TypedDict):
@@ -22203,11 +22436,15 @@ class CreateWallsResult(TypedDict):
 
 
 class CreateWindowsParameters(TypedDict):
-    windowsData: list[WindowData]
+    windowsData: list[WindowDoorCreationData]
 
 
 class CreateWindowsResult(TypedDict):
     elements: ElementIdsOrErrors
+
+
+class CreateWorksheetMarkersParameters(TypedDict):
+    worksheetMarkersData: list[DetailWorksheetMarkerCreationData]
 
 
 class CreateWorksheetMarkersResult(TypedDict):
@@ -22215,7 +22452,7 @@ class CreateWorksheetMarkersResult(TypedDict):
 
 
 class CreateZoneCategoriesParameters(TypedDict):
-    zoneCategoryDataArray: list[ZoneCategoryData]
+    zoneCategoryDataArray: list[ZoneCategoryCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -22255,9 +22492,10 @@ class CurtainWallClassModificationData(TypedDict):
     elementId: ElementId
     frameClasses: NotRequired[list[CurtainWallFrameClassUpdate]]
     panelClasses: NotRequired[list[CurtainWallPanelClassUpdate]]
+    addPanelClasses: NotRequired[list[CurtainWallPanelClassAddition]]
 
 
-class CurtainWallData(TypedDict):
+class CurtainWallCreationData(TypedDict):
     """
     The parameters of the new Curtain Wall. Everything not given here - the frame and panel classes, the surfaces, the boundary and corner frames, the pattern - comes from the favorite or from the Curtain Wall tool defaults of the open project.
     """
@@ -22267,6 +22505,7 @@ class CurtainWallData(TypedDict):
     id: NotRequired[str]
     drawIndex: NotRequired[NewElementDrawIndex]
     coordinates: list[Coordinate2D]
+    arcs: NotRequired[list[PolyArc]]
     zCoordinate: NotRequired[float]
     floorIndex: NotRequired[int]
     height: NotRequired[float]
@@ -22283,6 +22522,7 @@ class CurtainWallDetails(TypedDict):
     actualHeight: NotRequired[float]
     zCoordinate: float
     referenceLine: list[Coordinate2D]
+    referenceLineArcs: NotRequired[list[PolyArc]]
     flipped: bool
     offset: NotRequired[float]
     nominalWidth: NotRequired[float]
@@ -22357,13 +22597,14 @@ class CurtainWallFrameDetails(TypedDict):
     classFields: NotRequired[CurtainWallFrameClassFields]
 
 
-class CurtainWallFrameWithDetails(TypedDict):
+class CurtainWallFrameModificationData(TypedDict):
     frameId: ElementId
     frameContour: NotRequired[CurtainWallFrameContourUpdate]
     classIndex: NotRequired[int]
     geometry: NotRequired[CurtainWallFrameGeometry]
     classFields: NotRequired[CurtainWallFrameClassFields]
     settings: NotRequired[CurtainWallFrameSettings]
+    objectType: NotRequired[CurtainWallFrameObjectType]
     type: NotRequired[CurtainWallFrameObjectType]
 
 
@@ -22393,10 +22634,12 @@ class CurtainWallPanelDetails(TypedDict):
     segmentIndex: float
     className: str
     classIndex: NotRequired[int]
+    hasLibraryPart: NotRequired[bool]
+    libraryPartIndex: NotRequired[int]
     frames: list[ElementIdArrayItem]
 
 
-class CurtainWallPanelWithDetails(TypedDict):
+class CurtainWallPanelModificationData(TypedDict):
     panelId: ElementId
     classIndex: NotRequired[int]
     centroid: NotRequired[Coordinate3D]
@@ -22408,6 +22651,7 @@ class CurtainWallPanelWithDetails(TypedDict):
 class CurtainWallRecreationData(TypedDict):
     elementId: ElementId
     coordinates: NotRequired[list[Coordinate2D]]
+    arcs: NotRequired[list[PolyArc]]
     height: NotRequired[float]
     angle: NotRequired[float]
 
@@ -22420,54 +22664,6 @@ class CurtainWallSegmentUpdate(TypedDict):
     segmentId: ElementId
     settings: NotRequired[CurtainWallSegmentSettings]
     geometry: NotRequired[CurtainWallSegmentGeometry]
-
-
-class CurtainWallWithDetails(TypedDict):
-    elementId: ElementId
-    coordinates: NotRequired[list[Coordinate2D]]
-    zCoordinate: NotRequired[float]
-    floorIndex: NotRequired[int]
-    height: NotRequired[float]
-    flipped: NotRequired[bool]
-    offset: NotRequired[float]
-    nominalWidth: NotRequired[float]
-    cornerFrame: NotRequired[CurtainWallFrameSettings]
-    boundaryFrame: NotRequired[CurtainWallFrameSettings]
-    cutFillPen: NotRequired[OverriddenPen]
-    cutFillBackgroundPen: NotRequired[OverriddenPen]
-    boundaryFramePosition: NotRequired[CurtainWallBoundaryFramePosition]
-    linkToSettings: NotRequired[LinkToSettings]
-    segmentDefaults: NotRequired[CurtainWallSegmentSettings]
-    cornerFrameClass: NotRequired[CurtainWallFrameClassFields]
-    boundaryFrameClass: NotRequired[CurtainWallFrameClassFields]
-    junctionType: NotRequired[CurtainWallMemberType]
-    accessoryType: NotRequired[CurtainWallMemberType]
-    segment: NotRequired[CurtainWallSegmentUpdate]
-    junctionPlacement: NotRequired[CurtainWallJunctionPlacement]
-    zoneRel: NotRequired[WallZoneRelation]
-    distanceInside: NotRequired[float]
-    distanceOutside: NotRequired[float]
-    primaryPattern: NotRequired[CurtainWallPattern]
-    secondaryPattern: NotRequired[CurtainWallPattern]
-    cells: NotRequired[list[CurtainWallPatternCell]]
-    visibility: NotRequired[StoryVisibility]
-    isAutoOnStoryVisibility: NotRequired[bool]
-    displayOption: NotRequired[DisplayOption]
-    viewDepthLimitation: NotRequired[ViewDepthLimitation]
-    cutProjectionMode: NotRequired[ElemProjectionMode]
-    uncutProjectionMode: NotRequired[ElemProjectionMode]
-    overheadProjectionMode: NotRequired[ElemProjectionMode]
-    pen: NotRequired[int]
-    frameCutLinePen: NotRequired[int]
-    frameCutLineTypeId: NotRequired[AttributeId]
-    panelCutLinePen: NotRequired[int]
-    panelCutLineTypeId: NotRequired[AttributeId]
-    useFrameTypesAttributes: NotRequired[bool]
-    usePanelTypesAttributes: NotRequired[bool]
-    belowViewLinePen: NotRequired[int]
-    belowViewLineTypeId: NotRequired[AttributeId]
-    aboveViewLinePen: NotRequired[int]
-    aboveViewLineTypeId: NotRequired[AttributeId]
 
 
 class DatabaseById(TypedDict):
@@ -22676,7 +22872,8 @@ class DeleteModulDataResult(TypedDict):
 
 
 class DeleteNavigatorItemsResult(TypedDict):
-    executionResults: ExecutionResults
+    dryRun: NotRequired[DryRunFlag]
+    executionResults: DeletionExecutionResults
 
 
 class DeleteProjectDataResult(TypedDict):
@@ -22870,6 +23067,16 @@ class DimensionDetails(TypedDict):
     witnessPointTexts: NotRequired[list[DimensionWitnessPointText]]
 
 
+class DimensionFavoriteSettings(TypedDict):
+    """
+    The line pen, marker and text placement stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on. The text height, pen, frame and font are not returned: the Archicad API gives a Dimension Favorite's text settings with default values, not the Favorite's (tested in Archicad 28).
+    """
+
+    linePen: int
+    marker: DimensionMarker
+    textPlacement: DimensionTextPlacement
+
+
 class DimensionPreferences(TypedDict):
     """
     The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.
@@ -22988,93 +23195,6 @@ class Document3DSettingsAC25(TypedDict):
     transparency: NotRequired[bool]
 
 
-class DoorData(TypedDict):
-    id: NotRequired[str]
-    layerIndex: NotRequired[int]
-    ownerWallId: ElementId
-    width: NotRequired[float]
-    height: NotRequired[float]
-    sillHeight: NotRequired[float]
-    centerOffset: float
-    reflected: NotRequired[bool]
-    refSide: NotRequired[bool]
-    oSide: NotRequired[bool]
-    reveal: NotRequired[bool]
-    revealDepthOffset: NotRequired[float]
-    displayOption: NotRequired[DisplayOption]
-    pen: NotRequired[int]
-    lineTypeId: NotRequired[AttributeId]
-    cutLineTypeId: NotRequired[AttributeId]
-    sectionFillId: NotRequired[AttributeId]
-    sectionFillPen: NotRequired[int]
-    sectionFillBackgroundPen: NotRequired[int]
-    sectionContourPen: NotRequired[int]
-    aboveViewLinePen: NotRequired[int]
-    aboveViewLineTypeId: NotRequired[AttributeId]
-    belowViewLinePen: NotRequired[int]
-    belowViewLineTypeId: NotRequired[AttributeId]
-    useObjectPens: NotRequired[bool]
-    useObjectLineTypes: NotRequired[bool]
-    useObjectSectionAttributes: NotRequired[bool]
-    verticalLink: NotRequired[WindowDoorVerticalLink]
-    verticalLinkStoryIndex: NotRequired[int]
-    subFloorThickness: NotRequired[float]
-    revealDepthLocation: NotRequired[WindowDoorRevealDepthLocation]
-    surfaceId: NotRequired[AttributeId]
-    useObjectMaterials: NotRequired[bool]
-    directionType: NotRequired[WindowDoorDirectionType]
-    fixPoint: NotRequired[WindowDoorFixPoint]
-    libraryPartName: NotRequired[str]
-    favoriteName: NotRequired[str]
-
-
-class DoorRecreationData(TypedDict):
-    elementId: ElementId
-    ownerWallId: ElementId
-    centerOffset: NotRequired[float]
-
-
-class DoorWithDetails(TypedDict):
-    elementId: ElementId
-    width: NotRequired[float]
-    height: NotRequired[float]
-    sillHeight: NotRequired[float]
-    centerOffset: NotRequired[float]
-    reflected: NotRequired[bool]
-    refSide: NotRequired[bool]
-    oSide: NotRequired[bool]
-    reveal: NotRequired[bool]
-    revealDepthOffset: NotRequired[float]
-    displayOption: NotRequired[DisplayOption]
-    pen: NotRequired[int]
-    lineTypeId: NotRequired[AttributeId]
-    cutLineTypeId: NotRequired[AttributeId]
-    sectionFillId: NotRequired[AttributeId]
-    sectionFillPen: NotRequired[int]
-    sectionFillBackgroundPen: NotRequired[int]
-    sectionContourPen: NotRequired[int]
-    aboveViewLinePen: NotRequired[int]
-    aboveViewLineTypeId: NotRequired[AttributeId]
-    belowViewLinePen: NotRequired[int]
-    belowViewLineTypeId: NotRequired[AttributeId]
-    useObjectPens: NotRequired[bool]
-    useObjectLineTypes: NotRequired[bool]
-    useObjectSectionAttributes: NotRequired[bool]
-    verticalLink: NotRequired[WindowDoorVerticalLink]
-    verticalLinkStoryIndex: NotRequired[int]
-    subFloorThickness: NotRequired[float]
-    revealDepthLocation: NotRequired[WindowDoorRevealDepthLocation]
-    surfaceId: NotRequired[AttributeId]
-    useObjectMaterials: NotRequired[bool]
-    directionType: NotRequired[WindowDoorDirectionType]
-    fixPoint: NotRequired[WindowDoorFixPoint]
-    jambDepthLeft: NotRequired[float]
-    jambDepthRight: NotRequired[float]
-    jambDepthHead: NotRequired[float]
-    jambDepthSill: NotRequired[float]
-    wallCutUsing: NotRequired[bool]
-
-
 class DrawingDetails(TypedDict):
     pos: Coordinate2D
     offset: NotRequired[Coordinate2D]
@@ -23108,6 +23228,8 @@ class DrawingDetails(TypedDict):
     status: NotRequired[DrawingStatus]
     linkType: NotRequired[DrawingLinkType]
     linkPath: NotRequired[str]
+    linkContentType: NotRequired[DrawingLinkContentType]
+    linkViewPath: NotRequired[str]
     sourceNavigatorItemId: NotRequired[NavigatorItemId]
     titleLibraryPartIndex: float
     titleElementId: NotRequired[ElementId]
@@ -23674,10 +23796,6 @@ class ElementQuantityDetails(TypedDict):
     composites: list[ElementComponentQuantities]
 
 
-class ElementSetData(TypedDict):
-    elements: Elements
-
-
 class ElementSetDetails(TypedDict):
     elements: Elements
     userData: ElementSetUserData
@@ -23751,6 +23869,16 @@ class EnumValue(TypedDict):
 
 
 ExecuteAppCommandResult: TypeAlias = ExecutionResult
+
+
+class FailedGDLParameterUpdate(TypedDict):
+    """
+    The element was not changed, or a given value was not kept.
+    """
+
+    success: Literal[False]
+    error: Error
+    readBack: NotRequired[GDLParameterReadBackList]
 
 
 class FavoriteContents(TypedDict):
@@ -23874,7 +24002,7 @@ class FillAttribute(TypedDict):
 FillAttributeOrError: TypeAlias = FillAttribute | ErrorItem
 
 
-class FillData(TypedDict):
+class FillCreationData(TypedDict):
     """
     Data to create a Fill.
     """
@@ -23934,12 +24062,21 @@ class GDLParameterList(TypedDict):
     parameters: GDLParameterArray
 
 
+GDLParameterListOrError: TypeAlias = GDLParameterList | ErrorItem
+
+
 class Get3DDocumentSettingsResult(TypedDict):
     settings: Document3DSettings
 
 
 class Get3DGeometryOfElementsResult(TypedDict):
     geometries3D: list[ElementGeometry3D | ErrorItem]
+
+
+class Get3DModelBodiesOfElementsResult(TypedDict):
+    elements: list[Model3DElementBodies | ErrorItem]
+    bodyCount: int
+    unassignedBodyCount: int
 
 
 class Get3DProjectionSettingsResult(TypedDict):
@@ -24013,6 +24150,10 @@ class GetArcFromUserParameters(TypedDict):
     showRubberArcFeedback: NotRequired[bool]
     snapFilter: NotRequired[SnapFilter]
     constraint: NotRequired[InputConstraint]
+
+
+class GetBuildingMaterialPhysicalPropertiesResult(TypedDict):
+    properties: BuildingMaterialPhysicalPropertiesList
 
 
 class GetCamerasParameters(TypedDict):
@@ -24165,7 +24306,7 @@ class GetElementSetDataResult(TypedDict):
 
 
 class GetElementTableParameters(TypedDict):
-    columns: list[ElementTableFieldColumn | ElementTablePropertyColumn]
+    columns: list[ElementTableFieldColumn | PropertyIdArrayItem]
     elements: NotRequired[Elements]
     filters: NotRequired[list[ElementFilter]]
     databases: NotRequired[Databases]
@@ -24224,7 +24365,7 @@ class GetFillsResult(TypedDict):
 
 
 class GetGDLParametersOfElementsResult(TypedDict):
-    gdlParametersOfElements: list[GDLParameterList]
+    gdlParametersOfElements: list[GDLParameterListOrError]
     cancelled: NotRequired[CancelledFlag]
 
 
@@ -24320,6 +24461,10 @@ class GetLCSOfAnalyticalMembersParameters(TypedDict):
 
 class GetLayersResult(TypedDict):
     layers: list[LayerAttributeOrError]
+
+
+class GetLayoutSettingsResult(TypedDict):
+    layoutSettings: list[LayoutSettingsOrError]
 
 
 class GetLayoutSubsetSettingsResult(TypedDict):
@@ -24548,6 +24693,10 @@ class GetSplineMaxDistancesParameters(TypedDict):
     splines: list[SplineDistanceInput]
 
 
+class GetStairSymbolParametersOfDefaultsResult(TypedDict):
+    symbols: list[StairSymbolParameters]
+
+
 class GetStoriesResult(TypedDict):
     firstStory: int
     lastStory: int
@@ -24558,6 +24707,10 @@ class GetStoriesResult(TypedDict):
 
 class GetStoryControlPrimitivesResult(TypedDict):
     primitives: list[DrawingPrimitive]
+
+
+class GetSubelementsOfHierarchicalElementsResult(TypedDict):
+    subelements: list[SubelementsOrError]
 
 
 class GetSurfaceQuantitiesOfElementsResult(TypedDict):
@@ -24605,7 +24758,7 @@ class GetZoneStampOfDefaultsResult(TypedDict):
     category: NotRequired[ZoneStampCategory]
 
 
-class GraphicOverrideCombinationData(TypedDict):
+class GraphicOverrideCombinationCreationData(TypedDict):
     name: str
     graphicOverrideRuleIds: list[GraphicOverrideRuleIdArrayItem]
 
@@ -24639,9 +24792,9 @@ class GraphicOverrideRule(TypedDict):
     style: GraphicOverrideStyle
 
 
-class GraphicOverrideRuleData(TypedDict):
+class GraphicOverrideRuleCreationData(TypedDict):
     name: str
-    ruleGroupName: str
+    ruleGroupName: NotRequired[str]
     criterionXML: NotRequired[str]
     criterion: NotRequired[GraphicOverrideCriterion]
     style: NotRequired[GraphicOverrideStyle]
@@ -24733,7 +24886,7 @@ class KeynoteFolderDetails(TypedDict):
     items: list[KeynoteItemDetails]
 
 
-class LabelData(TypedDict):
+class LabelCreationData(TypedDict):
     """
     The parameters of the new Label.
     """
@@ -24776,6 +24929,19 @@ class LabelDetails(TypedDict):
     lines: NotRequired[list[str]]
     lineStarts: NotRequired[list[int]]
     runs: NotRequired[list[TextRunDetails]]
+
+
+class LabelFavoriteSettings(TypedDict):
+    """
+    The settings stored with a Label Favorite, with the keys GetDetailsOfElements returns for a placed label and CreateLabels and ModifyLabels take.
+    """
+
+    labelClass: LabelClass
+    hasLeaderLine: bool
+    leaderLine: LabelLeaderLineDetails
+    textWay: LabelTextDirection
+    style: NotRequired[TextStyleDetails]
+    symbolStyle: NotRequired[LabelSymbolStyleSettableDetails]
 
 
 class LayerCombinationAttributeDetails(TypedDict):
@@ -24994,7 +25160,7 @@ class ManualZoneGeometry(TypedDict):
     holes: NotRequired[Holes2D]
 
 
-class MeshData(TypedDict):
+class MeshCreationData(TypedDict):
     """
     The parameters of the new Mesh.
     """
@@ -25089,7 +25255,7 @@ class MeshModificationData(TypedDict):
     sublines: NotRequired[list[MeshSubline]]
 
 
-class MeshWithDetails(TypedDict):
+class MeshModificationItem(TypedDict):
     elementId: ElementId
     meshData: MeshModificationData
 
@@ -25112,15 +25278,11 @@ class ModelViewOptionDetails(TypedDict):
 
 
 class ModifyAngleDimensionsParameters(TypedDict):
-    angleDimensionsWithDetails: list[AngleDimensionWithDetails]
+    angleDimensionsWithDetails: list[AngleDimensionModificationData]
 
 
 class ModifyAssociativeDimensionsParameters(TypedDict):
-    dimensionsWithDetails: list[AssociativeDimensionWithDetails]
-
-
-class ModifyBeamsParameters(TypedDict):
-    beamsWithDetails: list[BeamWithDetails]
+    dimensionsWithDetails: list[AssociativeDimensionModificationData]
 
 
 class ModifyCameraSetsParameters(TypedDict):
@@ -25132,11 +25294,7 @@ class ModifyCamerasParameters(TypedDict):
 
 
 class ModifyChangeMarkersParameters(TypedDict):
-    changeMarkersWithDetails: list[ChangeMarkerWithDetails]
-
-
-class ModifyColumnsParameters(TypedDict):
-    columnsWithDetails: list[ColumnWithDetails]
+    changeMarkersWithDetails: list[ChangeMarkerModificationData]
 
 
 class ModifyCurtainWallClassesParameters(TypedDict):
@@ -25144,15 +25302,11 @@ class ModifyCurtainWallClassesParameters(TypedDict):
 
 
 class ModifyCurtainWallFramesParameters(TypedDict):
-    framesWithDetails: list[CurtainWallFrameWithDetails]
+    framesWithDetails: list[CurtainWallFrameModificationData]
 
 
 class ModifyCurtainWallPanelsParameters(TypedDict):
-    panelsWithDetails: list[CurtainWallPanelWithDetails]
-
-
-class ModifyCurtainWallsParameters(TypedDict):
-    curtainWallsWithDetails: list[CurtainWallWithDetails]
+    panelsWithDetails: list[CurtainWallPanelModificationData]
 
 
 class DetailMarkersWithDetail(TypedDict):
@@ -25175,7 +25329,7 @@ class ModifyDetailMarkersParameters(TypedDict):
 
 
 class ModifyDoorsParameters(TypedDict):
-    doorsWithDetails: list[DoorWithDetails]
+    doorsWithDetails: list[WindowDoorModificationData]
 
 
 class ModifyElectricalCircuitsParameters(TypedDict):
@@ -25199,37 +25353,37 @@ class ModifyGraphicOverrideRulesParameters(TypedDict):
 
 
 class ModifyMeshesParameters(TypedDict):
-    meshesData: list[MeshWithDetails]
+    meshesData: list[MeshModificationItem]
 
 
 class ModifyObjectsParameters(TypedDict):
-    objectsWithDetails: list[ObjectWithDetails]
+    objectsWithDetails: list[ObjectModificationData]
 
 
 class ModifyPicturesParameters(TypedDict):
-    picturesWithDetails: list[PictureWithDetails]
+    picturesWithDetails: list[PictureModificationData]
     databaseId: NotRequired[DatabaseId]
 
 
 class ModifyPolylinesParameters(TypedDict):
-    polylinesWithDetails: list[PolylineWithDetails]
+    polylinesWithDetails: list[PolylineModificationData]
     databaseId: NotRequired[DatabaseId]
 
 
 class ModifyRadialDimensionsParameters(TypedDict):
-    radialDimensionsWithDetails: list[RadialDimensionWithDetails]
+    radialDimensionsWithDetails: list[RadialDimensionModificationData]
 
 
 class ModifyShellsParameters(TypedDict):
-    shellsWithDetails: list[ShellWithDetails]
+    shellsWithDetails: list[ShellModificationData]
 
 
 class ModifyWallsParameters(TypedDict):
-    wallsWithDetails: list[WallWithDetails]
+    wallsWithDetails: list[WallModificationData]
 
 
 class ModifyWindowsParameters(TypedDict):
-    windowsWithDetails: list[WindowWithDetails]
+    windowsWithDetails: list[WindowDoorModificationData]
 
 
 class MorphBody(TypedDict):
@@ -25246,7 +25400,7 @@ class MorphBody(TypedDict):
     edgeOverrides: NotRequired[list[EdgeOverride]]
 
 
-class MorphData(TypedDict):
+class MorphCreationData(TypedDict):
     favoriteName: NotRequired[str]
     id: NotRequired[str]
     layerIndex: NotRequired[int]
@@ -25326,7 +25480,7 @@ class MorphDetails(TypedDict):
     level: NotRequired[float]
 
 
-class MorphWithDetails(TypedDict):
+class MorphModificationData(TypedDict):
     elementId: ElementId
     translation: NotRequired[Coordinate3D]
     rotationDegreesZ: NotRequired[float]
@@ -25744,6 +25898,7 @@ class RebuildMEPRoutingElementsResult(TypedDict):
 
 
 class RecreateAngleDimensionsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     angleDimensions: list[AngleDimensionRecreationData]
 
 
@@ -25752,6 +25907,7 @@ class RecreateAngleDimensionsResult(TypedDict):
 
 
 class RecreateCurtainWallsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     curtainWalls: list[CurtainWallRecreationData]
 
 
@@ -25760,7 +25916,8 @@ class RecreateCurtainWallsResult(TypedDict):
 
 
 class RecreateDoorsParameters(TypedDict):
-    doors: list[DoorRecreationData]
+    dryRun: NotRequired[bool]
+    doors: list[WindowDoorRecreationData]
 
 
 class RecreateDoorsResult(TypedDict):
@@ -25772,6 +25929,7 @@ class RecreateRailingsResult(TypedDict):
 
 
 class RecreateSkylightsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     skylights: list[SkylightRecreationData]
 
 
@@ -25780,6 +25938,7 @@ class RecreateSkylightsResult(TypedDict):
 
 
 class RecreateStairsParameters(TypedDict):
+    dryRun: NotRequired[bool]
     stairs: list[StairRecreationData]
 
 
@@ -25788,7 +25947,8 @@ class RecreateStairsResult(TypedDict):
 
 
 class RecreateWindowsParameters(TypedDict):
-    windows: list[WindowRecreationData]
+    dryRun: NotRequired[bool]
+    windows: list[WindowDoorRecreationData]
 
 
 class RecreateWindowsResult(TypedDict):
@@ -25796,6 +25956,7 @@ class RecreateWindowsResult(TypedDict):
 
 
 class RecreateZonesParameters(TypedDict):
+    dryRun: NotRequired[bool]
     zones: list[ZoneRecreationData]
 
 
@@ -25887,54 +26048,6 @@ class RoofPivotEdge(TypedDict):
 
 class RoofPivotEdgeChange(TypedDict):
     levels: NotRequired[list[RoofPivotEdgeLevelUpdate]]
-
-
-class RoofWithDetails(TypedDict):
-    elementId: ElementId
-    level: NotRequired[float]
-    floorIndex: NotRequired[int]
-    thickness: NotRequired[float]
-    eavesOverhang: NotRequired[float]
-    contourPolygon: NotRequired[RoofContourPolygonUpdate]
-    levels: NotRequired[list[RoofLevel]]
-    segmentType: NotRequired[RoofSegmentType]
-    segmentsByArc: NotRequired[int]
-    segmentsByCircle: NotRequired[int]
-    fitSkylightToCurve: NotRequired[bool]
-    structureType: NotRequired[RoofStructureType]
-    buildingMaterialId: NotRequired[AttributeId]
-    compositeId: NotRequired[AttributeId]
-    polygonOutline: NotRequired[list[Coordinate2D]]
-    polygonArcs: NotRequired[list[PolyArc]]
-    holes: NotRequired[Holes2D]
-    topMaterial: NotRequired[OverriddenMaterial]
-    sideMaterial: NotRequired[OverriddenMaterial]
-    bottomMaterial: NotRequired[OverriddenMaterial]
-    materialsChained: NotRequired[bool]
-    edgeSideMaterials: NotRequired[list[OverriddenMaterial]]
-    cutBodyType: NotRequired[RoofCutBodyTypeUpdate]
-    angle: NotRequired[float]
-    pivotLine: NotRequired[RoofPivotLineUpdate]
-    edgeTrims: NotRequired[list[EdgeTrim]]
-    edgeTypes: NotRequired[list[RoofEdgeType]]
-    pivotEdges: NotRequired[list[RoofPivotEdgeChange]]
-    junctionOrder: NotRequired[int]
-    linkToSettings: NotRequired[LinkToSettings]
-    edgeTrim: NotRequired[ShellEdgeTrim]
-    displayOption: NotRequired[DisplayOption]
-    viewDepthLimitation: NotRequired[ViewDepthLimitation]
-    isAutoOnStoryVisibility: NotRequired[bool]
-    visibility: NotRequired[StoryVisibility]
-    fillVisibility: NotRequired[StoryVisibility]
-    cutFillPen: NotRequired[OverriddenPen]
-    cutFillBackgroundPen: NotRequired[OverriddenPen]
-    sectionContourPen: NotRequired[int]
-    sectionContourLineTypeId: NotRequired[AttributeId]
-    contourPen: NotRequired[int]
-    contourLineTypeId: NotRequired[AttributeId]
-    aboveViewLinePen: NotRequired[int]
-    aboveViewLineTypeId: NotRequired[AttributeId]
-    floorFill: NotRequired[ShellBaseFloorFill]
 
 
 class SearchPropertiesResult(TypedDict):
@@ -26193,6 +26306,15 @@ class SetElementFieldsParameters(TypedDict):
     dryRun: NotRequired[DryRun]
 
 
+class SetGDLParametersOfElementsResult(TypedDict):
+    dryRun: NotRequired[DryRunFlag]
+    executionResults: list[
+        SuccessfulGDLParameterUpdate
+        | WouldChangeExecutionResult
+        | FailedGDLParameterUpdate
+    ]
+
+
 class SetIFCAttributesOfElementsParameters(TypedDict):
     elementIFCAttributeValues: list[ElementIFCAttributeValue]
 
@@ -26245,6 +26367,10 @@ class SetPropertyValuesOfElementsParameters(TypedDict):
 
 class SetSectionsAndElevationsDetailsParameters(TypedDict):
     elementsWithDetails: list[SectionOrElevationDetailsUpdate]
+
+
+class SetStairSymbolParametersOfDefaultsParameters(TypedDict):
+    symbols: list[StairSymbolParametersUpdate]
 
 
 class SetStoriesParameters(TypedDict):
@@ -26334,7 +26460,7 @@ class SkylightHolePolygon(TypedDict):
     holes: Holes2D
 
 
-class SlabData(TypedDict):
+class SlabCreationData(TypedDict):
     """
     The parameters of the new Slab.
     """
@@ -26405,7 +26531,7 @@ class SlabDetails(TypedDict):
     linkToSettings: NotRequired[LinkToSettings]
 
 
-class SlabWithDetails(TypedDict):
+class SlabModificationData(TypedDict):
     elementId: ElementId
     zCoordinate: NotRequired[float]
     floorIndex: NotRequired[int]
@@ -26570,49 +26696,7 @@ class StairStructureVisibilitySettings(TypedDict):
     stories: NotRequired[list[StairStoryVisibilitySettings]]
 
 
-class StairWithDetails(TypedDict):
-    elementId: ElementId
-    flightWidth: NotRequired[float]
-    totalHeight: NotRequired[float]
-    stepNum: NotRequired[int]
-    riserHeight: NotRequired[float]
-    treadDepth: NotRequired[float]
-    relativeTopStory: NotRequired[int]
-    topOffset: NotRequired[float]
-    rules: NotRequired[StairRules]
-    headroom: NotRequired[StairHeadroom]
-    treadDepthLocked: NotRequired[bool]
-    totalHeightLocked: NotRequired[bool]
-    finishVisible: NotRequired[bool]
-    extraTopTread: NotRequired[bool]
-    extraBottomTread: NotRequired[bool]
-    walkingLinePosition: NotRequired[StairWalkingLinePosition]
-    walkingLineOffset: NotRequired[float]
-    walkingLineSymbolPosition: NotRequired[StairWalkingLineSymbolPosition]
-    numberingType: NotRequired[StairNumberingType]
-    inputDirection: NotRequired[StairInputDirection]
-    uniformFinish: NotRequired[bool]
-    uniformMonolithAttributes: NotRequired[bool]
-    uniformDrainings: NotRequired[bool]
-    linkToSettings: NotRequired[LinkToSettings]
-    structureVisibility: NotRequired[bool]
-    stairDisplayType: NotRequired[StairDisplayTypeInput]
-    floorPlanLayout: NotRequired[StairLayoutSettings]
-    reflectedCeilingPlanLayout: NotRequired[StairLayoutSettings]
-    structureSymbols: NotRequired[list[StairStructureSymbolSettings]]
-    monolithStructureSymbols: NotRequired[list[StairMonolithStructureSymbolSettings]]
-    structureVisibilityOnStories: NotRequired[list[StairStructureVisibilitySettings]]
-    treads: NotRequired[list[StairTreadSettings]]
-    risers: NotRequired[list[StairRiserSettings]]
-    structures: NotRequired[list[StairStructureSettings]]
-    leftBoundary: NotRequired[StairOutlineNotWritable]
-    rightBoundary: NotRequired[StairOutlineNotWritable]
-    walkingLine: NotRequired[StairOutlineNotWritable]
-    customWalkingLine: NotRequired[StairOutlineNotWritable]
-    centerWalkingLine: NotRequired[StairOutlineNotWritable]
-
-
-TextData: TypeAlias = TextDataWithText | TextDataWithRuns
+TextCreationData: TypeAlias = TextDataWithText | TextDataWithRuns
 
 
 class ToolDefaultClassifications(TypedDict):
@@ -26654,39 +26738,6 @@ ZoneBoundariesOrError: TypeAlias = ZoneBoundariesWrapper | ErrorItem
 ZoneCreationGeometry: TypeAlias = AutomaticZoneGeometry | ManualZoneGeometry
 
 
-class ZoneData(TypedDict):
-    """
-    The parameters of the new Zone.
-    """
-
-    favoriteName: NotRequired[str]
-    id: NotRequired[str]
-    floorIndex: NotRequired[float]
-    drawIndex: NotRequired[NewElementDrawIndex]
-    layerIndex: NotRequired[int]
-    name: str
-    numberStr: str
-    categoryAttributeId: NotRequired[AttributeId]
-    stampPosition: NotRequired[Coordinate2D]
-    stampAngle: NotRequired[float]
-    fixedStampAngle: NotRequired[bool]
-    contourLine: NotRequired[ZoneContourLine]
-    coverFill: NotRequired[ZoneCoverFill]
-    surface: NotRequired[ZoneSurface]
-    polygonDisplay: NotRequired[ZonePolygonDisplay]
-    stampPen: NotRequired[ZoneStampPen]
-    reducePercent: NotRequired[ZoneReducePercent]
-    allowOverlap: NotRequired[bool]
-    height: NotRequired[float]
-    bottomOffset: NotRequired[float]
-    topOffset: NotRequired[float]
-    relativeTopStory: NotRequired[float]
-    floorThickness: NotRequired[float]
-    roomLSize: NotRequired[float]
-    linkToSettings: NotRequired[LinkToSettings]
-    geometry: ZoneCreationGeometry
-
-
 class ZoneDetails(TypedDict):
     name: str
     numberStr: str
@@ -26714,6 +26765,32 @@ class ZoneDetails(TypedDict):
     polygonDisplay: ZonePolygonDisplay
     stampPen: ZoneStampPen
     reducePercent: ZoneReducePercent
+
+
+class ZoneModificationData(TypedDict):
+    elementId: ElementId
+    name: NotRequired[str]
+    numberStr: NotRequired[str]
+    categoryAttributeId: NotRequired[AttributeId]
+    stampPosition: NotRequired[Coordinate2D]
+    stampAngle: NotRequired[float]
+    fixedStampAngle: NotRequired[bool]
+    height: NotRequired[float]
+    bottomOffset: NotRequired[float]
+    topOffset: NotRequired[float]
+    relativeTopStory: NotRequired[float]
+    floorThickness: NotRequired[float]
+    roomLSize: NotRequired[float]
+    linkToSettings: NotRequired[LinkToSettings]
+    boundaryMethod: NotRequired[ZoneBoundaryMethod]
+    contourLine: NotRequired[ZoneContourLine]
+    coverFill: NotRequired[ZoneCoverFill]
+    surface: NotRequired[ZoneSurface]
+    polygonDisplay: NotRequired[ZonePolygonDisplay]
+    stampPen: NotRequired[ZoneStampPen]
+    reducePercent: NotRequired[ZoneReducePercent]
+    geometry: NotRequired[ManualZoneGeometry]
+    allowOverlap: NotRequired[bool]
 
 
 class ZoneReduction(TypedDict):
@@ -26752,32 +26829,6 @@ class ZoneSettings(TypedDict):
     polygonDisplay: NotRequired[ZonePolygonDisplay]
     stampPen: NotRequired[ZoneStampPen]
     reducePercent: NotRequired[ZoneReducePercent]
-
-
-class ZoneWithDetails(TypedDict):
-    elementId: ElementId
-    name: NotRequired[str]
-    numberStr: NotRequired[str]
-    categoryAttributeId: NotRequired[AttributeId]
-    stampPosition: NotRequired[Coordinate2D]
-    stampAngle: NotRequired[float]
-    fixedStampAngle: NotRequired[bool]
-    height: NotRequired[float]
-    bottomOffset: NotRequired[float]
-    topOffset: NotRequired[float]
-    relativeTopStory: NotRequired[float]
-    floorThickness: NotRequired[float]
-    roomLSize: NotRequired[float]
-    linkToSettings: NotRequired[LinkToSettings]
-    boundaryMethod: NotRequired[ZoneBoundaryMethod]
-    contourLine: NotRequired[ZoneContourLine]
-    coverFill: NotRequired[ZoneCoverFill]
-    surface: NotRequired[ZoneSurface]
-    polygonDisplay: NotRequired[ZonePolygonDisplay]
-    stampPen: NotRequired[ZoneStampPen]
-    reducePercent: NotRequired[ZoneReducePercent]
-    geometry: NotRequired[ManualZoneGeometry]
-    allowOverlap: NotRequired[bool]
 
 
 class ActivateDesignOptionsInCombinationsParameters(TypedDict):
@@ -26844,7 +26895,7 @@ class AnalyticalSegmentedSurfaceMemberDetails(TypedDict):
     connections: AnalyticalMemberConnections
 
 
-class AssociativeDimensionData(TypedDict):
+class AssociativeDimensionCreationData(TypedDict):
     favoriteName: NotRequired[str]
     layerIndex: NotRequired[int]
     textHeight: NotRequired[float]
@@ -26900,7 +26951,7 @@ class BasicDefaultValue(TypedDict):
     basicDefaultValue: PropertyValueDetails
 
 
-class BeamData(TypedDict):
+class BeamCreationData(TypedDict):
     favoriteName: NotRequired[str]
     id: NotRequired[str]
     drawIndex: NotRequired[NewElementDrawIndex]
@@ -26983,6 +27034,58 @@ class BeamDetails(TypedDict):
     segments: NotRequired[list[BeamSegmentSurfaces]]
 
 
+class BeamModificationData(TypedDict):
+    elementId: ElementId
+    begCoordinate: NotRequired[Coordinate2D]
+    endCoordinate: NotRequired[Coordinate2D]
+    zCoordinate: NotRequired[float]
+    floorIndex: NotRequired[int]
+    level: NotRequired[float]
+    offset: NotRequired[float]
+    slantAngle: NotRequired[float]
+    arcAngle: NotRequired[float]
+    verticalCurveHeight: NotRequired[float]
+    beamShape: NotRequired[BeamShape]
+    isSlanted: NotRequired[bool]
+    isFlipped: NotRequired[bool]
+    profileAngle: NotRequired[float]
+    anchorPoint: NotRequired[BeamAnchorPoint]
+    width: NotRequired[float]
+    height: NotRequired[float]
+    isWidthAndHeightLinked: NotRequired[bool]
+    circleBased: NotRequired[bool]
+    buildingMaterialId: NotRequired[AttributeId]
+    profileId: NotRequired[AttributeId]
+    holes: NotRequired[list[BeamHoleModification]]
+    holeDefaults: NotRequired[BeamHoleDefaults]
+    junctionSequence: NotRequired[int]
+    linkToSettings: NotRequired[LinkToSettings]
+    segments: NotRequired[list[BeamSegmentModification]]
+    begCut: NotRequired[BeamEndCut]
+    endCut: NotRequired[BeamEndCut]
+    visibility: NotRequired[StoryVisibility]
+    isAutoOnStoryVisibility: NotRequired[bool]
+    displayOption: NotRequired[DisplayOption]
+    viewDepthLimitation: NotRequired[ViewDepthLimitation]
+    uncutProjectionMode: NotRequired[ElemProjectionMode]
+    overheadProjectionMode: NotRequired[ElemProjectionMode]
+    showContourLines: NotRequired[BeamVisibleLines]
+    showReferenceAxis: NotRequired[BeamVisibleLines]
+    cutContourLinePen: NotRequired[int]
+    cutContourLineTypeId: NotRequired[AttributeId]
+    belowViewLinePen: NotRequired[int]
+    belowViewLineTypeId: NotRequired[AttributeId]
+    aboveViewLinePen: NotRequired[int]
+    aboveViewLineTypeId: NotRequired[AttributeId]
+    hiddenLinePen: NotRequired[int]
+    hiddenLineTypeId: NotRequired[AttributeId]
+    referenceLinePen: NotRequired[int]
+    referenceLineTypeId: NotRequired[AttributeId]
+    cutFillPen: NotRequired[OverriddenPen]
+    cutFillBackgroundPen: NotRequired[OverriddenPen]
+    coverFill: NotRequired[CoverFill]
+
+
 class BeamRelations(TypedDict):
     """
     Relations of a beam.
@@ -27063,6 +27166,57 @@ class ColumnDetails(TypedDict):
     segments: NotRequired[list[ColumnSegmentSurfaces]]
 
 
+class ColumnModificationData(TypedDict):
+    elementId: ElementId
+    origin: NotRequired[Coordinate2D]
+    zCoordinate: NotRequired[float]
+    floorIndex: NotRequired[int]
+    height: NotRequired[float]
+    bottomOffset: NotRequired[float]
+    axisRotationAngle: NotRequired[float]
+    coreAnchor: NotRequired[ColumnCoreAnchor]
+    isSlanted: NotRequired[bool]
+    slantAngle: NotRequired[float]
+    slantDirectionAngle: NotRequired[float]
+    isFlipped: NotRequired[bool]
+    wrapping: NotRequired[bool]
+    topOffset: NotRequired[float]
+    relativeTopStory: NotRequired[float]
+    width: NotRequired[float]
+    depth: NotRequired[float]
+    isWidthAndHeightLinked: NotRequired[bool]
+    circleBased: NotRequired[bool]
+    buildingMaterialId: NotRequired[AttributeId]
+    profileId: NotRequired[AttributeId]
+    veneer: NotRequired[ColumnVeneer]
+    linkToSettings: NotRequired[LinkToSettings]
+    begCut: NotRequired[BeamEndCut]
+    endCut: NotRequired[BeamEndCut]
+    segments: NotRequired[list[ColumnSegmentSurfacesModification]]
+    visibility: NotRequired[StoryVisibility]
+    isAutoOnStoryVisibility: NotRequired[bool]
+    displayOption: NotRequired[DisplayOption]
+    viewDepthLimitation: NotRequired[ViewDepthLimitation]
+    contourPen: NotRequired[int]
+    contourLineTypeId: NotRequired[AttributeId]
+    veneerLinePen: NotRequired[int]
+    veneerLineTypeId: NotRequired[AttributeId]
+    coreSymbolPen: NotRequired[int]
+    coreSymbolType: NotRequired[ColumnCoreSymbolType]
+    coreSymbolPar1: NotRequired[float]
+    coreSymbolPar2: NotRequired[float]
+    belowViewLinePen: NotRequired[int]
+    belowViewLineTypeId: NotRequired[AttributeId]
+    aboveViewLinePen: NotRequired[int]
+    aboveViewLineTypeId: NotRequired[AttributeId]
+    hiddenLinePen: NotRequired[int]
+    hiddenLineTypeId: NotRequired[AttributeId]
+    cutFillPen: NotRequired[OverriddenPen]
+    cutFillBackgroundPen: NotRequired[OverriddenPen]
+    zoneRel: NotRequired[WallZoneRelation]
+    coverFill: NotRequired[CoverFill]
+
+
 class ConnectToElectricalCircuitsParameters(TypedDict):
     connectionsData: list[ElectricalCircuitConnectionData]
 
@@ -27083,15 +27237,15 @@ class CreateAnalyticalLinksParameters(TypedDict):
 
 
 class CreateAssociativeDimensionsParameters(TypedDict):
-    dimensionsData: list[AssociativeDimensionData]
+    dimensionsData: list[AssociativeDimensionCreationData]
 
 
 class CreateBeamsParameters(TypedDict):
-    beamsData: list[BeamData]
+    beamsData: list[BeamCreationData]
 
 
 class CreateCurtainWallsParameters(TypedDict):
-    curtainWallsData: list[CurtainWallData]
+    curtainWallsData: list[CurtainWallCreationData]
 
 
 class CreateDesignOptionCombinationsParameters(TypedDict):
@@ -27102,10 +27256,6 @@ class CreateDetailsResult(TypedDict):
     databases: list[CreatedDatabase | ErrorItem]
 
 
-class CreateDoorsParameters(TypedDict):
-    doorsData: list[DoorData]
-
-
 class CreateElectricalCircuitsParameters(TypedDict):
     electricalCircuitsData: list[ElectricalCircuitData]
 
@@ -27114,25 +27264,21 @@ class CreateElectricalDevicesParameters(TypedDict):
     electricalDevicesData: list[ElectricalDeviceData]
 
 
-class CreateElementSetsParameters(TypedDict):
-    elementSets: list[ElementSetData]
-
-
 class CreateFillsParameters(TypedDict):
-    fillDataArray: list[FillData]
+    fillDataArray: list[FillCreationData]
     overwriteExisting: NotRequired[bool]
 
 
 class CreateGraphicOverrideCombinationsParameters(TypedDict):
-    graphicOverrideCombinations: list[GraphicOverrideCombinationData]
+    graphicOverrideCombinations: list[GraphicOverrideCombinationCreationData]
 
 
 class CreateGraphicOverrideRulesParameters(TypedDict):
-    graphicOverrideRules: list[GraphicOverrideRuleData]
+    graphicOverrideRules: list[GraphicOverrideRuleCreationData]
 
 
 class CreateLabelsParameters(TypedDict):
-    labelsData: list[LabelData]
+    labelsData: list[LabelCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -27150,19 +27296,19 @@ class CreateMEPElementsParameters(TypedDict):
 
 
 class CreateMeshesParameters(TypedDict):
-    meshesData: list[MeshData]
+    meshesData: list[MeshCreationData]
 
 
 class CreateMorphsParameters(TypedDict):
-    morphsData: list[MorphData]
+    morphsData: list[MorphCreationData]
 
 
 class CreateSlabsParameters(TypedDict):
-    slabsData: list[SlabData]
+    slabsData: list[SlabCreationData]
 
 
 class CreateTextsParameters(TypedDict):
-    textsData: list[TextData]
+    textsData: list[TextCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -27170,8 +27316,52 @@ class CreateWorksheetsResult(TypedDict):
     databases: list[CreatedDatabase | ErrorItem]
 
 
-class CreateZonesParameters(TypedDict):
-    zonesData: list[ZoneData]
+class CurtainWallModificationData(TypedDict):
+    elementId: ElementId
+    coordinates: NotRequired[list[Coordinate2D]]
+    zCoordinate: NotRequired[float]
+    floorIndex: NotRequired[int]
+    height: NotRequired[float]
+    flipped: NotRequired[bool]
+    offset: NotRequired[float]
+    nominalWidth: NotRequired[float]
+    cornerFrame: NotRequired[CurtainWallFrameSettings]
+    boundaryFrame: NotRequired[CurtainWallFrameSettings]
+    cutFillPen: NotRequired[OverriddenPen]
+    cutFillBackgroundPen: NotRequired[OverriddenPen]
+    boundaryFramePosition: NotRequired[CurtainWallBoundaryFramePosition]
+    linkToSettings: NotRequired[LinkToSettings]
+    segmentDefaults: NotRequired[CurtainWallSegmentSettings]
+    cornerFrameClass: NotRequired[CurtainWallFrameClassFields]
+    boundaryFrameClass: NotRequired[CurtainWallFrameClassFields]
+    junctionType: NotRequired[CurtainWallMemberType]
+    accessoryType: NotRequired[CurtainWallMemberType]
+    segment: NotRequired[CurtainWallSegmentUpdate]
+    junctionPlacement: NotRequired[CurtainWallJunctionPlacement]
+    zoneRel: NotRequired[WallZoneRelation]
+    distanceInside: NotRequired[float]
+    distanceOutside: NotRequired[float]
+    primaryPattern: NotRequired[CurtainWallPattern]
+    secondaryPattern: NotRequired[CurtainWallPattern]
+    cells: NotRequired[list[CurtainWallPatternCell]]
+    visibility: NotRequired[StoryVisibility]
+    isAutoOnStoryVisibility: NotRequired[bool]
+    displayOption: NotRequired[DisplayOption]
+    viewDepthLimitation: NotRequired[ViewDepthLimitation]
+    cutProjectionMode: NotRequired[ElemProjectionMode]
+    uncutProjectionMode: NotRequired[ElemProjectionMode]
+    overheadProjectionMode: NotRequired[ElemProjectionMode]
+    pen: NotRequired[int]
+    frameCutLinePen: NotRequired[int]
+    frameCutLineTypeId: NotRequired[AttributeId]
+    panelCutLinePen: NotRequired[int]
+    panelCutLineTypeId: NotRequired[AttributeId]
+    useFrameTypesAttributes: NotRequired[bool]
+    usePanelTypesAttributes: NotRequired[bool]
+    belowViewLinePen: NotRequired[int]
+    belowViewLineTypeId: NotRequired[AttributeId]
+    aboveViewLinePen: NotRequired[int]
+    aboveViewLineTypeId: NotRequired[AttributeId]
 
 
 class CutPolygon(TypedDict):
@@ -27248,6 +27438,10 @@ class ElementProfileValue(TypedDict):
     profileId: NotRequired[AttributeIdArrayItem]
     width: float
     height: float
+    nominalWidth: NotRequired[float]
+    nominalHeight: NotRequired[float]
+    widthStretch: NotRequired[float]
+    heightStretch: NotRequired[float]
     profileModifiers: list[ProfileModifier]
     modifiersIncludeStretch: NotRequired[bool]
     measuredOnProfileAttribute: NotRequired[bool]
@@ -27255,7 +27449,7 @@ class ElementProfileValue(TypedDict):
 
 class ElementProfileValues(TypedDict):
     """
-    The profile values of one wall, beam or column, measured on the stretched profile the element uses: the profile after the element's own stretch and modifier values.
+    The profile values of one wall, beam or column: the sizes and modifier values the element gives its profile.
     """
 
     elementId: ElementId
@@ -27276,7 +27470,7 @@ ElementRelationsOrError: TypeAlias = (
 )
 
 
-class ElevationData(TypedDict):
+class ElevationCreationData(TypedDict):
     startCoordinate: Coordinate2D
     endCoordinate: Coordinate2D
     depth: NotRequired[float]
@@ -27294,6 +27488,9 @@ class FavoriteSettings(TypedDict):
     parameters: list[StoredGDLParameter]
     marker: NotRequired[MarkerParametersOfElement]
     subElements: list[FavoriteSubelement]
+    dimensionSettings: NotRequired[DimensionFavoriteSettings]
+    labelSettings: NotRequired[LabelFavoriteSettings]
+    textSettings: NotRequired[TextFavoriteSettings]
 
 
 class GetAllPropertiesResult(TypedDict):
@@ -27468,7 +27665,7 @@ class GetZoneReductionsResult(TypedDict):
     reductionsOfZones: list[ZoneReductions | ErrorItem]
 
 
-class HatchData(TypedDict):
+class HatchCreationData(TypedDict):
     """
     The parameters of the new Hatch.
     """
@@ -27522,15 +27719,16 @@ class HatchDetails(TypedDict):
     zCoordinate: float
 
 
-class HatchSettings(TypedDict):
-    """
-    Settings for modifying a Hatch. Setting coordinates replaces the entire polygon (outline plus optional holes) and may change the number of vertices.
-    """
-
+class HatchModificationData(TypedDict):
+    elementId: ElementId
     coordinates: NotRequired[list[Coordinate2D]]
     arcs: NotRequired[list[PolyArc]]
     holes: NotRequired[Holes2D]
+    areaTextLeaderPoints: NotRequired[HatchAreaTextLeaderPoints]
+    areaTextContent: NotRequired[str]
+    areaTextLayerId: NotRequired[AttributeId]
     contourPenIndex: NotRequired[int]
+    contourPenWeight: NotRequired[float]
     contourLineTypeId: NotRequired[AttributeId]
     fillPenIndex: NotRequired[int]
     fillBackgroundPenIndex: NotRequired[int]
@@ -27547,16 +27745,15 @@ class HatchSettings(TypedDict):
     fillCategory: NotRequired[HatchFillCategory]
 
 
-class HatchWithDetails(TypedDict):
-    elementId: ElementId
+class HatchSettings(TypedDict):
+    """
+    Settings for modifying a Hatch. Setting coordinates replaces the entire polygon (outline plus optional holes) and may change the number of vertices.
+    """
+
     coordinates: NotRequired[list[Coordinate2D]]
     arcs: NotRequired[list[PolyArc]]
     holes: NotRequired[Holes2D]
-    areaTextLeaderPoints: NotRequired[HatchAreaTextLeaderPoints]
-    areaTextContent: NotRequired[str]
-    areaTextLayerId: NotRequired[AttributeId]
     contourPenIndex: NotRequired[int]
-    contourPenWeight: NotRequired[float]
     contourLineTypeId: NotRequired[AttributeId]
     fillPenIndex: NotRequired[int]
     fillBackgroundPenIndex: NotRequired[int]
@@ -27586,6 +27783,8 @@ class InteriorElevationSegmentDetails(TypedDict):
     idStr: str
     mainCoordinates: list[Coordinate2D]
     depthCoordinates: list[Coordinate2D]
+    distantAreaCoordinates: NotRequired[list[Coordinate2D]]
+    polygonEdge: NotRequired[PolygonEdge]
     startCoordinate: NotRequired[Coordinate2D]
     endCoordinate: NotRequired[Coordinate2D]
     depth: NotRequired[float]
@@ -27714,8 +27913,20 @@ class MEPRoutingElementData(TypedDict):
     defaults: NotRequired[MEPRoutingElementDefaults]
 
 
+class ModifyBeamsParameters(TypedDict):
+    beamsWithDetails: list[BeamModificationData]
+
+
+class ModifyColumnsParameters(TypedDict):
+    columnsWithDetails: list[ColumnModificationData]
+
+
+class ModifyCurtainWallsParameters(TypedDict):
+    curtainWallsWithDetails: list[CurtainWallModificationData]
+
+
 class ModifyHatchesParameters(TypedDict):
-    hatchesWithDetails: list[HatchWithDetails]
+    hatchesWithDetails: list[HatchModificationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -27724,23 +27935,15 @@ class ModifyMEPElementsParameters(TypedDict):
 
 
 class ModifyMorphsParameters(TypedDict):
-    morphsWithDetails: list[MorphWithDetails]
-
-
-class ModifyRoofsParameters(TypedDict):
-    roofsWithDetails: list[RoofWithDetails]
+    morphsWithDetails: list[MorphModificationData]
 
 
 class ModifySlabsParameters(TypedDict):
-    slabsWithDetails: list[SlabWithDetails]
-
-
-class ModifyStairsParameters(TypedDict):
-    stairsWithDetails: list[StairWithDetails]
+    slabsWithDetails: list[SlabModificationData]
 
 
 class ModifyZonesParameters(TypedDict):
-    zonesWithDetails: list[ZoneWithDetails]
+    zonesWithDetails: list[ZoneModificationData]
 
 
 class ProfileAttribute(TypedDict):
@@ -27775,7 +27978,7 @@ class ProfileAttribute(TypedDict):
 ProfileAttributeOrError: TypeAlias = ProfileAttribute | ErrorItem
 
 
-class ProfileData(TypedDict):
+class ProfileCreationData(TypedDict):
     """
     Data to create or modify a Profile. Its geometry (the cross-section shape) comes from sourceAttributeId (an existing Profile's geometry, copied), from newSkins (AC27+ only, caller-supplied polygon geometry), or both combined. When creating a brand-new Profile (overwriteExisting false, or true but no existing match), at least one of the two must be given. When overwriteExisting targets an existing Profile, both are optional - the existing Profile's own current geometry is preserved by default (e.g. to change only wallType, or to add newSkins on top of the unchanged existing shape). skinOverrides and newSkins' edgeOverrides target skins/edges by the identifiers/indices GetProfiles reports.
     """
@@ -27952,7 +28155,7 @@ class RegularizePolygonsResult(TypedDict):
     results: list[RegularizedPolygons | ErrorItem]
 
 
-class RoofData(TypedDict):
+class RoofCreationData(TypedDict):
     id: NotRequired[str]
     layerIndex: NotRequired[int]
     level: float
@@ -28022,7 +28225,55 @@ class RoofDetails(TypedDict):
     pivotEdges: NotRequired[list[RoofPivotEdge]]
 
 
-class SectionData(TypedDict):
+class RoofModificationData(TypedDict):
+    elementId: ElementId
+    level: NotRequired[float]
+    floorIndex: NotRequired[int]
+    thickness: NotRequired[float]
+    eavesOverhang: NotRequired[float]
+    contourPolygon: NotRequired[RoofContourPolygonUpdate]
+    levels: NotRequired[list[RoofLevel]]
+    segmentType: NotRequired[RoofSegmentType]
+    segmentsByArc: NotRequired[int]
+    segmentsByCircle: NotRequired[int]
+    fitSkylightToCurve: NotRequired[bool]
+    structureType: NotRequired[RoofStructureType]
+    buildingMaterialId: NotRequired[AttributeId]
+    compositeId: NotRequired[AttributeId]
+    polygonOutline: NotRequired[list[Coordinate2D]]
+    polygonArcs: NotRequired[list[PolyArc]]
+    holes: NotRequired[Holes2D]
+    topMaterial: NotRequired[OverriddenMaterial]
+    sideMaterial: NotRequired[OverriddenMaterial]
+    bottomMaterial: NotRequired[OverriddenMaterial]
+    materialsChained: NotRequired[bool]
+    edgeSideMaterials: NotRequired[list[OverriddenMaterial]]
+    cutBodyType: NotRequired[RoofCutBodyTypeUpdate]
+    angle: NotRequired[float]
+    pivotLine: NotRequired[RoofPivotLineUpdate]
+    edgeTrims: NotRequired[list[EdgeTrim]]
+    edgeTypes: NotRequired[list[RoofEdgeType]]
+    pivotEdges: NotRequired[list[RoofPivotEdgeChange]]
+    junctionOrder: NotRequired[int]
+    linkToSettings: NotRequired[LinkToSettings]
+    edgeTrim: NotRequired[ShellEdgeTrim]
+    displayOption: NotRequired[DisplayOption]
+    viewDepthLimitation: NotRequired[ViewDepthLimitation]
+    isAutoOnStoryVisibility: NotRequired[bool]
+    visibility: NotRequired[StoryVisibility]
+    fillVisibility: NotRequired[StoryVisibility]
+    cutFillPen: NotRequired[OverriddenPen]
+    cutFillBackgroundPen: NotRequired[OverriddenPen]
+    sectionContourPen: NotRequired[int]
+    sectionContourLineTypeId: NotRequired[AttributeId]
+    contourPen: NotRequired[int]
+    contourLineTypeId: NotRequired[AttributeId]
+    aboveViewLinePen: NotRequired[int]
+    aboveViewLineTypeId: NotRequired[AttributeId]
+    floorFill: NotRequired[ShellBaseFloorFill]
+
+
+class SectionCreationData(TypedDict):
     startCoordinate: NotRequired[Coordinate2D]
     endCoordinate: NotRequired[Coordinate2D]
     mainCoordinates: NotRequired[list[Coordinate2D]]
@@ -28042,7 +28293,7 @@ class SetInteriorElevationsDetailsParameters(TypedDict):
     interiorElevationsWithDetails: list[InteriorElevationWithDetails]
 
 
-class StairData(TypedDict):
+class StairCreationData(TypedDict):
     """
     The parameters of the new Stair.
     """
@@ -28154,6 +28405,48 @@ class StairDetails(TypedDict):
     structures: NotRequired[list[StairStructureDetails]]
 
 
+class StairModificationData(TypedDict):
+    elementId: ElementId
+    flightWidth: NotRequired[float]
+    totalHeight: NotRequired[float]
+    stepNum: NotRequired[int]
+    riserHeight: NotRequired[float]
+    treadDepth: NotRequired[float]
+    relativeTopStory: NotRequired[int]
+    topOffset: NotRequired[float]
+    rules: NotRequired[StairRules]
+    headroom: NotRequired[StairHeadroom]
+    treadDepthLocked: NotRequired[bool]
+    totalHeightLocked: NotRequired[bool]
+    finishVisible: NotRequired[bool]
+    extraTopTread: NotRequired[bool]
+    extraBottomTread: NotRequired[bool]
+    walkingLinePosition: NotRequired[StairWalkingLinePosition]
+    walkingLineOffset: NotRequired[float]
+    walkingLineSymbolPosition: NotRequired[StairWalkingLineSymbolPosition]
+    numberingType: NotRequired[StairNumberingType]
+    inputDirection: NotRequired[StairInputDirection]
+    uniformFinish: NotRequired[bool]
+    uniformMonolithAttributes: NotRequired[bool]
+    uniformDrainings: NotRequired[bool]
+    linkToSettings: NotRequired[LinkToSettings]
+    structureVisibility: NotRequired[bool]
+    stairDisplayType: NotRequired[StairDisplayTypeInput]
+    floorPlanLayout: NotRequired[StairLayoutSettings]
+    reflectedCeilingPlanLayout: NotRequired[StairLayoutSettings]
+    structureSymbols: NotRequired[list[StairStructureSymbolSettings]]
+    monolithStructureSymbols: NotRequired[list[StairMonolithStructureSymbolSettings]]
+    structureVisibilityOnStories: NotRequired[list[StairStructureVisibilitySettings]]
+    treads: NotRequired[list[StairTreadSettings]]
+    risers: NotRequired[list[StairRiserSettings]]
+    structures: NotRequired[list[StairStructureSettings]]
+    leftBoundary: NotRequired[StairOutlineNotWritable]
+    rightBoundary: NotRequired[StairOutlineNotWritable]
+    walkingLine: NotRequired[StairOutlineNotWritable]
+    customWalkingLine: NotRequired[StairOutlineNotWritable]
+    centerWalkingLine: NotRequired[StairOutlineNotWritable]
+
+
 TypeSpecificSettings: TypeAlias = (
     WallSettings
     | ZoneSettings
@@ -28177,6 +28470,39 @@ class ZoneBoundariesOfZonesWrapper(TypedDict):
     zoneBoundariesOfZones: list[ZoneBoundariesOrError]
 
 
+class ZoneCreationData(TypedDict):
+    """
+    The parameters of the new Zone.
+    """
+
+    favoriteName: NotRequired[str]
+    id: NotRequired[str]
+    floorIndex: NotRequired[float]
+    drawIndex: NotRequired[NewElementDrawIndex]
+    layerIndex: NotRequired[int]
+    name: str
+    numberStr: str
+    categoryAttributeId: NotRequired[AttributeId]
+    stampPosition: NotRequired[Coordinate2D]
+    stampAngle: NotRequired[float]
+    fixedStampAngle: NotRequired[bool]
+    contourLine: NotRequired[ZoneContourLine]
+    coverFill: NotRequired[ZoneCoverFill]
+    surface: NotRequired[ZoneSurface]
+    polygonDisplay: NotRequired[ZonePolygonDisplay]
+    stampPen: NotRequired[ZoneStampPen]
+    reducePercent: NotRequired[ZoneReducePercent]
+    allowOverlap: NotRequired[bool]
+    height: NotRequired[float]
+    bottomOffset: NotRequired[float]
+    topOffset: NotRequired[float]
+    relativeTopStory: NotRequired[float]
+    floorThickness: NotRequired[float]
+    roomLSize: NotRequired[float]
+    linkToSettings: NotRequired[LinkToSettings]
+    geometry: ZoneCreationGeometry
+
+
 class BodyCutPolygons(TypedDict):
     """
     The cutting-plane intersection polygons of one body.
@@ -28198,7 +28524,7 @@ class CreateElementsFromAnalyticalMembersResult(TypedDict):
 
 
 class CreateElevationsParameters(TypedDict):
-    elevationsData: list[ElevationData]
+    elevationsData: list[ElevationCreationData]
 
 
 class CreateGroupsParameters(TypedDict):
@@ -28206,7 +28532,7 @@ class CreateGroupsParameters(TypedDict):
 
 
 class CreateHatchesParameters(TypedDict):
-    hatchesData: list[HatchData]
+    hatchesData: list[HatchCreationData]
     databaseId: NotRequired[DatabaseId]
 
 
@@ -28219,7 +28545,7 @@ class CreateMEPRoutingElementsParameters(TypedDict):
 
 
 class CreateProfilesParameters(TypedDict):
-    profileDataArray: list[ProfileData]
+    profileDataArray: list[ProfileCreationData]
     overwriteExisting: NotRequired[bool]
 
 
@@ -28228,15 +28554,19 @@ class CreatePropertyDefinitionsParameters(TypedDict):
 
 
 class CreateRoofsParameters(TypedDict):
-    roofsData: list[RoofData]
+    roofsData: list[RoofCreationData]
 
 
 class CreateSectionsParameters(TypedDict):
-    sectionsData: list[SectionData]
+    sectionsData: list[SectionCreationData]
 
 
 class CreateStairsParameters(TypedDict):
-    stairsData: list[StairData]
+    stairsData: list[StairCreationData]
+
+
+class CreateZonesParameters(TypedDict):
+    zonesData: list[ZoneCreationData]
 
 
 class ElementCutPolygons(TypedDict):
@@ -28333,6 +28663,14 @@ class RailingsWithDetail(TypedDict):
 
 class ModifyRailingsParameters(TypedDict):
     railingsWithDetails: list[RailingsWithDetail]
+
+
+class ModifyRoofsParameters(TypedDict):
+    roofsWithDetails: list[RoofModificationData]
+
+
+class ModifyStairsParameters(TypedDict):
+    stairsWithDetails: list[StairModificationData]
 
 
 class Details(TypedDict):

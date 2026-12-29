@@ -86,7 +86,7 @@ class GraphicOverrideCommands:
                 and change the values. XML written from scratch is dropped without an error, and
                 so is an empty one: the rule then applies to all elements.
             surface_rgb (ColorRGB | None): Optional color override of the cut and uncut
-                surfaces. Components are in the 0..1 range.
+                surfaces.
             line_pen_index (None | int): Optional pen index override for lines, markers and
                 texts. Only a positive index takes effect.
             override_contours (None | bool): Optional. If true, the contours of the overridden

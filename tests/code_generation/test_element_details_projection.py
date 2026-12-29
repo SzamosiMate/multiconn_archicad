@@ -101,6 +101,7 @@ def test_split_methods_have_fixed_returns_and_share_one_wire_endpoint():
         "filter",
         "additional_fields",
         "read_from_other_databases",
+        "filters",
     ]
     assert signatures["GetDetailsOfElements"]["get_projected_details_of_elements"]["parameters"] == [
         "elements",
@@ -109,6 +110,7 @@ def test_split_methods_have_fixed_returns_and_share_one_wire_endpoint():
         "filter",
         "additional_fields",
         "read_from_other_databases",
+        "filters",
     ]
     assert "ProjectedDetailsOfElement" in projected["type_model_dependencies"]
 

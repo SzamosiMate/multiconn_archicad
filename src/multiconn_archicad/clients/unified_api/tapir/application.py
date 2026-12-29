@@ -239,11 +239,12 @@ class ApplicationCommands:
         it after answering, so the next call sees its result. Given the menu text GetAppCommands
         returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still
         the same, so an Undo can't take back another script's step. A command that is not
-        enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is
-        refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask
-        whether to save, Close Tab while the Floor Plan is current (its tab is the project
-        window) and any command while a dialog is open: a modal dialog would stop Archicad
-        answering any call until someone closes it.
+        enabled now, or that opens a dialog (its menu text ends with an ellipsis, or it is Tool
+        Settings, e.g. 'Wall Selection Settings', Check for inverted elements, New Master Layout
+        or Project Preview & Architect Credits in BIMx), is refused, and so are File > New &
+        Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while
+        the Floor Plan is current (its tab is the project window) and any command while a dialog
+        is open: a modal dialog would stop Archicad answering any call until someone closes it.
 
         Args:
             app_command_id (AppCommandId)

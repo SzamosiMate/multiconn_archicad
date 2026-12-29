@@ -153,11 +153,11 @@ from multiconn_archicad.models.tapir.types import (
     AttributesToDeleteItem,
     BuildingMaterialAttribute,
     BuildingMaterialAttributeField,
-    BuildingMaterialData,
+    BuildingMaterialCreationData,
     BuildingMaterialPhysicalPropertiesArrayItem,
     CompositeAttribute,
     CompositeAttributeField,
-    CompositeData,
+    CompositeCreationData,
     DeleteAndReplaceAttributeData,
     DuplicatedAttribute,
     ElementType,
@@ -166,14 +166,14 @@ from multiconn_archicad.models.tapir.types import (
     FailedExecutionResult,
     FillAttribute,
     FillAttributeField,
-    FillData,
+    FillCreationData,
     FontDetails,
-    GraphicOverrideCombinationData,
+    GraphicOverrideCombinationCreationData,
     GraphicOverrideCombinationDetails,
     GraphicOverrideCombinationIdArrayItem,
     GraphicOverrideCombinationModificationData,
     GraphicOverrideRule,
-    GraphicOverrideRuleData,
+    GraphicOverrideRuleCreationData,
     GraphicOverrideRuleGroup,
     GraphicOverrideRuleGroupRename,
     GraphicOverrideRuleIdArrayItem,
@@ -187,38 +187,38 @@ from multiconn_archicad.models.tapir.types import (
     LayerAttributeField,
     LayerCombinationAttribute,
     LayerCombinationDataArrayItem,
-    LayerData,
+    LayerCreationData,
     LayerModificationData,
     Layers,
     LayersOfElementDefault,
     LayersOfElementDefaults,
     LineAttribute,
+    LineAttributeCreationData,
     LineAttributeField,
-    LineData,
     MEPSystemAttribute,
     MEPSystemAttributeField,
-    MEPSystemData,
+    MEPSystemCreationData,
     MissingAttributeSource,
     PenData,
     PenTableAttribute,
     PenTableAttributeField,
-    PenTableData,
+    PenTableCreationData,
     PenTablePen,
     PenTarget,
     ProfileAttribute,
     ProfileAttributeField,
-    ProfileData,
+    ProfileCreationData,
     ProjectAttributes,
     ReindexableAttributeType,
     ReplaceableAttributeType,
     SuccessfulExecutionResult,
     SurfaceAttribute,
     SurfaceAttributeField,
-    SurfaceData,
+    SurfaceCreationData,
     UserDataPair,
     ZoneCategoryAttribute,
     ZoneCategoryAttributeField,
-    ZoneCategoryData,
+    ZoneCategoryCreationData,
 )
 
 if TYPE_CHECKING:
@@ -324,14 +324,14 @@ class AttributeCommands:
         return validated_response.executionResults
 
     def create_building_materials(
-        self, building_material_data_array: list[BuildingMaterialData], overwrite_existing: None | bool = None
+        self, building_material_data_array: list[BuildingMaterialCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Building Material attributes based on the given parameters.
 
         Args:
-            building_material_data_array (list[BuildingMaterialData]): Array of data to create
-                new Building Materials.
+            building_material_data_array (list[BuildingMaterialCreationData]): Array of data to
+                create new Building Materials.
             overwrite_existing (None | bool): Overwrite the Building Material if exists with the
                 same name, or if index is given with the same index. The default is false.
 
@@ -356,13 +356,14 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_composites(
-        self, composite_data_array: list[CompositeData], overwrite_existing: None | bool = None
+        self, composite_data_array: list[CompositeCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Composite attributes based on the given parameters.
 
         Args:
-            composite_data_array (list[CompositeData]): Array of data to create Composites.
+            composite_data_array (list[CompositeCreationData]): Array of data to create
+                Composites.
             overwrite_existing (None | bool): Overwrite the Composite if exists with the same
                 name, or if index is given with the same index. The default is false.
 
@@ -387,13 +388,13 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_fills(
-        self, fill_data_array: list[FillData], overwrite_existing: None | bool = None
+        self, fill_data_array: list[FillCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Fill attributes based on the given parameters.
 
         Args:
-            fill_data_array (list[FillData]): Array of data to create new Fills.
+            fill_data_array (list[FillCreationData]): Array of data to create new Fills.
             overwrite_existing (None | bool): Overwrite the Fill if exists with the same name,
                 or if index is given with the same index. The default is false.
 
@@ -418,14 +419,14 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_graphic_override_combinations(
-        self, graphic_override_combinations: list[GraphicOverrideCombinationData]
+        self, graphic_override_combinations: list[GraphicOverrideCombinationCreationData]
     ) -> list[ErrorItem | GraphicOverrideCombinationIdArrayItem]:
         """
-        Creates graphic override combinations from existing rules. Available from Archicad 27.
+        Creates graphic override combinations from existing rules.
 
         Args:
-            graphic_override_combinations (list[GraphicOverrideCombinationData]): The graphic
-                override combinations to create.
+            graphic_override_combinations (list[GraphicOverrideCombinationCreationData]): The
+                graphic override combinations to create.
 
         Returns:
             list[ErrorItem | GraphicOverrideCombinationIdArrayItem]: The identifiers of the
@@ -478,16 +479,17 @@ class AttributeCommands:
         return validated_response.executionResults
 
     def create_graphic_override_rules(
-        self, graphic_override_rules: list[GraphicOverrideRuleData]
+        self, graphic_override_rules: list[GraphicOverrideRuleCreationData]
     ) -> list[ErrorItem | GraphicOverrideRuleIdArrayItem]:
         """
         Creates graphic override rules. The criterion is given as Archicad's criterion XML or as
         structured conditions. The rule group is created when no rule group has the given name.
-        Available from Archicad 27.
+        On Archicad 25 and 26 the rule group is ignored (those versions have none) and the
+        criterion is given as criterion XML only.
 
         Args:
-            graphic_override_rules (list[GraphicOverrideRuleData]): The graphic override rules
-                to create.
+            graphic_override_rules (list[GraphicOverrideRuleCreationData]): The graphic override
+                rules to create.
 
         Returns:
             list[ErrorItem | GraphicOverrideRuleIdArrayItem]: The identifiers of the created
@@ -542,13 +544,13 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_layers(
-        self, layer_data_array: list[LayerData], overwrite_existing: None | bool = None
+        self, layer_data_array: list[LayerCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Layer attributes based on the given parameters.
 
         Args:
-            layer_data_array (list[LayerData]): Array of data to create new Layers.
+            layer_data_array (list[LayerCreationData]): Array of data to create new Layers.
             overwrite_existing (None | bool): Overwrite the Layer if exists with the same name,
                 or if index is given with the same index. The default is false.
 
@@ -573,13 +575,14 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_lines(
-        self, line_data_array: list[LineData], overwrite_existing: None | bool = None
+        self, line_data_array: list[LineAttributeCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Line attributes based on the given parameters.
 
         Args:
-            line_data_array (list[LineData]): Array of data to create new Lines.
+            line_data_array (list[LineAttributeCreationData]): Array of data to create new
+                Lines.
             overwrite_existing (None | bool): Overwrite the Line if exists with the same name,
                 or if index is given with the same index. The default is false.
 
@@ -604,14 +607,14 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_mep_systems(
-        self, mep_system_data_array: list[MEPSystemData], overwrite_existing: None | bool = None
+        self, mep_system_data_array: list[MEPSystemCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites MEP System attributes (domain, pens, fill, center line type,
         surface and insulation surface) based on the given parameters.
 
         Args:
-            mep_system_data_array (list[MEPSystemData]): Array of data to create new MEP
+            mep_system_data_array (list[MEPSystemCreationData]): Array of data to create new MEP
                 Systems.
             overwrite_existing (None | bool): Overwrite the MEP System if exists with the same
                 name, or if index is given with the same index. The default is false.
@@ -637,13 +640,14 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_pen_tables(
-        self, pen_table_data_array: list[PenTableData], overwrite_existing: None | bool = None
+        self, pen_table_data_array: list[PenTableCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Pen Table attributes based on the given parameters.
 
         Args:
-            pen_table_data_array (list[PenTableData]): Array of data to create new Pen Tables.
+            pen_table_data_array (list[PenTableCreationData]): Array of data to create new Pen
+                Tables.
             overwrite_existing (None | bool): Overwrite the Pen Table if exists with the same
                 name, or if index is given with the same index. The default is false.
 
@@ -668,14 +672,15 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_profiles(
-        self, profile_data_array: list[ProfileData], overwrite_existing: None | bool = None
+        self, profile_data_array: list[ProfileCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Profile attributes as a copy of an existing Profile's geometry,
         based on the given parameters.
 
         Args:
-            profile_data_array (list[ProfileData]): Array of data to create new Profiles.
+            profile_data_array (list[ProfileCreationData]): Array of data to create new
+                Profiles.
             overwrite_existing (None | bool): Overwrite the Profile if exists with the same
                 name, or if index is given with the same index. The default is false.
 
@@ -700,13 +705,14 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_surfaces(
-        self, surface_data_array: list[SurfaceData], overwrite_existing: None | bool = None
+        self, surface_data_array: list[SurfaceCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Surface attributes based on the given parameters.
 
         Args:
-            surface_data_array (list[SurfaceData]): Array of data to create new surfaces.
+            surface_data_array (list[SurfaceCreationData]): Array of data to create new
+                surfaces.
             overwrite_existing (None | bool): Overwrite the Surface if exists with the same
                 name, or if index is given with the same index. The default is false.
 
@@ -731,14 +737,14 @@ class AttributeCommands:
         return validated_response.attributeIds
 
     def create_zone_categories(
-        self, zone_category_data_array: list[ZoneCategoryData], overwrite_existing: None | bool = None
+        self, zone_category_data_array: list[ZoneCategoryCreationData], overwrite_existing: None | bool = None
     ) -> list[AttributeIdArrayItem | ErrorItem]:
         """
         Creates or overwrites Zone Category attributes based on the given parameters.
 
         Args:
-            zone_category_data_array (list[ZoneCategoryData]): Array of data to create new Zone
-                Categories.
+            zone_category_data_array (list[ZoneCategoryCreationData]): Array of data to create
+                new Zone Categories.
             overwrite_existing (None | bool): Overwrite the Zone Category if exists with the
                 same name, or if index is given with the same index. The default is false.
 
@@ -969,7 +975,7 @@ class AttributeCommands:
         self, graphic_override_combination_ids: list[GraphicOverrideCombinationIdArrayItem]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Deletes graphic override combinations. Their rules are kept. Available from Archicad 27.
+        Deletes graphic override combinations. Their rules are kept.
 
         Args:
             graphic_override_combination_ids (list[GraphicOverrideCombinationIdArrayItem]): The
@@ -1038,7 +1044,7 @@ class AttributeCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Deletes graphic override rules. They are also removed from the combinations that contain
-        them. Available from Archicad 27.
+        them.
 
         Args:
             graphic_override_rule_ids (list[GraphicOverrideRuleIdArrayItem]): The graphic
@@ -1262,7 +1268,7 @@ class AttributeCommands:
 
     def get_building_material_physical_properties(
         self, attribute_ids: list[AttributeIdArrayItem]
-    ) -> list[BuildingMaterialPhysicalPropertiesArrayItem]:
+    ) -> list[BuildingMaterialPhysicalPropertiesArrayItem | ErrorItem]:
         """
         Retrieves the physical properties of the given Building Materials.
 
@@ -1270,8 +1276,9 @@ class AttributeCommands:
             attribute_ids (list[AttributeIdArrayItem]): A list of attributes.
 
         Returns:
-            list[BuildingMaterialPhysicalPropertiesArrayItem]: A list of building material
-                physical properties
+            list[BuildingMaterialPhysicalPropertiesArrayItem | ErrorItem]: A list of building
+                material physical properties, one item for each attribute of the input, in the
+                same order; an error for an attribute that cannot be read.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -1521,8 +1528,9 @@ class AttributeCommands:
         """
         Gets graphic override rules by name, with their rule group, criterion and style. The
         rule group narrows the search; without it the rule is searched in every rule group. With
-        includeCriterion the criterion also comes as structured conditions. Available from
-        Archicad 27.
+        includeCriterion the criterion also comes as structured conditions. On Archicad 25 and
+        26 the rule group is ignored (those versions have none) and includeCriterion has no
+        effect.
 
         Args:
             graphic_override_rules (list[GraphicOverrideRuleReference]): The graphic override
@@ -2098,7 +2106,7 @@ class AttributeCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies the name and/or the rules of graphic override combinations. Omitted fields are
-        kept. Available from Archicad 27.
+        kept.
 
         Args:
             graphic_override_combinations (list[GraphicOverrideCombinationModificationData]):
@@ -2130,7 +2138,8 @@ class AttributeCommands:
         """
         Modifies the name, criterion or style of graphic override rules. The criterion is given
         as Archicad's criterion XML or as structured conditions. A given style replaces the
-        whole style of the rule. Available from Archicad 27.
+        whole style of the rule. On Archicad 25 and 26 the criterion is given as criterion XML
+        only.
 
         Args:
             graphic_override_rules (list[GraphicOverrideRuleModificationData]): The graphic

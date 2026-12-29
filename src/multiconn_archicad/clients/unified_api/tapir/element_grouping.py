@@ -38,7 +38,6 @@ from multiconn_archicad.models.tapir.commands import (
 from multiconn_archicad.models.tapir.types import (
     ElementGroupParameters,
     ElementIdArrayItem,
-    ElementSetData,
     ElementSetDetails,
     ElementSetIdArrayItem,
     ElementSetsOfElement,
@@ -60,13 +59,14 @@ class ElementGroupingCommands:
     def __init__(self, core: CoreCommands):
         self._core = core
 
-    def create_element_sets(self, element_sets: list[ElementSetData]) -> list[ElementSetIdArrayItem | ErrorItem]:
+    def create_element_sets(self, element_sets: list[ElementsWrapper]) -> list[ElementSetIdArrayItem | ErrorItem]:
         """
         Creates element sets of the given elements. An element set is a hidden, persistent
         collection of elements (it is not a group and has no effect on selection or editing).
 
         Args:
-            element_sets (list[ElementSetData]): The element sets to create.
+            element_sets (list[ElementsWrapper]): The element sets to create. Each item lists
+                the elements to put into one set.
 
         Returns:
             list[ElementSetIdArrayItem | ErrorItem]: The identifier of each created element set,
@@ -96,7 +96,10 @@ class ElementGroupingCommands:
             element_groups (list[ElementGroupParameters]): A list of element groups to create.
 
         Returns:
-            list[ErrorItem | GroupIdArrayItem]: The results of the group creation operations.
+            list[ErrorItem | GroupIdArrayItem]: The results of the group creation operations. A
+                group is only reported as created when Archicad put every given element into it;
+                when it leaves some out, the item is an error that names them, and the elements
+                it did take are ungrouped again.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.

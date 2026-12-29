@@ -68,42 +68,42 @@ from multiconn_archicad.models.tapir.commands import (
     ModifyZonesResult,
 )
 from multiconn_archicad.models.tapir.types import (
-    AngleDimensionWithDetails,
-    AssociativeDimensionWithDetails,
-    BeamWithDetails,
-    ColumnWithDetails,
+    AngleDimensionModificationData,
+    AssociativeDimensionModificationData,
+    BeamModificationData,
+    ColumnModificationData,
     CurtainWallClassModificationData,
-    CurtainWallFrameWithDetails,
-    CurtainWallPanelWithDetails,
-    CurtainWallWithDetails,
+    CurtainWallFrameModificationData,
+    CurtainWallModificationData,
+    CurtainWallPanelModificationData,
     DatabaseId,
-    DoorWithDetails,
     ElementIdArrayItem,
     ErrorItem,
     FailedExecutionResult,
-    HatchWithDetails,
+    HatchModificationData,
     LabelsWithDetail,
-    LampWithDetails,
+    LampModificationData,
     LevelDimensionsWithDetail,
-    MeshWithDetails,
-    MorphWithDetails,
-    ObjectWithDetails,
+    MeshModificationItem,
+    MorphModificationData,
+    ObjectModificationData,
     OpeningsWithDetail,
-    PictureWithDetails,
-    PolylineWithDetails,
-    RadialDimensionWithDetails,
+    PictureModificationData,
+    PolylineModificationData,
+    RadialDimensionModificationData,
     RailingsWithDetail,
-    RoofWithDetails,
-    ShellWithDetails,
+    RoofModificationData,
+    ShellModificationData,
     SkylightsWithDetail,
-    SlabWithDetails,
-    StairWithDetails,
+    SlabModificationData,
+    StairModificationData,
+    SuccessfulCurtainWallClassModification,
     SuccessfulExecutionResult,
     SuccessfulExecutionResultWithWarnings,
     TextsWithDetail,
-    WallWithDetails,
-    WindowWithDetails,
-    ZoneWithDetails,
+    WallModificationData,
+    WindowDoorModificationData,
+    ZoneModificationData,
 )
 
 if TYPE_CHECKING:
@@ -115,7 +115,7 @@ class ElementModificationCommands:
         self._core = core
 
     def modify_angle_dimensions(
-        self, angle_dimensions_with_details: list[AngleDimensionWithDetails]
+        self, angle_dimensions_with_details: list[AngleDimensionModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes the settings of existing Angle Dimension elements with the keys
@@ -129,7 +129,7 @@ class ElementModificationCommands:
         reported as a failure.
 
         Args:
-            angle_dimensions_with_details (list[AngleDimensionWithDetails]): The Angle
+            angle_dimensions_with_details (list[AngleDimensionModificationData]): The Angle
                 Dimensions to change, each with the settings to change. Only the given settings
                 are changed; the keys are those CreateAngleDimensions takes and
                 GetDetailsOfElements returns. The lines and the arc position cannot be changed:
@@ -157,7 +157,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_associative_dimensions(
-        self, dimensions_with_details: list[AssociativeDimensionWithDetails]
+        self, dimensions_with_details: list[AssociativeDimensionModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes the settings of existing linear dimensions (the Dimension tool's elements, also
@@ -184,7 +184,7 @@ class ElementModificationCommands:
         dimension line position and direction (use MoveElements).
 
         Args:
-            dimensions_with_details (list[AssociativeDimensionWithDetails]): The linear
+            dimensions_with_details (list[AssociativeDimensionModificationData]): The linear
                 dimensions to change (the Dimension tool's elements, also those placed in
                 sections), each with the settings to change. Only the given settings are
                 changed.
@@ -210,7 +210,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_beams(
-        self, beams_with_details: list[BeamWithDetails]
+        self, beams_with_details: list[BeamModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]:
         """
         Modifies Beam elements based on the given parameters. CreateBeams takes the same cut
@@ -233,7 +233,7 @@ class ElementModificationCommands:
         pens before Archicad 27.
 
         Args:
-            beams_with_details (list[BeamWithDetails])
+            beams_with_details (list[BeamModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]: A list of
@@ -257,7 +257,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_columns(
-        self, columns_with_details: list[ColumnWithDetails]
+        self, columns_with_details: list[ColumnModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]:
         """
         Modifies Column elements based on the given parameters. CreateColumns takes the same cut
@@ -277,7 +277,7 @@ class ElementModificationCommands:
         Not written: the cut fill pens before Archicad 27.
 
         Args:
-            columns_with_details (list[ColumnWithDetails])
+            columns_with_details (list[ColumnModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResultWithWarnings]: A list of
@@ -302,11 +302,15 @@ class ElementModificationCommands:
 
     def modify_curtain_wall_classes(
         self, curtain_walls_with_classes: list[CurtainWallClassModificationData]
-    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+    ) -> list[FailedExecutionResult | SuccessfulCurtainWallClassModification]:
         """
         Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or
         className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of
-        0.03), and the thickness and the outer, inner and edge surfaces of a panel class. The
+        0.03), and the thickness, the outer, inner and edge surfaces, the library part of a
+        panel class, such as 'Curtain Wall Panel - Door' for a door panel, and its panel type
+        (Archicad 30 keeps no Generic class, so that is refused: its plain panel is a library
+        part too). It also adds panel classes, each a copy of an existing class with a new name
+        and these settings, so door and sliding door panels can be made without a favorite. The
         frames and panels of the class take the new values. Written through the class memo of
         the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements
         lists the classes of a curtain wall.
@@ -320,8 +324,8 @@ class ElementModificationCommands:
                 their class are left as they are.
 
         Returns:
-            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
-                results.
+            list[FailedExecutionResult | SuccessfulCurtainWallClassModification]: One result per
+                item of curtainWallsWithClasses.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -340,7 +344,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_curtain_wall_frames(
-        self, frames_with_details: list[CurtainWallFrameWithDetails]
+        self, frames_with_details: list[CurtainWallFrameModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         EXPERIMENTAL. Modifies single Curtain Wall Frames by their GUID: the frame contour (a1,
@@ -350,7 +354,7 @@ class ElementModificationCommands:
         its type as Custom) when Archicad does not keep the change on a frame of a class.
 
         Args:
-            frames_with_details (list[CurtainWallFrameWithDetails]): Curtain Wall Frames to
+            frames_with_details (list[CurtainWallFrameModificationData]): Curtain Wall Frames to
                 modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to
                 change. Only the given fields are changed. EXPERIMENTAL.
 
@@ -375,16 +379,15 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_curtain_wall_panels(
-        self, panels_with_details: list[CurtainWallPanelWithDetails]
+        self, panels_with_details: list[CurtainWallPanelModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the
         settings of the class (thickness, surfaces, building material, cut line, panel type).
-        ACAPI_Element_Change does not take a panel on its own, so the change is written through
-        the memo of the owner curtain wall, and read back to check that Archicad applied it.
+        The change is read back to check that Archicad applied it.
 
         Args:
-            panels_with_details (list[CurtainWallPanelWithDetails]): Curtain Wall Panels to
+            panels_with_details (list[CurtainWallPanelModificationData]): Curtain Wall Panels to
                 modify (the GUIDs from GetSubelementsOfHierarchicalElements), with the fields to
                 change. Only the given fields are changed.
 
@@ -409,7 +412,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_curtain_walls(
-        self, curtain_walls_with_details: list[CurtainWallWithDetails]
+        self, curtain_walls_with_details: list[CurtainWallModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Curtain Wall elements in place, keeping their GUID, properties and
@@ -425,8 +428,8 @@ class ElementModificationCommands:
         line types of the frame and panel cut lines and of the uncut and overhead lines.
 
         Args:
-            curtain_walls_with_details (list[CurtainWallWithDetails]): Array of Curtain Wall
-                elements to modify, with the fields to change. Only the given fields are
+            curtain_walls_with_details (list[CurtainWallModificationData]): Array of Curtain
+                Wall elements to modify, with the fields to change. Only the given fields are
                 changed; the others, and the frames and panels not affected by them, are left as
                 they are. The fields are those of CreateCurtainWalls, plus flipped, offset,
                 nominalWidth, zoneRel, distanceInside, distanceOutside and the corner and
@@ -434,7 +437,21 @@ class ElementModificationCommands:
                 changed in place instead of being deleted and recreated, keeping its GUID,
                 properties and classifications, and the floor plan display fields
                 GetDetailsOfElements returns for a curtain wall, under the same names. Every
-                given field is read back, and one Archicad did not apply fails the item.
+                given field is read back, and one Archicad did not apply fails the item. A new
+                height, primaryPattern, secondaryPattern or cells make Archicad rebuild the
+                frames of the curtain wall, which takes their type and contour from their class:
+                the type (objectType: Invisible, GDL, ...) and the frameContour each frame had
+                before are written back on the rebuilt frames on its line, also on a piece
+                Archicad adds to it at a new top, and on the frame a lower or higher edge moved
+                (a frame whose class the cells changed keeps its class's, except a customized
+                frame; with cornerFrame or boundaryFrame in the same item only customized frames
+                are written back). The other settings of a frame (surface, pens, panel
+                connection hole) are not written back, and Archicad may keep a frame in two
+                pieces where it was one. A frame Archicad does not keep so fails the item, the
+                other fields applied. When a frame or curtain wall setting is not applied and
+                the item is put back, the frames are written back the same way; an item that
+                fails on another field Archicad did not apply (the height, the pattern, the
+                coordinates, ...) leaves the frames as Archicad rebuilt them.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -457,7 +474,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_doors(
-        self, doors_with_details: list[DoorWithDetails]
+        self, doors_with_details: list[WindowDoorModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Door elements based on the given parameters: size, position, sill anchor
@@ -466,7 +483,7 @@ class ElementModificationCommands:
         settings are read back, and an item fails when Archicad did not apply one.
 
         Args:
-            doors_with_details (list[DoorWithDetails])
+            doors_with_details (list[WindowDoorModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -489,7 +506,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_hatches(
-        self, hatches_with_details: list[HatchWithDetails], database_id: DatabaseId | None = None
+        self, hatches_with_details: list[HatchModificationData], database_id: DatabaseId | None = None
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes existing Hatch (Fill) elements with the keys CreateHatches takes and
@@ -502,17 +519,17 @@ class ElementModificationCommands:
         value Archicad did not keep is reported as a failure.
 
         Args:
-            hatches_with_details (list[HatchWithDetails]): The Hatches (Fills) to change, each
-                with the settings to change. Only the given settings are changed; the keys are
-                those CreateHatches takes and GetDetailsOfElements returns. coordinates replaces
-                the whole polygon, with its arcs and holes.
+            hatches_with_details (list[HatchModificationData]): The Hatches (Fills) to change,
+                each with the settings to change. Only the given settings are changed; the keys
+                are those CreateHatches takes and GetDetailsOfElements returns. coordinates
+                replaces the whole polygon, with its arcs and holes.
             database_id (DatabaseId | None): Optional database the hatches are in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return), as CreateHatches takes it. The front
                 window stays as it is: a worksheet or detail whose window was never opened is
-                opened once on Archicad 27 and later, and the front window is brought back.
-                Without it the hatches are looked for in the current database. If Archicad
-                cannot switch to it, nothing is changed and the call fails.
+                opened once, and the front window is brought back. Without it the hatches are
+                looked for in the current database. If Archicad cannot switch to it, nothing is
+                changed and the call fails.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -574,18 +591,20 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_lamps(
-        self, lamps_with_details: list[LampWithDetails]
+        self, lamps_with_details: list[LampModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Lamp elements based on the given parameters.
 
         Args:
-            lamps_with_details (list[LampWithDetails]): Array of elements to modify, with the
-                fields to change. Only provided fields are changed; omitted fields are left as-
-                is. The element is read back: a field of 'visibility' or
+            lamps_with_details (list[LampModificationData]): Array of elements to modify, with
+                the fields to change. Only provided fields are changed; omitted fields are left
+                as-is. The element is read back: a field of 'visibility' or
                 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's
                 result fail and is named in it with the value read back (e.g. 'showAllBelow'
-                true with 'showAllAbove' false, #3417); the other details given are applied.
+                true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle'
+                Archicad did not keep, which is put back as it was (#4619); the other details
+                given are applied.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -648,13 +667,13 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_meshes(
-        self, meshes_data: list[MeshWithDetails]
+        self, meshes_data: list[MeshModificationItem]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies the attributes of Mesh elements based on the given parameters.
 
         Args:
-            meshes_data (list[MeshWithDetails]): Array of meshes to modify.
+            meshes_data (list[MeshModificationItem]): Array of meshes to modify.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -677,13 +696,13 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_morphs(
-        self, morphs_with_details: list[MorphWithDetails]
+        self, morphs_with_details: list[MorphModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Morph elements based on the given parameters.
 
         Args:
-            morphs_with_details (list[MorphWithDetails])
+            morphs_with_details (list[MorphModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -706,18 +725,20 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_objects(
-        self, objects_with_details: list[ObjectWithDetails]
+        self, objects_with_details: list[ObjectModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Object elements based on the given parameters.
 
         Args:
-            objects_with_details (list[ObjectWithDetails]): Array of elements to modify, with
-                the fields to change. Only provided fields are changed; omitted fields are left
-                as-is. The element is read back: a field of 'visibility' or
+            objects_with_details (list[ObjectModificationData]): Array of elements to modify,
+                with the fields to change. Only provided fields are changed; omitted fields are
+                left as-is. The element is read back: a field of 'visibility' or
                 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's
                 result fail and is named in it with the value read back (e.g. 'showAllBelow'
-                true with 'showAllAbove' false, #3417); the other details given are applied.
+                true with 'showAllAbove' false, #3417), and so is an 'offset' or 'useFixedAngle'
+                Archicad did not keep, which is put back as it was (#4619); the other details
+                given are applied.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -772,7 +793,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_pictures(
-        self, pictures_with_details: list[PictureWithDetails], database_id: DatabaseId | None = None
+        self, pictures_with_details: list[PictureModificationData], database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Modifies Picture elements: moves them to a new position, resizes them to a width and
@@ -786,7 +807,7 @@ class ElementModificationCommands:
         settings back.
 
         Args:
-            pictures_with_details (list[PictureWithDetails]): Array of Picture elements to
+            pictures_with_details (list[PictureModificationData]): Array of Picture elements to
                 modify, with the settings to change. Only the given settings are changed; the
                 others are left as they are. The image itself is not changed. Archicad cannot
                 change a picture in place, so a picture with a change is replaced by a new
@@ -795,10 +816,10 @@ class ElementModificationCommands:
                 dimensions, properties and classifications of the original are not carried over.
             database_id (DatabaseId | None): Optional database the pictures are in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases). The front window stays as it
-                is: a worksheet or detail whose window was never opened is opened once on
-                Archicad 27 and later, and the front window is brought back. Without it the
-                pictures are looked for in the current database. If Archicad cannot switch to
-                it, nothing is changed and the call fails.
+                is: a worksheet or detail whose window was never opened is opened once, and the
+                front window is brought back. Without it the pictures are looked for in the
+                current database. If Archicad cannot switch to it, nothing is changed and the
+                call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: One result per item of picturesWithDetails, in
@@ -824,7 +845,7 @@ class ElementModificationCommands:
         return validated_response.elements
 
     def modify_polylines(
-        self, polylines_with_details: list[PolylineWithDetails], database_id: DatabaseId | None = None
+        self, polylines_with_details: list[PolylineModificationData], database_id: DatabaseId | None = None
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes existing Polyline elements with the keys CreatePolylines takes and
@@ -836,9 +857,9 @@ class ElementModificationCommands:
         did not keep is reported as a failure.
 
         Args:
-            polylines_with_details (list[PolylineWithDetails]): The Polylines to change, each
-                with the settings to change. Only the given settings are changed; the keys are
-                those CreatePolylines takes and GetDetailsOfElements returns. coordinates
+            polylines_with_details (list[PolylineModificationData]): The Polylines to change,
+                each with the settings to change. Only the given settings are changed; the keys
+                are those CreatePolylines takes and GetDetailsOfElements returns. coordinates
                 replaces the whole polygon, with its arcs. The pen weight override (penWeightMm
                 of CreatePolylines) is not taken: Archicad did not keep a pen weight changed on
                 an existing polyline.
@@ -846,9 +867,9 @@ class ElementModificationCommands:
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The
                 front window stays as it is: a worksheet or detail whose window was never opened
-                is opened once on Archicad 27 and later, and the front window is brought back.
-                Without it the polylines are looked for in the current database. If Archicad
-                cannot switch to it, nothing is changed and the call fails.
+                is opened once, and the front window is brought back. Without it the polylines
+                are looked for in the current database. If Archicad cannot switch to it, nothing
+                is changed and the call fails.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -872,7 +893,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_radial_dimensions(
-        self, radial_dimensions_with_details: list[RadialDimensionWithDetails]
+        self, radial_dimensions_with_details: list[RadialDimensionModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes the settings of existing Radial Dimension elements with the keys
@@ -886,7 +907,7 @@ class ElementModificationCommands:
         reported as a failure.
 
         Args:
-            radial_dimensions_with_details (list[RadialDimensionWithDetails]): The Radial
+            radial_dimensions_with_details (list[RadialDimensionModificationData]): The Radial
                 Dimensions to change, each with the settings to change. Only the given settings
                 are changed, also inside marker and textBox; the keys are those
                 CreateRadialDimensions takes and GetDetailsOfElements returns. The measured
@@ -961,7 +982,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_roofs(
-        self, roofs_with_details: list[RoofWithDetails]
+        self, roofs_with_details: list[RoofModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies single-plane and multi-plane Roof elements based on the given parameters. The
@@ -983,7 +1004,7 @@ class ElementModificationCommands:
         story, so send the current floorIndex with it to keep the roof on its story.
 
         Args:
-            roofs_with_details (list[RoofWithDetails])
+            roofs_with_details (list[RoofModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1006,7 +1027,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_shells(
-        self, shells_with_details: list[ShellWithDetails]
+        self, shells_with_details: list[ShellModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies the structure (Basic or Composite, building material or composite), the
@@ -1025,7 +1046,7 @@ class ElementModificationCommands:
         refused, as it comes from the composite.
 
         Args:
-            shells_with_details (list[ShellWithDetails])
+            shells_with_details (list[ShellModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1086,7 +1107,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_slabs(
-        self, slabs_with_details: list[SlabWithDetails]
+        self, slabs_with_details: list[SlabModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Slab elements based on the given parameters. CreateSlabs takes the same
@@ -1107,7 +1128,7 @@ class ElementModificationCommands:
         applies only the type to a Slab through the API; the other details are applied.
 
         Args:
-            slabs_with_details (list[SlabWithDetails])
+            slabs_with_details (list[SlabModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1130,7 +1151,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_stairs(
-        self, stairs_with_details: list[StairWithDetails]
+        self, stairs_with_details: list[StairModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Stair elements in place, keeping their baseline and position: the flight width,
@@ -1170,9 +1191,9 @@ class ElementModificationCommands:
         an item that gives one is refused with an error that says so).
 
         Args:
-            stairs_with_details (list[StairWithDetails]): Array of Stair elements to modify,
-                with the settings to change. Only the given settings are changed; the baseline,
-                the position and the omitted settings are kept.
+            stairs_with_details (list[StairModificationData]): Array of Stair elements to
+                modify, with the settings to change. Only the given settings are changed; the
+                baseline, the position and the omitted settings are kept.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1234,7 +1255,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_walls(
-        self, walls_with_details: list[WallWithDetails]
+        self, walls_with_details: list[WallModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Wall elements based on the given parameters. Takes the same wall settings as
@@ -1248,7 +1269,7 @@ class ElementModificationCommands:
         stories'.
 
         Args:
-            walls_with_details (list[WallWithDetails])
+            walls_with_details (list[WallModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1271,7 +1292,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_windows(
-        self, windows_with_details: list[WindowWithDetails]
+        self, windows_with_details: list[WindowDoorModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Window elements based on the given parameters: size, position, sill anchor
@@ -1280,7 +1301,7 @@ class ElementModificationCommands:
         settings are read back, and an item fails when Archicad did not apply one.
 
         Args:
-            windows_with_details (list[WindowWithDetails])
+            windows_with_details (list[WindowDoorModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1303,7 +1324,7 @@ class ElementModificationCommands:
         return validated_response.executionResults
 
     def modify_zones(
-        self, zones_with_details: list[ZoneWithDetails]
+        self, zones_with_details: list[ZoneModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base
@@ -1318,10 +1339,10 @@ class ElementModificationCommands:
         here (SetDetailsOfElements moves it).
 
         Args:
-            zones_with_details (list[ZoneWithDetails]): Array of Zone elements to modify, with
-                the fields to change. Only the given fields are changed and the omitted fields
-                are kept; the polygon is kept unless geometry is given. The same fields as the
-                ZoneSettings of SetDetailsOfElements, plus geometry and allowOverlap.
+            zones_with_details (list[ZoneModificationData]): Array of Zone elements to modify,
+                with the fields to change. Only the given fields are changed and the omitted
+                fields are kept; the polygon is kept unless geometry is given. The same fields
+                as the ZoneSettings of SetDetailsOfElements, plus geometry and allowOverlap.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution

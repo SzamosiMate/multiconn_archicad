@@ -10,12 +10,10 @@ from code_generation.tapir.paths import tapir_paths
 from code_generation.official.official_commands import OFFICIAL_ADDON_COMMANDS
 from code_generation.shared.schema_comparison import schema_role
 from code_generation.shared.schema_patching import (
-    apply_permanent_patches,
     apply_permanent_variant_patches,
     apply_breaking_permanent_patches,
     apply_breaking_source_review_patches,
     apply_temporary_patches,
-    apply_ref_validation_gated_patches,
 )
 
 
@@ -208,11 +206,9 @@ def main():
     write_master_schema(master_defs, tapir_paths.UNPATCHED_SCHEMA_OUTPUT)
     print(f"Generated unpatched schema at: {tapir_paths.UNPATCHED_SCHEMA_OUTPUT}")
 
-    apply_permanent_patches(master_defs)
     apply_breaking_permanent_patches(master_defs)
     apply_breaking_source_review_patches(master_defs)
     apply_temporary_patches(master_defs)
-    apply_ref_validation_gated_patches(master_defs)
     apply_permanent_variant_patches(master_defs)
     master_defs = dict(sorted(master_defs.items()))
 

@@ -40,7 +40,7 @@ from multiconn_archicad.models.tapir.types import (
     SolidLinkData,
     SolidLinkReference,
     SolidLinksOfElement,
-    SolidOperationData,
+    SolidOperationCreationData,
     SolidOperationResult,
     SuccessfulExecutionResult,
     TrimType,
@@ -87,7 +87,9 @@ class SolidElementOperationCommands:
         validated_response = CreateSolidElementLinksResult.model_validate(response_dict)
         return validated_response.executionResults
 
-    def create_solid_operations(self, operations: list[SolidOperationData]) -> list[ErrorItem | SolidOperationResult]:
+    def create_solid_operations(
+        self, operations: list[SolidOperationCreationData]
+    ) -> list[ErrorItem | SolidOperationResult]:
         """
         Runs a solid operation (subtraction, intersection, addition) on two morphs and returns
         the resulting morphs, one item per operation. Unlike CreateSolidElementLinks this is not
@@ -95,8 +97,9 @@ class SolidElementOperationCommands:
         operations run in one undo step.
 
         Args:
-            operations (list[SolidOperationData]): The solid operations to run, each on two
-                morphs. The target and the operator morph are replaced by the resulting morph.
+            operations (list[SolidOperationCreationData]): The solid operations to run, each on
+                two morphs. The target and the operator morph are replaced by the resulting
+                morph.
 
         Returns:
             list[ErrorItem | SolidOperationResult]: One item per operation, in the order of the

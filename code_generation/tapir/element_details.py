@@ -78,6 +78,7 @@ def generate_element_details_method(command_details: dict, build_docstring: Call
         ("filter", "ElementTypeFloorLayerFilter | None"),
         ("additionalFields", "None | list[ElementDetailsAdditionalField]"),
         ("readFromOtherDatabases", "None | bool"),
+        ("filters", "None | list[ElementFilter]"),
     ]
     if set(GetDetailsOfElementsParameters.model_fields) != {name for name, _ in parameters}:
         raise ValueError("Review the changed GetDetailsOfElements parameters before generating its two methods")
@@ -144,6 +145,7 @@ def generate_element_details_method(command_details: dict, build_docstring: Call
         types = {
             "ElementIdArrayItem",
             "ElementTypeFloorLayerFilter",
+            "ElementFilter",
             "ElementDetailsAdditionalField",
             "ElementHeaderFromOtherDatabase",
             "ErrorItem",
