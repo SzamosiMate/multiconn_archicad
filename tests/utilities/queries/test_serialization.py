@@ -37,7 +37,7 @@ def test_default_query_version_is_supported():
         {"where": {"kind": "element_type", "test": {"kind": "element_type", "types": ["Wall"]}}}
     )
 
-    assert query.schema_version == QUERY_SCHEMA_VERSION == "1.0"
+    assert query.schema_version == QUERY_SCHEMA_VERSION == "1.1"
     validate_query_version(query.schema_version)
 
 
@@ -139,14 +139,14 @@ def test_python_constructors_supply_discriminators_and_version_defaults():
     )
 
     payload = query.model_dump(mode="json")
-    assert payload["schema_version"] == "1.0"
+    assert payload["schema_version"] == "1.1"
     assert payload["where"]["kind"] == "all"
     assert payload["where"]["items"][0] == {"kind": "element_type", "test": {"kind": "element_type", "types": ["Wall"]}}
     assert payload["where"]["items"][1]["test"] == {"kind": "real", "operator": "is greater than", "value": 3.0}
 
 
 def test_schema_version_is_preserved_as_a_plain_string():
-    version = "1.1"
+    version = "1.2"
     payload = {
         "schema_version": version,
         "where": {"kind": "element_type", "test": {"kind": "element_type", "types": ["Wall"]}},

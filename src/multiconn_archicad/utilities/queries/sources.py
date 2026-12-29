@@ -1,18 +1,20 @@
-"""Load raw query columns, attribute metadata, and element-type membership."""
+"""Load raw query columns, project metadata, and element-type membership."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from multiconn_archicad.models.official import types as official
 from multiconn_archicad.models.tapir import types as tapir
 from multiconn_archicad.utilities.results.batch_results import BatchGrid, BatchResult, BatchSlot
 from multiconn_archicad.utilities.identifiers import normalize_attribute_id
 
 from .context import ContextSource
 from .layer_data import LayerAttribute, LayerCombinationData
+from .project_databases import DatabaseItemInfo, ProjectDatabases
 
 if TYPE_CHECKING:
     from multiconn_archicad.clients.unified_api.api import UnifiedApi
@@ -159,6 +161,140 @@ class LayerCombinationsSource(ContextSource[None, Mapping[UUID, LayerCombination
         return {None: combinations}
 
 
+_VIEWPOINT_TYPES = frozenset(
+    {
+        official.NavigatorItemType.SECTION_ITEM,
+        official.NavigatorItemType.ELEVATION_ITEM,
+        official.NavigatorItemType.INTERIOR_ELEVATION_ITEM,
+        official.NavigatorItemType.WORKSHEET_ITEM,
+        official.NavigatorItemType.DETAIL_ITEM,
+        official.NavigatorItemType.DOCUMENT_FROM3_D_ITEM,
+        official.NavigatorItemType.LAYOUT_ITEM,
+        official.NavigatorItemType.MASTER_LAYOUT_ITEM,
+    }
+)
+_LAYOUT_GROUP_TYPES = frozenset(
+    {
+        official.NavigatorItemType.LAYOUT_BOOK_ROOT_ITEM,
+        official.NavigatorItemType.SUBSET_ITEM,
+        official.NavigatorItemType.MASTER_FOLDER_ITEM,
+    }
+)
+# Archicad gives these Project Map groups the same GUID in every project. Naming them keeps a
+# query for "Sections" valid in a project without sections. Their names are localized.
+_PROJECT_MAP_GROUP_IDS = frozenset(
+    UUID(value)
+    for value in (
+        "bb0f0cc3-23d7-422d-80a9-243fd993e3a3",  # Sections
+        "c7294757-6640-4b47-b4e9-7fc9275f9e6d",  # Elevations
+        "2a9bbf8f-b33a-47aa-87ba-928e007756df",  # Interior Elevations
+        "ee0277c1-eca7-49c6-a0f8-e2a96a3e82d1",  # Worksheets
+        "2afa9dd8-39b8-46f8-b83f-90632ab714e8",  # Details
+        "23ddf3d7-fe29-465f-a9db-923c58d19ab8",  # 3D Documents
+    )
+)
+
+
+def _find_navigator_item(root: official.NavigatorItem, kind: official.NavigatorItemType) -> official.NavigatorItem:
+    pending = [root]
+    while pending:
+        item = pending.pop()
+        if item.type is kind:
+            return item
+        pending.extend(child.navigatorItem for child in item.children or ())
+    raise ValueError(f"Archicad returned a navigator tree without a {kind.value}")
+
+
+def _navigator_children(item: official.NavigatorItem) -> list[official.NavigatorItem]:
+    """Keep the children that hold elements, or can group items that do."""
+    children = [child.navigatorItem for child in item.children or ()]
+    return [
+        child
+        for child in children
+        if child.type in _VIEWPOINT_TYPES
+        or child.type in _LAYOUT_GROUP_TYPES
+        or child.navigatorItemId.guid in _PROJECT_MAP_GROUP_IDS
+        or _navigator_children(child)  # groups the segments of one interior elevation
+    ]
+
+
+def _walk_navigator_items(
+    items: Sequence[official.NavigatorItem], parent_id: UUID | None = None
+) -> Iterator[tuple[official.NavigatorItem, UUID | None, tuple[UUID, ...]]]:
+    """Yield each kept item with its parent and kept children, depth first."""
+    for item in items:
+        children = _navigator_children(item)
+        yield item, parent_id, tuple(child.navigatorItemId.guid for child in children)
+        yield from _walk_navigator_items(children, item.navigatorItemId.guid)
+
+
+def read_project_databases(api: UnifiedApi) -> ProjectDatabases:
+    """Read the Project Map and Layout Book items that hold elements, and their groups."""
+    maps = official.NavigatorItemMapType
+    project_map, layout_book = (
+        api.official.navigator_tree.get_navigator_item_tree(official.OtherNavigatorTreeId(type=kind)).rootItem
+        for kind in (maps.PROJECT_MAP, maps.LAYOUT_BOOK)
+    )
+    types = official.NavigatorItemType
+    roots = [
+        *_navigator_children(_find_navigator_item(project_map, types.PROJECT_MAP_ROOT_ITEM)),
+        # Archicad names this item after the project.
+        _find_navigator_item(layout_book, types.LAYOUT_BOOK_ROOT_ITEM).model_copy(
+            update={"prefix": "", "name": "Layout Book"}
+        ),
+    ]
+    entries = list(_walk_navigator_items(roots))
+
+    viewpoints = [item for item, _, _ in entries if item.type in _VIEWPOINT_TYPES]
+    database_ids: dict[UUID, UUID] = {}
+    if viewpoints:
+        databases = api.tapir.navigator.get_database_id_from_navigator_item_id(
+            [
+                tapir.NavigatorItemIdArrayItem(navigatorItemId=tapir.NavigatorItemId(guid=item.navigatorItemId.guid))
+                for item in viewpoints
+            ]
+        )
+        for item, database in zip(viewpoints, databases, strict=True):
+            database_ids[item.navigatorItemId.guid] = database.databaseId.guid
+
+    return ProjectDatabases(
+        (
+            DatabaseItemInfo(
+                item_id=item.navigatorItemId.guid,
+                reference_id=item.prefix,
+                name=item.name,
+                parent_id=parent_id,
+                children=children,
+                database_id=database_ids.get(item.navigatorItemId.guid),
+            )
+            for item, parent_id, children in entries
+        )
+    )
+
+
+class ProjectDatabasesSource(ContextSource[None, ProjectDatabases]):
+    """Identify the project's databases; bound execution provides the discovered ones."""
+
+    def load(
+        self, api: UnifiedApi, elements: Sequence[tapir.ElementIdArrayItem], keys: Sequence[None]
+    ) -> Mapping[None, ProjectDatabases]:
+        return {None: read_project_databases(api)}
+
+
+class DatabaseByElementSource(ContextSource[None, Mapping[UUID, BatchSlot[UUID]]]):
+    """Map each element to the one database it belongs to, or to the error of reading it.
+
+    A section also lists the model elements it shows. Those belong to the main database.
+    """
+
+    def load(
+        self, api: UnifiedApi, elements: Sequence[tapir.ElementIdArrayItem], keys: Sequence[None]
+    ) -> Mapping[None, Mapping[UUID, BatchSlot[UUID]]]:
+        databases = api.tapir.application.get_containing_databases(list(elements))
+        batch: BatchResult[UUID] = BatchResult.from_items(databases, accessor=lambda item: item.databaseId.guid)
+        return {None: {element.elementId.guid: slot for element, slot in zip(elements, batch.slots, strict=True)}}
+
+
 PROPERTY_VALUES = PropertyValuesSource()
 CLASSIFICATION_VALUES = ClassificationValuesSource()
 CLASSIFICATION_FIELDS = ClassificationFieldsSource()
@@ -166,3 +302,5 @@ TYPE_MEMBERSHIP = TypeMembershipSource()
 ATTRIBUTE_CHOICES = AttributeChoicesSource()
 ELEMENT_LAYER_INDICES = ElementLayerIndicesSource()
 LAYER_COMBINATIONS = LayerCombinationsSource()
+PROJECT_DATABASES = ProjectDatabasesSource()
+DATABASE_BY_ELEMENT = DatabaseByElementSource()

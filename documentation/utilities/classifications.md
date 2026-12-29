@@ -126,17 +126,17 @@ diagnostics = api.utilities.element.find_elements_result(query)
 ```
 
 The same predicate works inside `AllOf`/`AnyOf` and with supplied-population
-filtering. It imposes no element-type bound. Search defaults to the main/floor-plan
-database with `IncludeSubElemObjects` and `IsIndependent`. Explicit component
+filtering. It imposes no element-type bound. Without a database
+condition, search covers the main database, with `IncludeSubElemObjects` and `IsIndependent`. Explicit component
 types can remain candidates; independence is not a general component exclusion.
-Supplied-ID filtering evaluates its input without a new floor-plan listing. See
+Supplied-ID filtering evaluates its input without a new listing. See
 [search scope](element_query_reference.md#search-scope-and-candidate-collection).
 
 The equivalent presence-test JSON is:
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "where": {
     "kind": "classification",
     "field_id": "632c30e5-2b82-4a75-bfad-d52febce9a4a",

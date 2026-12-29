@@ -20,6 +20,9 @@ from .context import ContextBuilder, ContextSource, EvaluationContext
 from .fields import (
     ClassificationInfo,
     ClassificationItemInfo,
+    DatabaseInfo,
+    DatabaseNameInfo,
+    DatabaseReferenceIdInfo,
     ElementTypeInfo,
     FieldInfo,
     LayerInfo,
@@ -37,6 +40,10 @@ from .models import (
     BooleanTest,
     ClassificationTest,
     ClassificationPredicate,
+    DatabaseNamePredicate,
+    DatabasePredicate,
+    DatabaseReferenceIdPredicate,
+    DatabaseTest,
     ElementTypePredicate,
     ElementTypeTest,
     EnumTest,
@@ -63,10 +70,12 @@ from .models import (
 )
 from .registry import TestRegistry
 from .layer_data import LayerAttribute
+from .project_databases import DatabaseItemInfo, ProjectDatabases
 from .operators import (
     BooleanOperator,
     ClassificationOperator,
     CollectionOperator,
+    DatabaseOperator,
     EnumOperator,
     GuidOperator,
     NumberOperator,
@@ -94,6 +103,15 @@ __all__ = [
     "ClassificationTest",
     "ClassificationPredicate",
     "CollectionOperator",
+    "DatabaseInfo",
+    "DatabaseItemInfo",
+    "DatabaseNameInfo",
+    "DatabaseNamePredicate",
+    "DatabaseOperator",
+    "DatabasePredicate",
+    "DatabaseReferenceIdInfo",
+    "DatabaseReferenceIdPredicate",
+    "DatabaseTest",
     "EnumOperator",
     "EnumTest",
     "GuidOperator",
@@ -133,6 +151,7 @@ __all__ = [
     "RealTest",
     "NumberOperator",
     "Predicate",
+    "ProjectDatabases",
     "PropertyPredicate",
     "PropertyInfo",
     "PropertyCatalogue",

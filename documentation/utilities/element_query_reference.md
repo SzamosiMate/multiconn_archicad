@@ -37,6 +37,9 @@ Import executable models from `multiconn_archicad.utilities.queries`.
 | `LayerNamePredicate` | `test` | Assignment to a layer whose name passes a text test |
 | `LayerCombinationPredicate` | `test` | Layer visibility in a selected combination GUID |
 | `LayerCombinationNamePredicate` | `test` | Layer visibility in any combination whose name passes a text test |
+| `DatabasePredicate` | `test` | The database the element is in, or a group of them, by GUID |
+| `DatabaseNamePredicate` | `test` | Name of the element's viewpoint or layout, or `Main Database` |
+| `DatabaseReferenceIdPredicate` | `test` | ID shown before that name |
 | `AllOf` | Nonempty `items` | All children must match |
 | `AnyOf` | Nonempty `items` | At least one child must match |
 
@@ -51,7 +54,7 @@ from multiconn_archicad.models.tapir.types import ElementType
 from multiconn_archicad.utilities.queries import ElementTypePredicate, ElementTypeTest, Query
 
 query = Query(where=ElementTypePredicate(test=ElementTypeTest(types=(ElementType.WALL, ElementType.DOOR))))
-assert query.schema_version == "1.0"
+assert query.schema_version == "1.1"
 ```
 
 `ElementTypeTest` accepts valid individual types and combinations, including the
@@ -71,6 +74,7 @@ convenience values; a query stores concrete types and has no preset identifier.
 | `GuidTest` | `is`, `is not` | UUID |
 | `LayerTest` | `is`, `is not` | Layer attribute UUID |
 | `LayerCombinationTest` | `is`, `is not` | Layer combination attribute UUID |
+| `DatabaseTest` | `is`, `is not`, `is directly in`, `is not directly in` | Navigator item UUID |
 | `MultiEnumTest` | `is`, `contains`, `does not contain` | Choice-label tuple |
 | `StringListTest` | `is`, `contains`, `does not contain` | String tuple |
 | `IntegerListTest` | Same collection operators | Strict integer tuple |
@@ -250,6 +254,60 @@ test to the names of combinations in which the element's layer is visible and
 requires any match. No query comparison runs during preparation or loading, and
 there are no selection callbacks, request models, or cached predicate answers.
 
+## Databases
+
+The field catalogue offers three fixed fields under **Database**: Database, Database Name
+and Database ID. Their references are `{"kind": "database"}`, `{"kind": "database_name"}`
+and `{"kind": "database_reference_id"}`, without a `field_id`.
+
+**Choices.** `DatabaseTest` stores the GUID of one item:
+
+- the main database, always the first choice, labelled `Main Database (3D, Floor Plan)`. Its
+  GUID is `d5d16dd4-093f-4674-895d-410d634d8c7e` in every project;
+- sections, elevations, interior elevations, worksheets, details, 3D documents, layouts and
+  master layouts of the Project Map and Layout Book;
+- the groups above them: the Project Map groups, an interior elevation with its segments,
+  the Layout Book, its subsets and `Masters`. The groups of the Project Map are offered
+  even when they are empty.
+
+3D views, schedules, indexes and lists hold no elements and are not offered. View Map
+folders are not a place either. The item GUIDs survive reopening the project. A missing
+item is an invalid test, also for negative tests and empty populations.
+
+**Operators.** `is` matches the item and everything under it, at any depth. `is directly in`
+matches only what is directly in the chosen group: the layouts of a subset without those of
+its nested subsets. Nothing is directly in a layout, a worksheet or the main database. `is not` and
+`is not directly in` are their exact opposites and so match every other database.
+
+**Membership.** An element belongs to one database, the one `GetContainingDatabases`
+returns. A section also shows model elements of the main database; these do not match it.
+
+**Stories.** Stories have no databases of their own: the 2D and 3D elements of every story
+are in the main database. They are therefore not offered. Test the built-in property
+`General Parameters / Home Story Number` instead, which works for 2D elements too.
+
+**Name and ID.** Both use `TextTest` on the item the element is on, as shown in the
+Navigator. The names of groups are not tested. The main database has the name
+`Main Database`, without the explanation in its label, and an empty ID.
+
+**Default scope.** A search without a database condition covers the main database only. One
+database condition anywhere in the query ends this default: the search then covers every
+database where the whole expression can match. In `(Worksheet A AND Text) OR Line`, the second
+part has no database condition, so it finds the lines of every database. Add
+`Main Database` to that part to limit it. The default only decides where a search looks. It is
+not a condition, so it never drops supplied elements.
+
+**Reads.** A query with a database condition reads both Navigator trees once, then the
+database of each candidate in one call. Per-element errors stay evaluation errors, including
+for negative tests. Queries without a database condition make none of these reads.
+
+Archicad cannot list some viewpoints that were never opened, such as a section that was just
+created through the API. The search then raises `BatchOperationError` naming the database. It
+does not return an incomplete result. Open the viewpoint once, or exclude it. This also affects
+an OR in which only some parts have a database condition, because it searches every database.
+
+The public `ProjectDatabases` and `DatabaseItemInfo` snapshots and the `DatabaseInfo`,
+`DatabaseNameInfo` and `DatabaseReferenceIdInfo` descriptors also support offline catalogues.
 
 ## Validation
 
@@ -292,7 +350,7 @@ Default listing arguments are:
 
 | Setting | Default |
 | --- | --- |
-| Databases | Main/floor-plan database, explicitly identified by GUID `d5d16dd4-093f-4674-895d-410d634d8c7e` |
+| Databases | Main database, explicitly identified by GUID `d5d16dd4-093f-4674-895d-410d634d8c7e`. With a [database condition](#databases), every database where the query can match |
 | Filters | `IncludeSubElemObjects` and `IsIndependent` |
 
 The default is independent of the active window. No additional visibility or
@@ -302,9 +360,8 @@ queried: independence is not a general exclusion of every hierarchical child.
 The existing keyword arguments `databases=` and `filters=` are advanced listing
 overrides. `None` selects the respective default. A supplied sequence replaces
 that default; it is not merged with it. Empty sequences are forwarded to Tapir,
-so they should not be used as a synonym for a documented default. The supported
-first-release query workflow is floor-plan search. Cross-database predicates,
-provenance, and mixed-branch scope semantics remain deferred.
+so they should not be used as a synonym for a documented default. Supplied databases also
+replace those that database conditions name; the conditions themselves still apply.
 
 The engine derives a safe element-type upper bound from the expression. AND
 intersects bounds; OR unions them, with an unrestricted alternative making the
@@ -336,7 +393,7 @@ duplicates. Successful slots hold matching element IDs; `FILTERED` slots are
 non-matches; `ERROR` slots retain failures and their causes. Use `.successes`
 for the matching values.
 
-Supplied filtering does not collect a new population, apply the floor-plan
+Supplied filtering does not collect a new population, apply the main-database
 listing default, or change selection. Neither search method changes selection.
 
 Invalid queries and query-wide failures raise from all methods. This includes
@@ -361,7 +418,7 @@ validate_query_version(loaded.schema_version)
 assert loaded == query
 ```
 
-The current `QUERY_SCHEMA_VERSION` is `"1.0"`. Compatibility requires a valid
+The current `QUERY_SCHEMA_VERSION` is `"1.1"`, which added the database predicates. Compatibility requires a valid
 nonnegative `major.minor` string, the same major, and an equal or older minor.
 Malformed versions raise `ValueError`; unsupported versions raise
 `UnsupportedQueryVersionError`.

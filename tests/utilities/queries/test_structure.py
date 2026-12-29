@@ -213,7 +213,7 @@ def test_json_schema_exposes_recursive_nodes_and_typed_operator_choices():
     definitions = schema["$defs"]
 
     assert schema["properties"]["schema_version"]["type"] == "string"
-    assert schema["properties"]["schema_version"]["default"] == "1.0"
+    assert schema["properties"]["schema_version"]["default"] == "1.1"
     assert set(schema["properties"]["where"]["discriminator"]["mapping"]) == {
         "all",
         "any",
@@ -224,6 +224,9 @@ def test_json_schema_exposes_recursive_nodes_and_typed_operator_choices():
         "layer_name",
         "layer_combination",
         "layer_combination_name",
+        "database",
+        "database_name",
+        "database_reference_id",
     }
     assert "Negate" not in definitions
     for name in ("PropertyPredicate", "ClassificationPredicate"):

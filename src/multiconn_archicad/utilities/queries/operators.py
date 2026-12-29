@@ -33,6 +33,13 @@ class GuidOperator(StrEnum):
     IS_NOT = "is not"
 
 
+class DatabaseOperator(StrEnum):
+    IS = "is"
+    IS_NOT = "is not"
+    IS_DIRECTLY_IN = "is directly in"
+    IS_NOT_DIRECTLY_IN = "is not directly in"
+
+
 class CollectionOperator(StrEnum):
     IS = "is"
     CONTAINS = "contains"

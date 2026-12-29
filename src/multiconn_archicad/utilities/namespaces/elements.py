@@ -60,7 +60,8 @@ class ElementUtilities:
         """Search Archicad, returning unique proven matches in listing order.
 
         Safe type restrictions narrow listing without rewriting the query.
-        Scope defaults to the main/floor-plan database unless databases are supplied.
+        A query without a database condition searches the main database (3D and floor plan).
+        With one, it searches every database where it can match. Supplied databases replace both.
         Ordinary per-element evaluation failures are omitted. Invalid queries
         (including unsupported versions or absent property references), listing/
         command failures, and unexpected bugs raise. Use find_elements_result()
@@ -83,9 +84,9 @@ class ElementUtilities:
         Query-wide failures raise, even when no candidates can match. Neither
         search method changes selection or reports elements outside listing scope.
         """
-        builder = prepare_query_execution(self._api, query)
-        candidates = list_query_candidates(self._api, query, databases=databases, filters=filters)
-        return execute_query_candidates(self._api, query, candidates, builder)
+        prepared = prepare_query_execution(self._api, query)
+        candidates = list_query_candidates(self._api, prepared, databases=databases, filters=filters)
+        return execute_query_candidates(self._api, prepared, candidates)
 
     def filter_elements_by_query_result(
         self, elements: Sequence[ElementIdLike], query: Query
@@ -93,12 +94,13 @@ class ElementUtilities:
         """Filter supplied elements with one outcome per input, preserving duplicates.
 
         Matches contain element IDs, non-matches are FILTERED, and per-element
-        failures remain ERROR slots. Query-wide failures still raise. Empty
+        failures remain ERROR slots. The main-database default is only about
+        what a search lists, so it does not drop supplied elements. Query-wide failures still raise. Empty
         populations validate the query without reading element values.
         """
         candidates = normalize_element_ids(elements)
-        builder = prepare_query_execution(self._api, query)
-        result = execute_query_candidates(self._api, query, candidates, builder)
+        prepared = prepare_query_execution(self._api, query)
+        result = execute_query_candidates(self._api, prepared, candidates)
         slots_by_guid = {
             element.elementId.guid: slot for element, slot in zip(result.candidates, result.outcomes.slots)
         }

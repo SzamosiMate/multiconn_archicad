@@ -39,19 +39,31 @@ from .operators import (
     BooleanOperator,
     ClassificationOperator,
     CollectionOperator,
+    DatabaseOperator,
     EnumOperator,
     GuidOperator,
     NumberOperator,
     TextOperator,
 )
-from .sources import (CLASSIFICATION_FIELDS, CLASSIFICATION_VALUES, ATTRIBUTE_CHOICES, ELEMENT_LAYER_INDICES, LAYER_COMBINATIONS, PROPERTY_VALUES, TYPE_MEMBERSHIP)
+from .project_databases import DatabaseItemInfo, ProjectDatabases
+from .sources import (
+    ATTRIBUTE_CHOICES,
+    CLASSIFICATION_FIELDS,
+    CLASSIFICATION_VALUES,
+    DATABASE_BY_ELEMENT,
+    ELEMENT_LAYER_INDICES,
+    LAYER_COMBINATIONS,
+    PROJECT_DATABASES,
+    PROPERTY_VALUES,
+    TYPE_MEMBERSHIP,
+)
 from .layer_data import LayerAttribute
 from .validation import FieldCheck, QueryValidationContext, QueryValidationIssue
 from .versioning import QUERY_SCHEMA_VERSION
 
 if TYPE_CHECKING:
     from .catalogue import QueryFieldCatalogue
-    from .fields import ClassificationInfo, _LayerFieldInfo
+    from .fields import ClassificationInfo, _DatabaseFieldInfo, _LayerFieldInfo
 
 
 class _QueryModel(BaseModel):
@@ -657,8 +669,11 @@ PropertyTest: TypeAlias = Annotated[
 class _FieldPredicate(_QueryModel):
     """Test one field of an element."""
 
-    def candidates(self) -> Candidates:
-        """Bound the possible matches; most fields set no limit."""
+    def candidates(self, databases: ProjectDatabases | None = None) -> Candidates:
+        """Bound the possible matches; most fields set no limit.
+
+        ``databases`` is None when the query has no database condition.
+        """
         return Candidates()
 
 
@@ -881,6 +896,114 @@ class LayerCombinationNamePredicate(_LayerPredicate):
         )
 
 
+class DatabaseTest(TestModel):
+    """Compare the database an element is in with a selected item.
+
+    ``is`` includes everything under a group. ``is directly in`` leaves out nested groups.
+    """
+
+    kind: Literal["database"] = "database"
+    operator: DatabaseOperator
+    value: UUID
+
+    def evaluate(self, item: DatabaseItemInfo | None, databases: ProjectDatabases) -> BatchSlot[bool]:
+        """Test an item, or None for a database that the Navigator does not show."""
+        match self.operator:
+            case DatabaseOperator.IS | DatabaseOperator.IS_NOT:
+                matched = item is not None and databases.is_in(item, self.value)
+            case DatabaseOperator.IS_DIRECTLY_IN | DatabaseOperator.IS_NOT_DIRECTLY_IN:
+                matched = item is not None and item.parent_id == self.value
+            case _:
+                assert_never(self.operator)
+        negative = self.operator in (DatabaseOperator.IS_NOT, DatabaseOperator.IS_NOT_DIRECTLY_IN)
+        return BatchSlot.success(not matched if negative else matched)
+
+
+class _DatabasePredicate(_FieldPredicate, ABC):
+    """Find the item an element is on; concrete predicates test that item."""
+
+    kind: str
+    test: TestModel
+
+    @abstractmethod
+    def _evaluate_item(self, item: DatabaseItemInfo | None, databases: ProjectDatabases) -> BatchSlot[bool]: ...
+
+    def validate_fields(
+        self, context: QueryValidationContext, location: tuple[str | int, ...] = ("where",)
+    ) -> tuple[QueryValidationIssue, ...]:
+        return context.check_builtin(self.kind, self.test, location)
+
+    def candidates(self, databases: ProjectDatabases | None = None) -> Candidates:
+        """Limit the search to databases with a matching item."""
+        if databases is None:
+            return Candidates()
+        return Candidates(
+            databases=frozenset(
+                item.database_id
+                for item in databases.locations
+                if item.database_id is not None and self._evaluate_item(item, databases).value
+            )
+        )
+
+    def field_references(self) -> tuple[Mapping[str, object], ...]:
+        return ({"kind": self.kind},)
+
+    def prepare(self, builder: ContextBuilder, *, fields: QueryFieldCatalogue | None = None) -> None:
+        builder.require(PROJECT_DATABASES, None)
+        builder.require(DATABASE_BY_ELEMENT, None)
+        if fields is not None:
+            field = fields.resolve({"kind": self.kind})
+            if field is not None:
+                builder.provide(PROJECT_DATABASES, None, cast("_DatabaseFieldInfo[Any]", field).databases)
+
+    def evaluate(self, context: EvaluationContext, element_id: UUID, *, path: str = "where") -> BatchSlot[bool]:
+        databases = context.data(PROJECT_DATABASES)[None]
+        database = context.data(DATABASE_BY_ELEMENT)[None][element_id]
+        if database.is_error:
+            return BatchSlot.failure(BatchError.aggregate((database.error,), context=f"{path}.test (element database)"))
+        return self._evaluate_item(databases.item_of_database(database.value), databases)
+
+
+class DatabasePredicate(_DatabasePredicate):
+    """Compare the element's database with a selected item or group."""
+
+    kind: Literal["database"] = "database"
+    test: DatabaseTest
+
+    def _evaluate_item(self, item: DatabaseItemInfo | None, databases: ProjectDatabases) -> BatchSlot[bool]:
+        return self.test.evaluate(item, databases)
+
+
+class _DatabaseTextPredicate(_DatabasePredicate):
+    """Apply a text test to the item an element is on, not to the groups above it."""
+
+    test: TextTest
+
+    @abstractmethod
+    def _text(self, item: DatabaseItemInfo) -> str: ...
+
+    def _evaluate_item(self, item: DatabaseItemInfo | None, databases: ProjectDatabases) -> BatchSlot[bool]:
+        return self.test.evaluate("" if item is None else self._text(item))
+
+
+class DatabaseNamePredicate(_DatabaseTextPredicate):
+    """Test the name of the viewpoint or layout, or ``Main Database``."""
+
+    kind: Literal["database_name"] = "database_name"
+
+    def _text(self, item: DatabaseItemInfo) -> str:
+        return item.name
+
+
+class DatabaseReferenceIdPredicate(_DatabaseTextPredicate):
+    """Test the ID that the Navigator shows before that name. The main database has none."""
+
+    kind: Literal["database_reference_id"] = "database_reference_id"
+
+    def _text(self, item: DatabaseItemInfo) -> str:
+        return item.reference_id
+
+
 class ElementTypePredicate(_FieldPredicate):
     """Match one or more Archicad element types."""
 
@@ -893,7 +1016,7 @@ class ElementTypePredicate(_FieldPredicate):
         """Require no metadata: Pydantic already checked element-type choices."""
         return ()
 
-    def candidates(self) -> Candidates:
+    def candidates(self, databases: ProjectDatabases | None = None) -> Candidates:
         """Only the declared types can satisfy this predicate."""
         return Candidates(types=frozenset(self.test.types))
 
@@ -926,9 +1049,9 @@ class AllOf(_QueryModel):
             for issue in child.validate_fields(context, (*location, "items", index))
         )
 
-    def candidates(self) -> Candidates:
+    def candidates(self, databases: ProjectDatabases | None = None) -> Candidates:
         """Intersect the limits of the children."""
-        return reduce(and_, (child.candidates() for child in self.items))
+        return reduce(and_, (child.candidates(databases) for child in self.items))
 
     def field_references(self) -> tuple[Mapping[str, object], ...]:
         """Collect every child's metadata references, even for impossible branches."""
@@ -963,9 +1086,9 @@ class AnyOf(_QueryModel):
             for issue in child.validate_fields(context, (*location, "items", index))
         )
 
-    def candidates(self) -> Candidates:
+    def candidates(self, databases: ProjectDatabases | None = None) -> Candidates:
         """Unite the limits; a child without a limit removes it."""
-        return reduce(or_, (child.candidates() for child in self.items))
+        return reduce(or_, (child.candidates(databases) for child in self.items))
 
     def field_references(self) -> tuple[Mapping[str, object], ...]:
         """Collect every child's metadata references, regardless of Boolean semantics."""
@@ -992,6 +1115,9 @@ Predicate: TypeAlias = Annotated[
     | LayerNamePredicate
     | LayerCombinationPredicate
     | LayerCombinationNamePredicate
+    | DatabasePredicate
+    | DatabaseNamePredicate
+    | DatabaseReferenceIdPredicate
     | AllOf
     | AnyOf,
     Field(discriminator="kind"),

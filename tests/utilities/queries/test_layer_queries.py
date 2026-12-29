@@ -34,7 +34,7 @@ from multiconn_archicad.utilities.queries import (
 from multiconn_archicad.utilities.queries.editing import QueryRow, QueryRows, build_query
 from multiconn_archicad.utilities.queries.sources import ELEMENT_LAYER_INDICES, LAYER_COMBINATIONS
 
-from .support import BAD, SHORT, SLAB, TALL, UNAVAILABLE, UNDEFINED, element, guids
+from .support import BAD, SHORT, SLAB, TALL, UNAVAILABLE, UNDEFINED, element, guids, set_navigator_trees
 
 pytestmark = pytest.mark.unit
 
@@ -206,6 +206,7 @@ def test_browse_reads_each_attribute_type_once_and_scoped_refresh_avoids_unrelat
     api = layer_project.api
     api.official.basic.get_product_info.return_value.version = 29
     api.official.classification.get_all_classification_systems.return_value = []
+    set_navigator_trees(api)
     catalogue = api.utilities.element.discover_query_fields()
     assert [entry.field.name for entry in catalogue.browse_fields() if entry.group_path == ("Layer",)] == [
         "Layer",

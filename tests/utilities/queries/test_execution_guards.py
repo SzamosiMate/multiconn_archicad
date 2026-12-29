@@ -145,7 +145,7 @@ def test_query_wide_failures_raise_from_every_applicable_entrypoint(project, ent
 @pytest.mark.parametrize(
     "entry", ["find_elements", "find_elements_result", "filter_elements_by_query_result", "filter_elements_by_query"]
 )
-@pytest.mark.parametrize("version", ["1.1", "2.0", "0.9", "invalid"])
+@pytest.mark.parametrize("version", ["1.2", "2.0", "0.9", "invalid"])
 def test_version_rejection_precedes_io_even_for_empty_or_impossible_populations(project, entry, version):
     query = Query(
         schema_version=version,

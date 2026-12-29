@@ -19,7 +19,8 @@ for entry in fields.browse_fields():
 ```
 
 The combined `QueryFieldCatalogue` contains built-in element types, properties,
-classification systems, and the four fields in the Layer group.
+classification systems, the four fields in the Layer group, and the three in the
+Database group.
 `resolve(reference)` returns a descriptor or `None`.
 Use the descriptor's JSON-friendly `reference`, not its label, for identity.
 Display grouping is separate from resolution.
@@ -29,6 +30,11 @@ with an attribute GUID as `const` and its name as `title`. Save the GUID operand
 the fixed field reference contains only `kind`. Their name variants use the
 ordinary text inputs and operators. Refreshing rows discovers only the required
 attribute types, once each, and retains missing saved operands for validation.
+
+The Database descriptor offers its choices the same way, with an item GUID as `const` and
+its path as `title`. The main database comes first. For a tree picker, use `items`, or
+`items` in `describe()`: each has its parent, children, ID, name and the `label` to show,
+and `database_id` is null for a group. Two items can have the same path, so keep the GUID.
 
 To refresh fields already referenced by a saved or incomplete draft, pass its
 rows to `api.utilities.element.discover_query_fields(draft.rows)`. This discovers
@@ -217,7 +223,7 @@ assert loaded.rows[0].predicate == wall_row.predicate
 assert loaded.rows[0].row_id != wall_row.row_id
 ```
 
-Drafts and executable queries share `schema_version`, currently `"1.0"`.
+Drafts and executable queries share `schema_version`, currently `"1.1"`.
 Draft JSON is not executable-query JSON. Keep the draft when the user needs to
 resume editing, and compile it when execution is requested.
 
