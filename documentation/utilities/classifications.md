@@ -100,7 +100,8 @@ These rules were confirmed by the user against Archicad on 2026-11-01.
 Presence tests omit `value` entirely; supplying even `null` is rejected. Other
 operators require a UUID. Serialization omits the absent operand, so presence
 tests round-trip through JSON. The field schema adds available item choices using
-`oneOf` entries with UUID constants and code/name titles. Unknown operators,
+`oneOf` entries with UUID constants and code/name titles. Editors get the same items as a
+[tree](element_query_editing.md#input-kinds). Unknown operators,
 extra fields and malformed UUIDs fail Pydantic validation. A UUID outside the
 selected system raises `InvalidClassificationTestError`. Empty systems still
 support presence tests, but have no valid item operands.

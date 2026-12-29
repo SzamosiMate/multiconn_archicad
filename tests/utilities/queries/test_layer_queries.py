@@ -12,7 +12,9 @@ from multiconn_archicad.models.tapir import types as tapir
 from multiconn_archicad.utilities.queries import (
     AllOf,
     AnyOf,
+    ChoiceInput,
     ContextBuilder,
+    InputChoice,
     LayerAttribute,
     LayerInfo,
     LayerNameInfo,
@@ -194,12 +196,9 @@ def test_dropdown_choices_save_guid_and_display_name(field):
     inputs = field.describe_test_inputs({})
     operator, value = inputs.fields
     assert operator.required and value.required
-    choices = value.schema["oneOf"]
-    assert choices == [{"const": str(item.guid), "title": item.name} for item in field.attributes]
-    chosen = choices[0]
-    assert field.create_test(operator="is", value=chosen["const"]).value == field.attributes[0].guid
-    value.schema.clear()
-    assert field.describe_test_inputs({}).fields[1].schema["oneOf"]
+    assert isinstance(value, ChoiceInput)
+    assert value.choices == tuple(InputChoice(str(item.guid), item.name) for item in field.attributes)
+    assert field.create_test(operator="is", value=value.choices[0].value).value == field.attributes[0].guid
 
 
 def test_browse_reads_each_attribute_type_once_and_scoped_refresh_avoids_unrelated_reads(layer_project):

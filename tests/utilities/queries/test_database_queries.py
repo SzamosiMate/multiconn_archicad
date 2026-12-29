@@ -22,6 +22,7 @@ from multiconn_archicad.utilities.queries import (
     Query,
     QueryValidationError,
     TextTest,
+    TreeChoice,
 )
 from multiconn_archicad.utilities.queries.editing import QueryRow, QueryRows, build_query
 
@@ -450,6 +451,17 @@ def test_browse_offers_one_shared_tree_with_paths(project):
         "Layout Book / Masters / A4",
     ]
     assert choices["Layout Book / A Plans"] == str(SUBSET)
+
+    tree = entries[0].describe_test_inputs({}).fields[1]
+    assert [root.label for root in tree.roots] == [title for title in choices if " / " not in title]
+    plans = next(choice for choice in tree.roots[-1].children if choice.value == str(SUBSET))
+    stairs = TreeChoice(str(DETAIL_PLAN), "A.D.01 Stairs")
+    assert plans == TreeChoice(
+        str(SUBSET),
+        "A Plans",
+        (TreeChoice(str(PLAN), "A.01 Ground Floor"), TreeChoice(str(NESTED), "A.D Details", (stairs,))),
+    )
+
     described = {item["item_id"]: item for item in entries[0].describe()["items"]}
     assert described[str(SUBSET)]["children"] == [str(PLAN), str(NESTED)]
     assert described[str(SUBSET)]["database_id"] is None

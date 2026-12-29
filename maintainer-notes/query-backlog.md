@@ -1,54 +1,66 @@
 # Query and result-container backlog
 
-Consolidated on 2026-12-01 from the older query and multiple-population plans.
+Consolidated on 2026-12-01 from the older query and multiple-population plans, and
+updated on 2026-12-29.
 This is a maintainer backlog, not a supported-feature list or authorization to
 implement it. Current behavior belongs in the
 [query reference](../documentation/utilities/element_query_reference.md) and
 [batch guide](../documentation/utilities/batch_results.md).
 
+## Order of work
+
+Agreed on 2026-12-27: exact and branch IFC tests, and waiting for Tapir with the property
+work. The [explicit input kinds](query-input-kinds-plan.md) are done. The rest is the proposed
+design. Evidence:
+[databases and typed reads](research/query-databases-and-typed-reads-2026-12-27.md).
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| 1 | IFC class predicate | Exact and branch tests work for both returned classes |
+| Waits for Tapir | Exact String-list and multi-choice reads | `["A; B", "C"]`, `["A", "B", "C"]`, `[]` and `[""]` are told apart |
+| Waits for Tapir | Property-state tests | Every row of the state table is covered, and AND/OR with ordinary tests works |
+
+Raise the one minimum version instead of keeping code for older Tapir versions. The property
+steps raise it again, to the release with the [requested read](tapir-requests-2026-12-27.md).
+
 ## Structured collection reads
 
-The current flattened string read cannot distinguish a literal `; ` inside an
-item from the separator between items. It also cannot distinguish an empty list
-from a single empty-string item. String lists and multi-enums use the documented
-no-semicolon assumption; numeric lists have unambiguous canonical numeric tokens.
+Deferred until Tapir has [one exact property read](tapir-requests-2026-12-27.md). Today it would
+take two commands: the typed one keeps list items and states apart, but rounds numbers, returns
+radians and cannot read GUIDs. Combining them now would mean replacing that code later.
 
-General string/enum collection support needs a separately specified upstream
-response that preserves item boundaries and empty values. Keep existing public
-string-returning helpers; add an appropriate query source/adapter and version
-gate if that capability becomes available. Do not guess missing boundaries or
-introduce per-element calls as a substitute.
+The new read removes the no-semicolon assumption and the ambiguity between an empty list and
+a single empty item. Keep existing public string-returning helpers. Users see and save the
+localized option label, as today.
 
 See [property-type evidence](research/property-types-2026-11-16.md).
 
-## Property-state criteria
+## Property-state tests
 
-Do not advertise `has default value`, `has custom value`, `available`,
-`not available`, `is undefined`, or `is not undefined` as executable query tests.
-The reviewed API does not reliably supply the distinct states required.
-Existing handling of unavailable/undefined reads is not that capability.
-Reconsider only with evidence of a suitable read contract.
+Deferred with the reads above; the same Tapir change supplies the states. The tests have no
+operand and supplement a property's normal tests.
 
-## Database membership and candidate scope
+| Read result | available | is undefined | has default value | has custom value |
+| --- | --- | --- | --- | --- |
+| `normal`, `isDefault` true | true | false | true | false |
+| `normal`, `isDefault` false | true | false | false | true |
+| `userUndefined`, `isDefault` true | true | true | true | false |
+| `userUndefined`, `isDefault` false | true | true | false | true |
+| `notAvailable` | false | false | false | false |
 
-The supported default remains the main/floor-plan database. A future database
-predicate needs conservative type/database bounds and retained provenance:
+`not available` is the opposite of `available`. `is not undefined` is the opposite of
+`is undefined`, except that it is also false for an unavailable property. A property that
+could not be evaluated is an error, not unavailable. Ordinary comparisons do not change.
 
-- AND intersects bounds; OR unions them. An unrestricted branch must not lose
-  valid candidates, and the complete original predicate tree is still evaluated.
-- Omitted database conditions retain floor-plan meaning. In
-  `(Worksheet A AND Fill) OR Wall`, collect fills from Worksheet A and walls
-  from the floor plan. One final global fallback is insufficient.
-- Resolve symbolic database/view choices once per execution. A saved view is
-  not a unique element database; placement, source view, and folder membership
-  are separate relationships.
-- Before exposing named section/elevation behavior, compare typed and untyped
-  listing. Owner-GUID substitution after typed filtering can affect safe bounds.
+The new tests need a new minor query schema version.
+Archicad offers them only for user-defined properties; offering them for built-ins too is open.
 
-The recorded use cases are fills from selected worksheets and drawings linked
-to source views under a View Map folder. They do not make a database picker or
-predicate a requirement for the current release.
-See [listing and filter observations](research/query-listing-scope.md).
+## IFC class
+
+Offer exact and branch tests, as for classifications, on the element's class and on its
+type object's class. `GetIFCTypeOfElements` returns both. No command returns the class
+hierarchy, so the library must include one. Open: which IFC schema version it follows.
+An empty class is a value: it matches negative tests and "has no value".
 
 ## Verification still worth doing
 
@@ -62,6 +74,14 @@ See [listing and filter observations](research/query-listing-scope.md).
   restored drafts, metadata refresh, and public examples together. The old plan's
   proposal to implement descriptors/editor integration is superseded by the
   existing [editor API](../documentation/utilities/element_query_editing.md).
+- Check that a saved section and interior elevation can be listed after reopening the
+  project, without opening them. Elevations, layouts and details can. New, never-opened
+  ones cannot, and a database search then raises an error. A Tapir fix is ready for them.
+- Time a search of every database, such as "not in the main database" or an OR with a database
+  condition in one part, in a project with hundreds of databases. Projects
+  with up to 17 took about 0.3 s.
+- Find the property that crashed Archicad 27 and 28 on 2026-12-26 during a bulk read of
+  built-in values. The typed read uses the same Archicad function. Use a disposable instance.
 - Profile real workloads before changing batching or filter pushdown. Preserve
   error aggregation, duplicates, ordering, and default scope.
 
@@ -69,15 +89,17 @@ See [listing and filter observations](research/query-listing-scope.md).
 
 | Idea | Decision needed before implementation |
 | --- | --- |
+| Main database for each OR part | Decided on 2026-12-29: no. Any database condition ends the default for the whole query. A default for each part needed hidden conditions, and searches and supplied elements could disagree. |
+| Stories as database choices | Decided on 2026-12-29: they have no databases, so one main database item replaces them. Consider a separate Home Story field with story choices if the number property proves awkward. |
+| Drawings by the view they show | Decided on 2026-12-27: useful but narrow, and not part of the queries. |
 | Native filter predicates | Separate scope-expanding listing switches from per-element filters; keep OR candidate collection conservative. |
 | Inside marquee | Define intersection/containment, view/story context, and no-marquee behavior. |
-| IFC IDs and type | Check existing built-in properties first; descendant matching needs hierarchy evidence. |
-| IFC Type Product/assignment | Distinguish returned IFC class from assignment semantics and check a suitable Tapir interface. |
+| IFC assignment | `GetIFCAssignments` reads the whole project and needs Archicad 28. Find a use case first. |
 | GDL/arbitrary IFC fields | Establish project-wide discovery rather than assuming per-element reads supply a field catalogue. |
-| Home Story, Renovation Status, Design Option, Hotlink Source | Compare existing property/attribute discovery before adding a new predicate family. |
 
-Layer and saved layer-combination predicates are already implemented; they are
-not pending work from the older plan.
+Database, layer and saved layer-combination predicates are already implemented. IFC IDs, Home
+Story, Renovation Status, Design Option and Hotlink Source are already offered as
+properties. None of these is pending work.
 
 ## Result-container boundaries
 

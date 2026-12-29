@@ -13,6 +13,7 @@ from multiconn_archicad.utilities.queries import (
     CollectionOperator,
     IntegerListTest,
     InvalidPropertyTestError,
+    ListInput,
     PropertyInfo,
     PropertyPredicate,
     PropertyTest,
@@ -205,10 +206,9 @@ def test_real_list_inputs_preserve_item_units_for_every_operator(measure, unit, 
         assert "x-unit" not in item_schema and "description" not in item_schema
 
     inputs = info.describe_test_inputs({"operator": operator.value})
-    value_schema = next(item.schema for item in inputs.fields if item.name == "value")
-    operand_schema = value_schema["items"]
-    assert operand_schema.get("x-unit") == unit
-    assert operand_schema.get("description") == guidance
+    assert inputs.fields[1] == ListInput(
+        name="value", label="Value", item_kind="number", unit=unit, description=guidance
+    )
     value = (1.25, 2.5)
     assert info.create_test(operator=operator, value=value).model_dump(mode="json") == {
         "kind": "real_list",
@@ -221,11 +221,10 @@ def test_real_list_unit_annotations_do_not_leak_between_fields_or_into_model_sch
     registry = Registry.from_union(PropertyTest)
     length = PropertyInfo(property_details(propertyCollectionType="List", propertyMeasureType="Length"), registry)
     angle = PropertyInfo(property_details(propertyCollectionType="List", propertyMeasureType="Angle"), registry)
-    length_inputs = length.describe_test_inputs({"operator": "is"})
-    length_inputs.fields[1].schema["items"]["x-unit"] = "changed"
+    length.test_schema()["properties"]["value"]["items"]["x-unit"] = "changed"
 
     assert length.test_schema()["properties"]["value"]["items"]["x-unit"] == "m"
-    assert angle.describe_test_inputs({"operator": "contains"}).fields[1].schema["items"]["x-unit"] == "°"
+    assert angle.test_schema()["properties"]["value"]["items"]["x-unit"] == "°"
     item_schema = RealListTest.model_json_schema()["properties"]["value"]["items"]
     assert "x-unit" not in item_schema and "description" not in item_schema
 
@@ -292,11 +291,13 @@ def test_typed_list_schemas_drafts_and_queries_agree(family, value_type, item, o
     data = {"operator": operator.value, "value": value}
     schema_before = json.dumps(info.test_schema(), sort_keys=True)
     description = info.describe_test_inputs(data)
-    operand = description.fields[1].schema
-    item_type = {"String": "string", "Integer": "integer", "Real": "number"}[value_type]
-    assert operand["type"] == "array"
-    assert operand["items"]["type"] == item_type
-    assert not operand.get("uniqueItems", False)
+    operand = description.fields[1]
+    assert isinstance(operand, ListInput)
+    assert (operand.item_kind, operand.integer) == {
+        "String": ("text", False),
+        "Integer": ("number", True),
+        "Real": ("number", False),
+    }[value_type]
     test = info.create_test(**data)
     query = Query(where=PropertyPredicate(field_id=info.property_id, test=test))
     payload = query.model_dump(mode="json")

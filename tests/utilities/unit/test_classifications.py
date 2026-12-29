@@ -25,6 +25,8 @@ from multiconn_archicad.utilities.queries import (
     ClassificationTest,
     FieldCatalogue,
     InvalidClassificationTestError,
+    TreeChoice,
+    TreeChoiceInput,
 )
 from tests.utilities.queries.classification_support import (
     CHILD,
@@ -113,9 +115,13 @@ def test_input_description_resolves_active_operands_without_changing_the_draft(a
     assert tuple(spec.name for spec in description.fields) == visible
     assert all(spec.required for spec in description.fields)
     assert description.forbidden_fields == forbidden
-    assert description.definitions["ClassificationOperator"]["enum"] == list(field.operators())
+    assert [choice.value for choice in description.fields[0].choices] == list(field.operators())
     if "value" in visible:
-        assert {"const": str(CHILD), "title": "Wall"} in description.fields[1].schema["oneOf"]
+        wall = TreeChoice(str(CHILD), "Wall", (TreeChoice(str(GRANDCHILD), "Partition"),))
+        slab = TreeChoice(str(LEAF), "Slab / Slabs")
+        assert description.fields[1] == TreeChoiceInput(
+            name="value", label="Value", roots=(TreeChoice(str(ROOT), "Elements", (wall, slab)),)
+        )
     assert data == original
 
 

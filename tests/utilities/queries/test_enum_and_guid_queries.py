@@ -14,7 +14,9 @@ from multiconn_archicad.utilities.queries import (
     EnumTest,
     GuidOperator,
     GuidTest,
+    InputChoice,
     InvalidPropertyTestError,
+    MultiChoiceInput,
     MultiEnumTest,
     PropertyCatalogue,
     PropertyInfo,
@@ -270,28 +272,30 @@ def test_metadata_schema_enforces_choice_labels_and_collection_operands(operator
     assert Draft202012Validator(schema).is_valid({"operator": operator, "value": value}) is valid
 
 
+COLOURS = MultiChoiceInput(
+    name="value", label="Value", choices=tuple(InputChoice(label, label) for label in ("Red", "Blue", "Light Blue"))
+)
+
+
 @pytest.mark.parametrize(
-    "operator, value, operand_type",
+    "operator, value",
     [
-        ("is", ["Blue", "Red"], "array"),
-        ("contains", ["Red", "Blue"], "array"),
-        ("does not contain", ["Blue"], "array"),
+        ("is", ["Blue", "Red"]),
+        ("contains", ["Red", "Blue"]),
+        ("does not contain", ["Blue"]),
     ],
 )
-def test_operator_specific_inputs_keep_metadata_choices_and_compile_drafts(operator, value, operand_type):
+def test_operator_specific_inputs_keep_metadata_choices_and_compile_drafts(operator, value):
     info = PropertyInfo(enum_details("MultipleChoiceEnumeration"), Registry.from_union(PropertyTest))
     data = {"operator": operator, "value": value}
     before = json.dumps(info.test_schema(), sort_keys=True)
     description = info.describe_test_inputs(data)
     operator_input, value_input = description.fields
     assert operator_input.required and value_input.required
-    assert value_input.schema["type"] == operand_type
-    choices = value_input.schema["items"] if operand_type == "array" else value_input.schema
-    assert choices["enum"] == ["Red", "Blue", "Light Blue"]
+    assert value_input == COLOURS
     row = QueryRow(predicate={**info.reference, "test": {"kind": "multi_enum", **data}})
     result = build_query(QueryRows(rows=[row]))
     assert result.query.where.test == info.create_test(**data)
-    value_input.schema.clear()
     assert json.dumps(info.test_schema(), sort_keys=True) == before
     assert data == {"operator": operator, "value": value}
 
@@ -300,8 +304,7 @@ def test_operator_specific_inputs_keep_metadata_choices_and_compile_drafts(opera
 def test_incomplete_multi_enum_input_always_describes_a_collection(data):
     info = PropertyInfo(enum_details("MultipleChoiceEnumeration"), Registry.from_union(PropertyTest))
     description = info.describe_test_inputs(data)
-    assert description.fields[1].schema["type"] == "array"
-    assert description.fields[1].schema["items"]["enum"] == ["Red", "Blue", "Light Blue"]
+    assert description.fields[1] == COLOURS
     assert data.get("operator") in (None, "unknown")
 
 
