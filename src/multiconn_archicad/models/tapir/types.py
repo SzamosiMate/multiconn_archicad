@@ -43,6 +43,14 @@ class AddOnViewpointTypeOrUndefined(Enum):
     UNDEFINED = "Undefined"
 
 
+class AddedCurtainWallPanelClass(APIModel):
+    classIndex: int = Field(
+        ...,
+        description="The number of the new panel class: 1 is the first panel class of the curtain wall.",
+    )
+    className: str = Field(..., description="The name of the new panel class.")
+
+
 class AlignTo(Enum):
     """The edge of the plan bounding boxes to align: left (smallest X), right (largest X), bottom (smallest Y), top (largest Y), centerX (the middle in X, so the elements line up on one vertical line) or centerY (the middle in Y, on one horizontal line)."""
     LEFT = "left"
@@ -849,7 +857,7 @@ class CalculationUnitAreaFormatUpdate(APIModel):
     decimals: int | None = Field(None, description="Number of decimals to display for area values.")
 
 
-class CameraSetData(APIModel):
+class CameraSetCreationData(APIModel):
     name: str = Field(
         ...,
         description="The name of the new Camera Set, as the navigator shows it.",
@@ -897,6 +905,12 @@ class ClassificationItemDetails(APIModel):
     name: str = Field(..., description="The display name of the classification item.")
     description: str = Field(..., description="The description of the classification item.")
     children: list[ClassificationItemDetails] | None = Field(None, description="A list of classification items.")
+
+
+class ClassificationItemMovePosition(Enum):
+    """Optional, last by default. The place among the children of the parent, or on the top level. Cannot be combined with previousClassificationItemId or nextClassificationItemId."""
+    FIRST = "first"
+    LAST = "last"
 
 
 class ClassificationSystemConflictPolicy(Enum):
@@ -1191,14 +1205,6 @@ class CurtainWallBoundaryFramePosition(Enum):
     INSIDE = "Inside"
 
 
-class CurtainWallClassFrameContourUpdate(APIModel):
-    """The contour of the frames of the class. Only the given keys are changed. a1 and a2 are each half of the frame width (a 60 mm wide frame has a1 and a2 of 0.03), b2 is the depth outside and b1 + b2 the whole depth."""
-    a1: float | None = Field(None, description="Contour width inside.", ge=0.0)
-    a2: float | None = Field(None, description="Contour width outside.", ge=0.0)
-    b1: float | None = Field(None, description="Contour length inside.", ge=0.0)
-    b2: float | None = Field(None, description="Contour length outside.", ge=0.0)
-
-
 class CurtainWallCrossingFrameType(Enum):
     """The diagonal frame of a pattern cell: none, or from the bottom left to the top right corner, or from the top left to the bottom right corner."""
     NONE = "None"
@@ -1207,19 +1213,6 @@ class CurtainWallCrossingFrameType(Enum):
 
 
 CurtainWallFlexibleIndex: TypeAlias = Annotated[int, Field(ge=0)]
-
-
-class CurtainWallFrameClassUpdate(APIModel):
-    classIndex: int | None = Field(
-        None,
-        description="The frame class to change: 4 is the first custom frame class of the curtain wall, 5 the second and so on (the classIndex of its frameClasses in GetDetailsOfElements). The built-in classes 0 to 3 have no class defaults here.",
-        ge=4,
-    )
-    className: str | None = Field(
-        None,
-        description="The name of the frame class to change, as the Curtain Wall Settings list it.",
-    )
-    frameContour: CurtainWallClassFrameContourUpdate | None = None
 
 
 class CurtainWallFrameContour(APIModel):
@@ -1314,6 +1307,12 @@ class CurtainWallMemberSettings(APIModel):
     )
 
 
+class CurtainWallPanelClassType(Enum):
+    """What the panels of a panel class are: Generic panels, or LibraryPart panels, GDL objects of a library part such as a door or sliding door panel (API_CWPanelType::objectType). LibraryPart needs the class to have a library part already, or libraryPartName or libraryPartIndex. Archicad 30 keeps no Generic panel class, also when it answers without an error: the item fails and the curtain wall is put back. Its plain panel is a library part as well, the one the classes of a new curtain wall have."""
+    GENERIC = "Generic"
+    LIBRARY_PART = "LibraryPart"
+
+
 class CurtainWallPatternCell(APIModel):
     """The panel and frame classes of one cell of the pattern unit of a curtain wall segment. Panel classes are numbered as Archicad numbers them: 0 is no panel (the cell is left empty), 1 is the first panel class of the curtain wall (as listed in the Curtain Wall Settings, from the favorite or the tool defaults), 2 the second and so on. Frame classes: 0 is no frame (the cell is merged with its neighbour), 1 the Division frame, 2 the Corner frame, 3 the Boundary frame, 4 the first custom frame class of the curtain wall, 5 the second and so on. Fields not given keep the default assignment of the cell."""
     columnIndex: int = Field(
@@ -1388,7 +1387,7 @@ class CurtainWallSegmentGeometry(APIModel):
 
 
 class CurtainWallSegmentType(Enum):
-    """Whether the segment is straight or an arc (API_CWSegmentType::segmentType). Omitted when Archicad reports it as invalid."""
+    """Whether the segment is straight or an arc (API_CWSegmentType::segmentType)."""
     LINE = "Line"
     ARC = "Arc"
 
@@ -1444,9 +1443,10 @@ class DesignOptionLinkType(Enum):
     LINKED_TO_DESIGN_OPTION = "LinkedToDesignOption"
 
 
-class DetailData(APIModel):
-    name: str = Field(..., min_length=1)
-    referenceId: str = Field(..., min_length=1)
+class DetailWorksheetCreationData(APIModel):
+    """The name and reference ID of a new Detail or Worksheet."""
+    name: str = Field(..., description="The name of the new viewpoint.", min_length=1)
+    referenceId: str = Field(..., description="The reference ID of the new viewpoint.", min_length=1)
 
 
 class FloorPlanPolygon(APIModel):
@@ -1629,7 +1629,7 @@ class DisplayValueEnumId(APIModel):
 
 
 class DistantAreaUncutSurfaceFillType(Enum):
-    """Method for displaying fills of uncut surfaces in the distant area. It reads back PenColor whatever is written (Archicad 27 and 30), so a write is refused (see distantAreaShadowFillId)."""
+    """Method for displaying fills of uncut surfaces in the distant area."""
     PEN_COLOR = "PenColor"
     MATERIAL_COLOR_SHADED = "MaterialColorShaded"
     MATERIAL_COLOR_NON_SHADED = "MaterialColorNonShaded"
@@ -1672,7 +1672,8 @@ class Document3DBoundaryDisplay(Enum):
     OVERRIDE_CONTOURS = "OverrideContours"
 
 
-class Document3DData(APIModel):
+class Document3DCreationData(APIModel):
+    """The name and reference ID of a new 3D Document."""
     name: str = Field(..., description="The name of the new 3D Document.", min_length=1)
     referenceId: str = Field(..., description="The reference ID of the new 3D Document.", min_length=1)
 
@@ -1774,6 +1775,14 @@ class DrawingContentBox(APIModel):
         ...,
         description="The full boundary box of the Drawing's content, independent of its frame, as returned by Archicad.",
     )
+
+
+class DrawingLinkContentType(Enum):
+    """What the drawing's content is (API_DrawingLinkInfo::idfTypeID): a drawing (of a view, a viewpoint or a DWG/DXF file), an image or a PDF. Read-only; absent when the link could not be read."""
+    DRAWING = "Drawing"
+    IMAGE = "Image"
+    PDF = "PDF"
+    UNDEFINED = "Undefined"
 
 
 class DrawingLinkType(Enum):
@@ -2691,6 +2700,13 @@ class Flag(Enum):
     OPEN = "Open"
 
 
+class GDLParameterReadBackOutcome(Enum):
+    """kept: the element holds the value given. changed: it holds another value, e.g. one the object's Parameter Script rounded or set back. unverifiable: the value read back cannot be compared with the one given (the parameters could not be read back, the parameter has no value, like a Title, or its type or array size is no longer the one written)."""
+    KEPT = "kept"
+    CHANGED = "changed"
+    UNVERIFIABLE = "unverifiable"
+
+
 class GDLParameterValueType(Enum):
     """The type of the parameter."""
     INTEGER = "Integer"
@@ -2806,7 +2822,7 @@ class AppCommand(APIModel):
     )
     opensDialog: bool = Field(
         ...,
-        description="The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window.",
+        description="The command opens a dialog: its menu text ends with an ellipsis, or it is one of Archicad's own commands that open one without, Edit > Element Settings > Tool Settings ('Wall Selection Settings' while a wall is selected), Edit > Check for inverted elements (an alert with its result), Document > Layout Book > New Master Layout and File > Info > Project Preview & Architect Credits in BIMx. An add-on's command without an ellipsis may open one too. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window.",
     )
 
 
@@ -3407,7 +3423,7 @@ class GraphicOverrideRuleReference(APIModel):
     )
     ruleGroupName: str | None = Field(
         None,
-        description="The name of the rule group to search the rule in. Left out: every rule group is searched.",
+        description="The name of the rule group to search the rule in. Left out: every rule group is searched. Archicad 25 and 26 have no rule groups and ignore it.",
     )
 
 
@@ -3883,6 +3899,12 @@ class InteriorElevationData(APIModel):
     )
 
 
+class PolygonEdge(APIModel):
+    """The edge of the interior elevation that the segment is linked to (API_SectionSegment::iePolygonEdge)."""
+    startCoordinate: Coordinate2D = Field(..., description="The first point of the edge.")
+    endCoordinate: Coordinate2D = Field(..., description="The last point of the edge.")
+
+
 class InteriorElevationStoryVisibility(Enum):
     """Which stories the interior elevation is shown on."""
     ALL = "All"
@@ -3959,7 +3981,7 @@ class KeynoteFolderModificationData(APIModel):
     reference: str | None = None
 
 
-class KeynoteItemData(APIModel):
+class KeynoteItemCreationData(APIModel):
     parentFolderId: KeynoteFolderId | None = Field(
         None, description="The parent folder. Optional; defaults to the root folder."
     )
@@ -3996,7 +4018,7 @@ class ContentField(Enum):
     REFERENCE = "Reference"
 
 
-class KeynoteLabelData(APIModel):
+class KeynoteLabelCreationData(APIModel):
     keynoteItemId: KeynoteItemId
     position: Coordinate2D = Field(..., description="The reference point of the label.")
     contentFields: list[ContentField] | None = Field(
@@ -4084,18 +4106,6 @@ class LayeredElementDimensions(APIModel):
     referenceLine: bool | None = Field(None, description="Dimension the reference line.")
 
 
-class LayoutCustomData(APIModel):
-    customSchemeKey: str
-    customSchemeName: str | None = None
-    customSchemeValue: str
-
-
-class LayoutCustomDataToSet(APIModel):
-    customSchemeKey: str | None = None
-    customSchemeName: str | None = None
-    customSchemeValue: str
-
-
 class LayoutParameters(APIModel):
     horizontalSize: float | None = None
     verticalSize: float | None = None
@@ -4116,6 +4126,18 @@ class LayoutParameters(APIModel):
         description="Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change.",
     )
     displayMasterLayoutBelow: bool | None = None
+
+
+class LayoutCustomData(APIModel):
+    customSchemeKey: str
+    customSchemeName: str | None = None
+    customSchemeValue: str
+
+
+class LayoutCustomDataToSet(APIModel):
+    customSchemeKey: str | None = None
+    customSchemeName: str | None = None
+    customSchemeValue: str
 
 
 class LayoutInsertionPosition(Enum):
@@ -4499,6 +4521,13 @@ class LibraryPartLocation(APIModel):
     isPackage: bool | None = None
     isLocal: bool | None = None
     isMissing: bool | None = None
+
+
+class LibraryPartMarker(Enum):
+    """Which marker of the element to change. Main (the default): the marker of a Window, Door, Skylight, Detail or Worksheet, the section marker of a Section, Elevation or Interior Elevation segment on the floor plan (its start, middle and end marker all take this library part). StoryHandle: the story handle marker of a Section, Elevation or Interior Elevation segment. Common: the common marker of an Interior Elevation."""
+    MAIN = "Main"
+    STORY_HANDLE = "StoryHandle"
+    COMMON = "Common"
 
 
 class LibraryPartMetadata(APIModel):
@@ -5220,7 +5249,10 @@ class Transition(APIModel):
     angle: float | None = None
     offsetY: float | None = None
     offsetZ: float | None = None
-    preferenceTableId: UUID | None = Field(None, description="Available from Archicad 29.")
+    preferenceTableId: UUID | None = Field(
+        None,
+        description="Available from Archicad 29.",
+    )
 
 
 class RigidSegment(APIModel):
@@ -5355,7 +5387,10 @@ class MEPPortConnectability(APIModel):
 
 
 class MEPPortModificationData(APIModel):
-    portId: UUID = Field(..., description="The port to modify, as returned by GetMEPPorts.")
+    portId: UUID = Field(
+        ...,
+        description="The port to modify, as returned by GetMEPPorts.",
+    )
     shape: MEPCrossSectionShape | None = Field(None, description="New shape of the port.")
     width: float | None = Field(
         None,
@@ -5380,8 +5415,14 @@ class MEPPortModificationData(APIModel):
 
 
 class MEPPortPair(APIModel):
-    portId: UUID = Field(..., description="The port to check, as returned by GetMEPPorts.")
-    otherPortId: UUID = Field(..., description="The port to connect it to, as returned by GetMEPPorts.")
+    portId: UUID = Field(
+        ...,
+        description="The port to check, as returned by GetMEPPorts.",
+    )
+    otherPortId: UUID = Field(
+        ...,
+        description="The port to connect it to, as returned by GetMEPPorts.",
+    )
 
 
 class MEPPreferenceRowAdditionResult(APIModel):
@@ -5423,7 +5464,7 @@ class MEPPreferenceRowValues(APIModel):
     description: str | None = None
 
 
-class MEPPreferenceTableData(APIModel):
+class MEPPreferenceTableCreationData(APIModel):
     name: str
 
 
@@ -5737,6 +5778,14 @@ class MissingAttributeSource(Enum):
     ATTRIBUTE = "attribute"
 
 
+class Model3DAbsenceReason(Enum):
+    HIDDEN_LAYER = "hiddenLayer"
+    HIDDEN_BY_RENOVATION_FILTER = "hiddenByRenovationFilter"
+    HIDDEN_BY_STRUCTURE_DISPLAY = "hiddenByStructureDisplay"
+    NOT_SHOWN_IN3_D = "notShownIn3D"
+    UNKNOWN = "unknown"
+
+
 class Model3DComponentType(Enum):
     """The component type: the API_3DTypeID enumerator name without its API_ prefix and ID suffix."""
     BODY = "Body"
@@ -5752,6 +5801,12 @@ class Model3DComponentType(Enum):
 class Model3DCount(APIModel):
     componentType: Model3DComponentType
     count: int = Field(..., description="The number of components of this type.")
+
+
+class Model3DElementStatus(Enum):
+    """present: the element has at least one body in the 3D model. absent: it has none, or its layer is hidden, as the 3D window does not show it (Archicad 30 may still keep the bodies of such an element in the model; they are not counted as its own)."""
+    PRESENT = "present"
+    ABSENT = "absent"
 
 
 class ModelElementTypeCount(APIModel):
@@ -6153,7 +6208,7 @@ class OnlineCheckSchedule(Enum):
 
 
 class OnlineCheckStartupStatistics(APIModel):
-    """When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json)."""
+    """When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also set in Tapir > Settings...), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json)."""
     setting: OnlineCheckSchedule
     updateCheckWentOnline: bool = Field(..., description="This start looked up the latest release on GitHub.")
     updateCheckShowsEarlierResult: bool = Field(
@@ -6214,18 +6269,6 @@ class OpeningFloorPlanDisplayMode(Enum):
     SYMBOLIC_CUT = "SymbolicCut"
     SYMBOLIC_OVERHEAD = "SymbolicOverhead"
     PROJECTED = "Projected"
-
-
-class OpeningGeometry(APIModel):
-    """The geometry reported for an opening."""
-    anchorPoint: Coordinate3D = Field(..., description="The anchor point of the opening in world coordinates.")
-    extrusionDirection: Coordinate3D = Field(..., description="The direction the opening is extruded in.")
-    xAxis: Coordinate3D = Field(..., description="The X axis of the plane of the opening's polygon.")
-    yAxis: Coordinate3D = Field(..., description="The Y axis of the plane of the opening's polygon.")
-    polygon: list[Coordinate2D] | None = Field(
-        None,
-        description="The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint: anchorPoint + x * xAxis + y * yAxis is the vertex in world coordinates, whatever the anchor (extrusionParameters.anchor). With the BottomCenter anchor, for example, the polygon's bottom edge is at y 0 and it is centred on x 0; with TopCenter its top edge is at y 0. Left out when the opening has no polygon.",
-    )
 
 
 class OpeningLimitType(Enum):
@@ -6345,7 +6388,7 @@ class PictureColorDepth(Enum):
     OTHER = "Other"
 
 
-class PictureData(APIModel):
+class PictureCreationData(APIModel):
     """The parameters of the new Picture. Give the image either as a file (path) or as its bytes (imageData), not both."""
     path: str | None = Field(
         None,
@@ -6692,6 +6735,18 @@ class ProfileModifierRename(APIModel):
     name: str = Field(..., description="The new name, unique in the Profile.")
 
 
+class ProfileModifierUpdate(APIModel):
+    name: str = Field(
+        ...,
+        description="The name of the modifier in the profile, as GetProfileValuesOfElements gives it.",
+    )
+    value: float | None = Field(None, description="The new value, in meters.")
+    reset: bool | None = Field(
+        None,
+        description="With true instead of a value, the element loses its own value and follows the profile again.",
+    )
+
+
 class ProfileNominalSize(APIModel):
     """The nominal width and height lines of a profile (Profile Editor): the x of the left and right nominal width lines and the y of the bottom and top nominal height lines, in the coordinates of GetProfiles' skins[].outlineCoords. The nominal width is right - left, the nominal height top - bottom."""
     left: float
@@ -6773,7 +6828,7 @@ class ProfileUseWith(Enum):
 
 
 class ProgressRingCancellationSource(Enum):
-    """What stopped it."""
+    """What stopped the progress ring, or None if it completed."""
     ESC = "Esc"
     STOP_BUTTON = "StopButton"
     NONE = "None"
@@ -6827,7 +6882,7 @@ class ProjectInfoFieldRename(APIModel):
     )
 
 
-class ProjectInfoGroupData(APIModel):
+class ProjectInfoGroupCreationData(APIModel):
     name: str = Field(
         ...,
         description="The name of the new group. It must not be used by another group.",
@@ -7179,6 +7234,18 @@ class PropertyValuesArrayItem(APIModel):
     )
 
 
+class QuickPickItem(APIModel):
+    id: str = Field(
+        ...,
+        description="What the answer gives for this item, e.g. the guid of a view or the name of an option. Unique among the items.",
+    )
+    label: str = Field(..., description="The text listed for the item.")
+    detail: str | None = Field(
+        None,
+        description="A second, grey column after the label, e.g. the kind of item. The filter searches it too.",
+    )
+
+
 class RadialDimensionTextContent(Enum):
     """Whether the text shows the measured radius or a custom text."""
     MEASURED = "Measured"
@@ -7341,40 +7408,40 @@ class RailingModelViewOptions(APIModel):
 
 
 class RailingRailConnectionBase(Enum):
-    """How the connection meets the rail (API_RailBaseBaseConnectionID)."""
+    """How the connection meets the rails: horizontally or tangentially (API_RailingRailConnectionType::baseConnection)."""
     HORIZONTAL = "Horizontal"
     TANGENTIAL = "Tangential"
 
 
 class RailingRailConnectionType(Enum):
-    """The kind of connection (API_RailConnectionTypeID)."""
+    """The kind of connection: none (the rails are disconnected), a gooseneck or a direct connection (API_RailingRailConnectionType::type)."""
     NO_RAIL_CONNECTION = "NoRailConnection"
     GOOSENECK_RAIL_CONNECTION = "GooseneckRailConnection"
     DIRECT_RAIL_CONNECTION = "DirectRailConnection"
 
 
 class RailingRailEndArcAngleMode(Enum):
-    """Whether the arc of the end is set to vertical or has a custom angle (API_RailEndArcAngleModeID)."""
+    """Whether the arc of the end is set to vertical or has the custom arcAngle, relative to the first extrusion (API_RailingRailEndType::arcAngleMode)."""
     SET_TO_VERTICAL = "SetToVertical"
     CUSTOM_ANGLE = "CustomAngle"
 
 
 class RailingRailEndFixtureConnection(Enum):
-    """The direction the end curves in (API_RailEndFixtureConnectionID)."""
+    """The direction a curved end curves in: in the plane of the segment, or horizontally to the right or left (API_RailingRailEndType::fixtureConnection)."""
     SEGMENT_PLANE = "SegmentPlane"
     HORIZONTAL_RIGHT = "HorizontalRight"
     HORIZONTAL_LEFT = "HorizontalLeft"
 
 
 class RailingRailEndSecondExtrusionMode(Enum):
-    """How the length of the second extrusion is set (API_RailEndExtrusionModeID)."""
+    """How the length of the second extrusion is set: secondExtrusionLength, to the reference line, or to the other handrail (API_RailingRailEndType::secondExtrusionMode)."""
     CUSTOM_LENGTH = "CustomLength"
     TO_REFERENCE_LINE = "ToReferenceLine"
     TO_HANDRAIL_SIBLING = "ToHandrailSibling"
 
 
 class RailingRailEndType(Enum):
-    """The shape of the end (API_RailEndTypeID)."""
+    """The shape of the end (API_RailingRailEndType::type)."""
     EXTENSION = "Extension"
     CURVE = "Curve"
     FULL_RETURN = "FullReturn"
@@ -7505,6 +7572,23 @@ class RailingVerticalPositionChange(APIModel):
     )
 
 
+class RecreateCarriedOverRelation(Enum):
+    """ElementID: the old element's Element ID. Classification: a classification item. Property: a user-defined property value the element has of its own (not its default). Category: an element category value (Structural Function, Position, Renovation Status ...). SolidElementOperation: a solid element operation link, where the element is the target or the operator. Trim: a trim by a roof or shell. The settings, library part and GDL parameters, layer and renovation status of the old element are always carried over and not listed."""
+    ELEMENT_ID = "ElementID"
+    CLASSIFICATION = "Classification"
+    PROPERTY = "Property"
+    CATEGORY = "Category"
+    SOLID_ELEMENT_OPERATION = "SolidElementOperation"
+    TRIM = "Trim"
+
+
+class RecreatePreviewNotChecked(Enum):
+    """DimensionsOfOtherDatabases: only the dimensions of the database in dimensionsSearchedIn were searched; dimensions in other databases (sections, elevations, details, worksheets, layouts) that measure the element were not. NewElementAccepted: the preview creates nothing, so whether Archicad accepts the new element (that it fits in the new wall, a valid baseline or reference line ...) is only known when the command runs. RailingHost: the link of a railing to the slab or stair it was placed on, which the Archicad API cannot read; the new railing has none."""
+    DIMENSIONS_OF_OTHER_DATABASES = "DimensionsOfOtherDatabases"
+    NEW_ELEMENT_ACCEPTED = "NewElementAccepted"
+    RAILING_HOST = "RailingHost"
+
+
 class RecreatedElementLostRelation(Enum):
     """Label: an associative label of the old element; it is deleted with it. Dimension, LevelDimension: a dimension of the current database (the active window) that measured the old element; it loses those witness points or is deleted. Group: the old element was in a group; the new one is not."""
     LABEL = "Label"
@@ -7534,7 +7618,7 @@ class RenovationFilterDetails(APIModel):
 
 
 class RenovationStatus(Enum):
-    """The renovation status."""
+    """A renovation status that can be assigned to an element."""
     EXISTING = "Existing"
     NEW = "New"
     DEMOLISHED = "Demolished"
@@ -7718,6 +7802,17 @@ bind_variants(
 )
 
 
+class EdgeTrim(APIModel):
+    trimType: EdgeTrimTypeUpdate | None = Field(
+        None,
+        description="Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle).",
+    )
+    angle: float | None = Field(
+        None,
+        description="The angle of the edge cut in radians, as GetDetailsOfElements reports it. Only CustomAngle uses it.",
+    )
+
+
 class RoofOverhangType(Enum):
     """Multi-plane: how the roof's contour is made (API_PolyRoofData::overHangType, the Overhang of Roof Settings). Offset: from the pivot polygon and the eaves overhangs, which ModifyRoofs' eavesOverhang sets. Manual: the contour was edited on its own (Edit Roof Contour in Archicad, or ModifyRoofs' contourPolygon), and polygonOutline is that contour."""
     OFFSET = "Offset"
@@ -7788,17 +7883,6 @@ class RoofSegmentType(Enum):
 class RoofStructureType(Enum):
     BASIC = "Basic"
     COMPOSITE = "Composite"
-
-
-class EdgeTrim(APIModel):
-    trimType: EdgeTrimTypeUpdate | None = Field(
-        None,
-        description="Vertical, Perpendicular to the roof plane, Horizontal, or at 'angle' (CustomAngle).",
-    )
-    angle: float | None = Field(
-        None,
-        description="The angle of the edge cut in radians, as GetDetailsOfElements reports it. Only CustomAngle uses it.",
-    )
 
 
 class Rotation(APIModel):
@@ -7979,6 +8063,10 @@ class SectionDetails(APIModel):
     mainCoordinates: list[Coordinate2D] = Field(
         ...,
         description="The points of the section or elevation line, from start to end (mainCoordinates of CreateSections). More than two for a staggered section line. Empty when the line cannot be read.",
+    )
+    distantAreaCoordinates: list[Coordinate2D] | None = Field(
+        None,
+        description="The points of the marked distant area line, which separates the near area from the distant area of the section or elevation (API_ElementMemo::sectionSegmentDistCoords). Whether the distant area is marked is the markedDistantArea of GetSectionsAndElevationsDetails. Empty when Archicad keeps no such line or it cannot be read.",
     )
     depthCoordinates: list[Coordinate2D] = Field(
         ...,
@@ -8498,6 +8586,22 @@ class SpecialFolderType(Enum):
     PROJECT_PREVIEWS = "ProjectPreviews"
 
 
+class SplineBezierHandle(APIModel):
+    """The Bezier handle of one point of a Spline (API_SplineDir): the direction of the curve through the point and how far its two handles reach along it, before and after the point."""
+    direction: float = Field(
+        ...,
+        description="The direction of the handle, an angle in radians counterclockwise from the x axis (dirAng). The handle towards the next point points this way, the one towards the previous point the opposite way.",
+    )
+    previousLength: float = Field(
+        ...,
+        description="The length of the handle towards the previous point, in meters (lenPrev).",
+    )
+    nextLength: float = Field(
+        ...,
+        description="The length of the handle towards the next point, in meters (lenNext).",
+    )
+
+
 class SplineMaxDistance(APIModel):
     """The maximum-distance result for a spline input."""
     maxDistance: float = Field(
@@ -8955,11 +9059,27 @@ class StairSymbolStructureType(Enum):
     STRINGER = "Stringer"
 
 
+class StairSymbolType(Enum):
+    """The symbol of a Stair."""
+    GRID = "Grid"
+    BREAK_MARK = "BreakMark"
+    WALKING_LINE = "WalkingLine"
+    NUMBERING = "Numbering"
+    UP_DOWN_TEXT = "UpDownText"
+    DESCRIPTION = "Description"
+
+
 class StairSymbolView(Enum):
     """The view a stair structure symbol setting belongs to (API_StairStructSymbViewID)."""
     FLOOR_PLAN = "FloorPlan"
     CEILING_PLAN = "CeilingPlan"
     UNKNOWN = "Unknown"
+
+
+class StairSymbolViewType(Enum):
+    """The view a symbol of a Stair is shown on."""
+    FLOOR_PLAN = "FloorPlan"
+    REFLECTED_CEILING_PLAN = "ReflectedCeilingPlan"
 
 
 class StairTreadNosingType(Enum):
@@ -9219,18 +9339,12 @@ class Style3DDetails(APIModel):
     show3DHotSpotsOnly: bool | None = Field(None, description="Only the 3D hotspots are shown.")
 
 
-class SubsetData(APIModel):
-    name: str = Field(..., min_length=1)
-    parentNavigatorItemId: NavigatorItemId | None = None
-    ownPrefix: str | None = None
-    customNumber: str | None = None
-    numberingStyle: NumberingStyle | None = None
-    startAt: int | None = None
-    continueNumbering: bool | None = None
-    useUpperPrefix: bool | None = None
-    includeToIDSequence: bool | None = None
-    customNumbering: bool | None = None
-    addOwnPrefix: bool | None = None
+class SuccessfulCurtainWallClassModification(APIModel):
+    success: Literal[True] = True
+    addedPanelClasses: list[AddedCurtainWallPanelClass] | None = Field(
+        None,
+        description="The panel classes addPanelClasses added, in the order given, with the classIndex ModifyCurtainWallPanels and the cells of the curtain wall take. Omitted when none was added.",
+    )
 
 
 class SuccessfulExecutionResult(APIModel):
@@ -9683,7 +9797,7 @@ class Texture(APIModel):
     """Texture parameters"""
     name: str = Field(
         ...,
-        description="The filename of the texture in the library (without extension).",
+        description="The filename of the texture in the library (without extension). An overwritten Surface takes the picture of this name, and an empty name removes its texture. A flag given as false is switched off, a flag left out is kept.",
     )
     rotationAngle: float | None = Field(None, description="Rotation angle in radians.")
     xSize: float | None = Field(None, description="X size of the picture in model space, by default 1.")
@@ -9883,7 +9997,7 @@ class ViewCloneData(APIModel):
     )
 
 
-class ViewData(APIModel):
+class ViewCreationData(APIModel):
     navigatorItemId: NavigatorItemId = Field(
         ...,
         description="Source navigator item whose database and settings are copied: a Project Map item, or a View Map view (e.g. a story view). A View Map view is created from its Project Map source (sourceNavigatorItemId in GetNavigatorItemTree), then gets the view's own view settings, name and ID.",
@@ -9926,7 +10040,7 @@ class ViewImageSource(Enum):
 
 
 class SaveFlags(APIModel):
-    """Which settings the view stores: the "stored in this view" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom."""
+    """Which settings the view stores: the "stored in this view" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom. Archicad's API changes only zoom: a view that stores one of the other settings keeps storing it, so giving that flag as false fails the item."""
 
     zoom: bool | None = Field(None, description="Whether the zoom box is stored in the view.")
     displayOptions: bool | None = Field(
@@ -9980,6 +10094,12 @@ class VolumeType(Enum):
     CUBIC_INCH = "CubicInch"
     CUBIC_YARD = "CubicYard"
     GALLON = "Gallon"
+
+
+class WallEndPosition(Enum):
+    """Where on the wall: Beginning is at its begCoordinate, End at its endCoordinate."""
+    BEGINNING = "Beginning"
+    END = "End"
 
 
 class WallGeometryType(Enum):
@@ -10204,47 +10324,6 @@ class WorkingUnitVolumeFormatUpdate(APIModel):
     decimals: int | None = Field(None, description="Number of decimals to display for volume values.")
 
 
-class WorksheetData(APIModel):
-    name: str = Field(..., min_length=1)
-    referenceId: str = Field(..., min_length=1)
-
-
-class WorksheetMarkerData(APIModel):
-    clipPolygon: list[Coordinate2D] = Field(
-        ...,
-        description="The boundary of the cut out area, at least 3 points, without repeating the first one.",
-        min_length=3,
-    )
-    polygonArcs: list[PolyArc] | None = Field(
-        None,
-        description="Optional arcs of the boundary, with indices into clipPolygon.",
-    )
-    markerCoordinate: Coordinate2D | None = Field(
-        None,
-        description="Where the marker symbol is placed. Default is the first point of clipPolygon.",
-    )
-    angle: float | None = Field(
-        None,
-        description="Rotation of the marker symbol in radians. Default is that of the tool defaults.",
-    )
-    name: str | None = Field(
-        None,
-        description="Name of the new viewpoint. Default is that of the tool defaults.",
-    )
-    id: str | None = Field(
-        None,
-        description="Reference ID shown in the marker and in the Project Map. A '/' splits it between the two lines of the marker. Default is that of the tool defaults.",
-    )
-    floorIndex: int | None = Field(
-        None,
-        description="Story of the marker when it is placed on a floor plan. Default is the current story.",
-    )
-    constructionElementsOnly: bool | None = Field(
-        None,
-        description="Copy construction elements only: whether only the construction elements of the cut out area are copied into the new viewpoint (API_DetailType::constructionElementsOnly). Default is that of the tool defaults.",
-    )
-
-
 class WouldChange(APIModel):
     """What a real run would change on a target. Each command says what its oldValue and newValue are; either is left out when it cannot be told cheaply."""
     oldValue: Any | None = Field(None, description="The target's value now, before the change.")
@@ -10264,7 +10343,7 @@ class WouldDeleteExecutionResult(APIModel):
 
 
 class ZoneBoundaryMethod(Enum):
-    """How an automatic zone found its boundary: ReferenceLine when it is surrounded by the reference lines of the walls, InnerEdge when by their inner edges (side lines). A ReferenceLine zone's polygon is expected to differ from the inner faces of its walls, and only such a zone uses polygonDisplay. Read only; only present when isManual is false."""
+    """How an automatic zone finds its boundary. ReferenceLine follows the reference lines of surrounding walls. InnerEdge follows their inner faces."""
     REFERENCE_LINE = "ReferenceLine"
     INNER_EDGE = "InnerEdge"
 
@@ -10359,7 +10438,8 @@ class Zoom(APIModel):
 
 class ModelViewOptionDetailsSelector(UnionModel):
     modelViewOptionId: ModelViewOptionId | None = Field(
-        default=None, description="The identifier of the model view option combination (see FindModelViewOption)."
+        default=None,
+        description="The identifier of the model view option combination (see FindModelViewOption), when Archicad gives it one; give the name otherwise.",
     )
     name: str | None = Field(
         default=None,
@@ -10379,7 +10459,7 @@ class ModelViewOptionDetailsSelector(UnionModel):
 class ModelViewOptionDetailsById(ModelViewOptionDetailsSelector):
     """Requires modelViewOptionId."""
     modelViewOptionId: ModelViewOptionId = Field(
-        description="The identifier of the model view option combination (see FindModelViewOption)."
+        description="The identifier of the model view option combination (see FindModelViewOption), when Archicad gives it one; give the name otherwise."
     )
 
 
@@ -11118,7 +11198,7 @@ class BuildingMaterialAttribute(APIModel):
     collisionDetection: bool | None = None
 
 
-class BuildingMaterialData(APIModel):
+class BuildingMaterialCreationData(APIModel):
     """Data to create a Building Material."""
     attributeId: AttributeId | None = Field(
         None,
@@ -11235,7 +11315,7 @@ class CalculationUnitVolumeFormatUpdate(APIModel):
     decimals: int | None = Field(None, description="Number of decimals to display for volume values.")
 
 
-class ChangeMarkerData(APIModel):
+class ChangeMarkerCreationData(APIModel):
     polygon: list[Coordinate2D] = Field(
         ...,
         description="The outline of the cloud: at least 3 points, straight edges only. A closing point that repeats the first one may be given. Needed for every marker component: a head-only marker keeps it as the area it marks, as Archicad's own example does.",
@@ -11286,11 +11366,11 @@ class ChangedLayoutSubset(APIModel):
     )
     oldNavigatorItemId: NavigatorItemId = Field(
         ...,
-        description="The old subset, now empty. The Archicad API cannot delete a subset: delete it in Archicad.",
+        description="The old subset, now empty. Delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad.",
     )
 
 
-class CircleData(APIModel):
+class CircleCreationData(APIModel):
     """The parameters of the new Circle."""
     favoriteName: str | None = Field(
         None,
@@ -11312,7 +11392,7 @@ class CircleData(APIModel):
     )
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index to place the circle on. Optional parameter, by default the current layer is used.",
+        description="Layer attribute index to place the circle on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     origin: Coordinate2D
     radius: float = Field(
@@ -11347,6 +11427,27 @@ class ClassificationItemId(APIModel):
 
 class ClassificationItemIdArrayItem(APIModel):
     classificationItemId: ClassificationItemId
+
+
+class ClassificationItemMove(APIModel):
+    classificationItemId: ClassificationItemId = Field(..., description="The item to move.")
+    parentClassificationItemId: ClassificationItemId | None = Field(
+        None,
+        description="Optional. The new parent of the item. Give at most one of parentClassificationItemId, topLevel, previousClassificationItemId and nextClassificationItemId; without any the item stays in its parent.",
+    )
+    topLevel: bool | None = Field(
+        None,
+        description="Optional, false by default. true moves the item to the top level of its classification system.",
+    )
+    previousClassificationItemId: ClassificationItemId | None = Field(
+        None,
+        description="Optional. The item is placed right after this item, in the same parent.",
+    )
+    nextClassificationItemId: ClassificationItemId | None = Field(
+        None,
+        description="Optional. The item is placed right before this item, in the same parent.",
+    )
+    position: ClassificationItemMovePosition | None = None
 
 
 class ClassificationItemUpdate(APIModel):
@@ -11474,7 +11575,7 @@ class Separator(APIModel):
     linePen: int = Field(..., description="Separator line pen index.")
 
 
-class CompositeData(APIModel):
+class CompositeCreationData(APIModel):
     """Data to create a Composite."""
     attributeId: AttributeId | None = Field(
         None,
@@ -11590,6 +11691,22 @@ class CurtainWallFrameClass(APIModel):
     frameContour: CurtainWallFrameContour
 
 
+class CurtainWallFrameClassUpdate(APIModel):
+    classIndex: int | None = Field(
+        None,
+        description="The frame class to change: 4 is the first custom frame class of the curtain wall, 5 the second and so on (the classIndex of its frameClasses in GetDetailsOfElements). The built-in classes 0 to 3 have no class defaults here.",
+        ge=4,
+    )
+    className: str | None = Field(
+        None,
+        description="The name of the frame class to change, as the Curtain Wall Settings list it.",
+    )
+    frameContour: CurtainWallFrameContourUpdate | None = Field(
+        None,
+        description="The contour of the frames of the class: a1 and a2 are each half of the frame width (a 60 mm wide frame has a1 and a2 of 0.03), b2 is the depth outside and b1 + b2 the whole depth.",
+    )
+
+
 class CurtainWallFrameInfo(APIModel):
     """What Archicad keeps in a default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData) besides its settings: the frame class, the library part and the fields that describe one placed frame, which the default frame does not use. Read only: ModifyCurtainWalls does not take them."""
     pen: int = Field(
@@ -11697,7 +11814,10 @@ class CurtainWallFrameSettings(APIModel):
 class CurtainWallLibraryPart(APIModel):
     """The library part of a curtain wall frame, junction or accessory (API_CWFrameType, API_CWJunctionType or API_CWAccessoryType: hasSymbol, symbolID, libInd), under the names GetDetailsOfElements reads them with in cornerFrameInfo, boundaryFrameInfo, junctionInfo, accessoryInfo and a frame's classFields. When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep."""
     hasLibraryPart: bool | None = Field(None, description="True when it is a GDL object (hasSymbol).")
-    libraryPartGuid: UUID | None = Field(None, description="The object identifier of the library part (symbolID).")
+    libraryPartGuid: UUID | None = Field(
+        None,
+        description="The object identifier of the library part (symbolID).",
+    )
     libraryPartIndex: int | None = Field(
         None,
         description="The index of the library part in the loaded libraries (libInd).",
@@ -11728,10 +11848,7 @@ class CurtainWallMemberInfo(APIModel):
 
 class CurtainWallMemberType(APIModel):
     """The category and library part of a curtain wall's default junction or accessory (API_CWJunctionType or API_CWAccessoryType). When written, only the given keys are changed, read back, and the item fails naming the ones Archicad does not keep, putting the curtain wall back. Archicad keeps the libraryPartIndex of the junction, none of the other keys (see the limits page)."""
-    category: CurtainWallMemberCategory | None = Field(
-        None,
-        description="System or custom (category), as junctionInfo and accessoryInfo read it.",
-    )
+    category: CurtainWallMemberCategory | None = None
     libraryPart: CurtainWallLibraryPart | None = None
 
 
@@ -11752,7 +11869,15 @@ class CurtainWallPanelClass(APIModel):
     )
     hasLibraryPart: bool | None = Field(
         None,
-        description="Whether the panels of the class are GDL objects of a library part rather than generic panels (API_CWPanelType::objectType). Archicad keeps no outer, inner or edge surface override on such a class. Read only.",
+        description="Whether the panels of the class are GDL objects of a library part rather than generic panels (API_CWPanelType::objectType). Archicad keeps no outer, inner or edge surface override on such a class. ModifyCurtainWallClasses sets it with panelType.",
+    )
+    libraryPartIndex: int | None = Field(
+        None,
+        description="The index of the library part of the panels in the loaded libraries (API_CWPanelType::libInd), as ModifyCurtainWallClasses takes it. Only for a class whose panels are library part objects.",
+    )
+    libraryPartName: str | None = Field(
+        None,
+        description='The name of the library part of the panels, e.g. "Curtain Wall Panel - Door" in the international library, as ModifyCurtainWallClasses takes it. Only for a class whose panels are library part objects, and when the part is loaded.',
     )
     outerSurfaceId: AttributeId | None = Field(
         None,
@@ -11765,6 +11890,51 @@ class CurtainWallPanelClass(APIModel):
     edgeSurfaceId: AttributeId | None = Field(
         None,
         description="The surface of the edges of the panels (API_CWPanelType::cutSurfaceMaterial). Omitted when the class does not override it.",
+    )
+
+
+class CurtainWallPanelClassAddition(APIModel):
+    """A new panel class for the curtain wall, made as a copy of one of its panel classes with a name of its own and the given changes. It is numbered after the existing classes, in the order given."""
+    newClassName: str = Field(
+        ...,
+        description="The name of the new panel class; no other panel class of the curtain wall may have it.",
+        min_length=1,
+    )
+    copyOfClassIndex: int | None = Field(
+        None,
+        description="The panel class the new one starts as a copy of (the classIndex of its panelClasses in GetDetailsOfElements). The first panel class when neither this nor copyOfClassName is given.",
+        ge=1,
+    )
+    copyOfClassName: str | None = Field(
+        None,
+        description="The name of the panel class the new one starts as a copy of. When given with copyOfClassIndex both must name the same class.",
+    )
+    thickness: float | None = Field(
+        None,
+        description="The thickness of the panels of the new class (a 35 mm panel is 0.035).",
+        gt=0.0,
+    )
+    outerSurfaceId: AttributeId | None = Field(
+        None,
+        description="The surface for the outer side of the panels; it overrides the surface of their building material.",
+    )
+    innerSurfaceId: AttributeId | None = Field(
+        None,
+        description="The surface for the inner side of the panels; it overrides the surface of their building material.",
+    )
+    edgeSurfaceId: AttributeId | None = Field(
+        None,
+        description="The surface for the edges of the panels; it overrides the surface of their building material.",
+    )
+    panelType: CurtainWallPanelClassType | None = None
+    libraryPartName: str | None = Field(
+        None,
+        description='The library part of the panels of the new class, by its name as GetAvailableLibraryParts lists it (with or without .gsm), e.g. "Curtain Wall Panel - Door" of the international library. Implies panelType LibraryPart. Give a curtain wall panel library part. Not with libraryPartIndex.',
+    )
+    libraryPartIndex: int | None = Field(
+        None,
+        description="The library part of the panels of the new class, by its index in the loaded libraries. Implies panelType LibraryPart. Not with libraryPartName.",
+        ge=1,
     )
 
 
@@ -11795,6 +11965,16 @@ class CurtainWallPanelClassUpdate(APIModel):
         None,
         description="The surface for the edges of the panels; it overrides the surface of their building material.",
     )
+    panelType: CurtainWallPanelClassType | None = None
+    libraryPartName: str | None = Field(
+        None,
+        description='The library part the panels of the class become, by its name as GetAvailableLibraryParts lists it (with or without .gsm), e.g. "Curtain Wall Panel - Door" of the international library for a door panel. Implies panelType LibraryPart. Give a curtain wall panel library part. Not with libraryPartIndex.',
+    )
+    libraryPartIndex: int | None = Field(
+        None,
+        description="The library part the panels of the class become, by its index in the loaded libraries (the libraryPartIndex GetDetailsOfElements returns for a panel class). Implies panelType LibraryPart. Not with libraryPartName.",
+        ge=1,
+    )
 
 
 class CurtainWallPattern(APIModel):
@@ -11820,7 +12000,7 @@ class CurtainWallSegmentDefaults(APIModel):
         ...,
         description="The angle of the rows to the columns of the grid, in radians (API_CWSegmentType::gridAngle).",
     )
-    segmentType: CurtainWallSegmentType | None = None
+    segmentType: CurtainWallSegmentType | None = Field(None, description="Omitted when Archicad reports it as invalid.")
 
 
 class CurtainWallSegmentDetails(APIModel):
@@ -11849,10 +12029,7 @@ class CurtainWallSegmentDetails(APIModel):
         description="The pen index of the segment (API_CWSegmentType::pen), as the settings of segment of ModifyCurtainWalls take it.",
     )
     category: CurtainWallSegmentCategory
-    segmentType: CurtainWallSegmentType | None = Field(
-        None,
-        description="Whether the segment is straight or an arc (API_CWSegmentType::segmentType). Omitted when Archicad reports it as invalid.",
-    )
+    segmentType: CurtainWallSegmentType | None = Field(None, description="Omitted when Archicad reports it as invalid.")
     contourCount: int = Field(
         ...,
         description="The number of contours of the segment, the items of its cWSegContour memo (API_CWSegmentType::contourNum). Read only.",
@@ -11871,9 +12048,7 @@ class CurtainWallSegmentSettings(APIModel):
         None,
         description="The angle of the rows to the columns of the grid (gridAngle).",
     )
-    segmentType: CurtainWallSegmentType | None = Field(
-        None, description="Whether the segment is straight or an arc (segmentType)."
-    )
+    segmentType: CurtainWallSegmentType | None = None
 
 
 class CutPlane(APIModel):
@@ -11972,9 +12147,6 @@ class DatabaseIdArrayItem(APIModel):
     databaseId: DatabaseId
 
 
-DatabaseIdsOrErrors: TypeAlias = list[DatabaseIdArrayItem | ErrorItem]
-
-
 class DeleteAndReplaceAttributeData(APIModel):
     """An attribute to delete and its replacement."""
     attributeId: AttributeId = Field(..., description="The attribute to delete.")
@@ -12063,7 +12235,8 @@ class DesignOptionSetRename(APIModel):
     name: str = Field(..., description="The new name of the design option set.")
 
 
-class DetailMarkerData(APIModel):
+class DetailWorksheetMarkerCreationData(APIModel):
+    """A new Detail or Worksheet marker and the viewpoint it makes."""
     clipPolygon: list[Coordinate2D] = Field(
         ...,
         description="The boundary of the cut out area, at least 3 points, without repeating the first one.",
@@ -12233,7 +12406,7 @@ class DimensionWitnessExtensionLine(APIModel):
 
 
 class DimensionWitnessPointText(APIModel):
-    """The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine for a text with a leader line and textPosition for a text moved by hand without one)."""
+    """The text of one witness point of a linear dimension, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, the text's position and its own leader line. ModifyAssociativeDimensions writes the given fields of the given witness points (witnessPointTexts); GetDetailsOfElements reads it for every witness point with the same keys (index, content, superscript, useLeaderLine, customText for a custom text, leaderLine and anchorAtTextEnd for a text with a leader line and textPosition for a text moved by hand without one)."""
     index: int = Field(
         ...,
         description="The witness point whose text is changed, counted from 0 in the order GetDimensionData returns them.",
@@ -12263,6 +12436,10 @@ class DimensionWitnessPointText(APIModel):
     leaderLine: DimensionTextLeaderLine | None = Field(
         None,
         description="Optional: the points of this text's leader line (API note begC, midC, endC); the text is placed at its end. Only for a text with a leader line: give useLeaderLine true with it unless the text has one. GetDetailsOfElements reads it for a text with a leader line.",
+    )
+    anchorAtTextEnd: bool | None = Field(
+        None,
+        description="Optional: whether this text's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), as the anchor of a text dragged by hand; with true the text runs from the leader's end to the left and stays upright when the leader's end is left of its middle. Archicad keeps it only on a text with a leader line (#3852): on one without, the command answers that it was not applied and puts the dimension back. A dimension's textBox.anchorAtTextEnd is the default of every text instead. GetDetailsOfElements reads it for a text with a leader line.",
     )
 
 
@@ -12368,7 +12545,7 @@ class DocumentRevisionReference(APIModel):
     revisionId: DocumentRevisionId
 
 
-class DrawingData(APIModel):
+class DrawingCreationData(APIModel):
     navigatorItemId: NavigatorItemId
     layoutDatabaseId: DatabaseId | None = None
     name: str | None = Field(
@@ -12848,6 +13025,27 @@ class ElementPolygonVertexIds(APIModel):
     )
 
 
+class ElementProfileValuesUpdate(APIModel):
+    elementId: ElementId = Field(..., description="The wall, beam or column.")
+    segmentIndex: int | None = Field(
+        None,
+        description="The segment of the beam or column, as GetProfileValuesOfElements gives it. Needed when more than one segment has a custom profile. Not for a wall.",
+    )
+    profileModifiers: list[ProfileModifierUpdate] | None = Field(None, description="The offset modifiers to change.")
+    width: float | None = Field(
+        None,
+        description="The total width of the profile, as GetProfileValuesOfElements gives it. Give at most one of width, nominalWidth and widthStretch, as each of them sets the others.",
+    )
+    height: float | None = Field(
+        None,
+        description="The total height of the profile, as GetProfileValuesOfElements gives it. Give at most one of height, nominalHeight and heightStretch, as each of them sets the others.",
+    )
+    nominalWidth: float | None = Field(None, description="The nominal width of the profile.")
+    nominalHeight: float | None = Field(None, description="The nominal height of the profile.")
+    widthStretch: float | None = Field(None, description="The width of the horizontal stretch zone of the profile.")
+    heightStretch: float | None = Field(None, description="The height of the vertical stretch zone of the profile.")
+
+
 class ElementPropertyEditabilityResult(APIModel):
     propertyEditabilities: list[ElementPropertyEditabilityStatus | ErrorItem]
 
@@ -12913,6 +13111,11 @@ class ElementRenovationStatus(APIModel):
     renovationStatus: RenovationStatusOrUndefined
 
 
+class ElementRenovationStatusModificationData(APIModel):
+    elementId: ElementId
+    renovationStatus: RenovationStatus
+
+
 class ElementReservationStatus(APIModel):
     status: ElementReservationState
     reservedBy: User | None = Field(
@@ -12972,13 +13175,6 @@ class ElementSurfaceQuantity(APIModel):
     )
 
 
-class ElementTablePropertyColumn(APIModel):
-    propertyId: PropertyId = Field(
-        ...,
-        description="A property, its value as Archicad displays it (GetPropertyIds finds the id).",
-    )
-
-
 class ElementTextureCoordinates(APIModel):
     bodies: list[BodyTextureCoordinates | ErrorItem] = Field(
         ...,
@@ -13026,14 +13222,6 @@ class ElementUserDataUpdate(APIModel):
     keysToDelete: list[UserDataKey] | None = Field(
         None,
         description="The keys to remove from the element. A key the element does not hold is ignored.",
-    )
-
-
-class ElementWithRenovationStatus(APIModel):
-    elementId: ElementId
-    renovationStatus: RenovationStatus = Field(
-        ...,
-        description="The renovation status to set, as GetRenovationStatusNames names it.",
     )
 
 
@@ -13147,7 +13335,10 @@ class FillSymbolSolidFill(APIModel):
 
 class FindModelViewOptionParameters(UnionModel):
     """The model view option combination to find, given by id or by name."""
-    modelViewOptionId: ModelViewOptionId | None = None
+    modelViewOptionId: ModelViewOptionId | None = Field(
+        default=None,
+        description="The id an earlier answer gave, when Archicad gives the combination one; give the name otherwise.",
+    )
     name: str | None = Field(
         default=None,
         description="The name of the model view option combination, as shown in Document > Model View > Model View Options.",
@@ -13165,7 +13356,9 @@ class FindModelViewOptionParameters(UnionModel):
 
 class ModelViewOptionById(FindModelViewOptionParameters):
     """Requires modelViewOptionId."""
-    modelViewOptionId: ModelViewOptionId
+    modelViewOptionId: ModelViewOptionId = Field(
+        description="The id an earlier answer gave, when Archicad gives the combination one; give the name otherwise."
+    )
 
 
 class ModelViewOptionByName(FindModelViewOptionParameters):
@@ -13206,6 +13399,33 @@ class GDLParameterDetails(APIModel):
     )
 
 
+class GDLParameterReadBack(APIModel):
+    """A given GDL parameter compared with what the element holds after the change: the value requested and the value read back, both in the format of the value of GetGDLParametersOfElements (A and B in metres, an Angle in radians, a whole array as a flat list of its items row by row)."""
+    name: str = Field(..., description="The name of the parameter.")
+    index: int | None = Field(None, description="The index of the parameter.")
+    index1: int | None = Field(
+        None,
+        description="The 1-based first index of the array item, when a single item was given.",
+    )
+    index2: int | None = Field(
+        None,
+        description="The 1-based second index of the array item, when a single item was given.",
+    )
+    requestedValue: Any | None = Field(
+        None,
+        description="The value given. Left out when it is not a value of the parameter's type.",
+    )
+    valueReadBack: Any | None = Field(
+        None,
+        description="The value the element holds after the change. Left out when the outcome is unverifiable.",
+    )
+    tolerance: float | None = Field(
+        None,
+        description="For a real number, length, angle, color or intensity parameter: the largest difference between requestedValue and valueReadBack that counts as kept, 1e-7 of the larger value and at least 1e-7, in the parameter's unit (metres for a length, radians for an angle).",
+    )
+    outcome: GDLParameterReadBackOutcome
+
+
 class GDLParameterValue(APIModel):
     """A GDL parameter value read from a parameter list."""
     name: str = Field(..., description="The name of the parameter.")
@@ -13231,12 +13451,18 @@ class Length(APIModel):
 class Collision(APIModel):
     elementId1: ElementId
     elementId2: ElementId
-    hasBodyCollision: bool
-    hasClearenceCollision: bool
+    hasBodyCollision: bool = Field(..., description="True when the bodies of the two elements collide.")
+    hasClearenceCollision: bool = Field(
+        ...,
+        description="True when Archicad reports a clearance collision: one element is in the free space required around the other. The name is spelled as in the Archicad API.",
+    )
 
 
 class Comment(APIModel):
-    guid: UUID = Field(..., description="Comment identifier")
+    guid: UUID = Field(
+        ...,
+        description="Comment identifier",
+    )
     author: str = Field(..., description="Comment author")
     text: str = Field(..., description="Comment text")
     status: IssueCommentStatus
@@ -13255,10 +13481,6 @@ class DesignOptionSet(APIModel):
         description="The reason why the design option set is not editable. Only present when isEditable is false.",
     )
     designOptions: list[DesignOptionIdArrayItem] = Field(..., description="The list of design options in the set.")
-
-
-class Element(APIModel):
-    elementId: ElementId
 
 
 class Issue(APIModel):
@@ -13281,33 +13503,6 @@ class LayersOfElementDefaults(APIModel):
 class LayoutDatabaseId(APIModel):
     databaseId: DatabaseId | None = None
     navigatorItemId: NavigatorItemId | None = None
-
-
-class LayoutSetting(APIModel):
-    layoutName: str | None = None
-    horizontalSize: float | None = None
-    verticalSize: float | None = None
-    leftMargin: float | None = None
-    topMargin: float | None = None
-    rightMargin: float | None = None
-    bottomMargin: float | None = None
-    customLayoutNumber: str | None = None
-    customLayoutNumbering: bool | None = None
-    doNotIncludeInNumbering: bool | None = None
-    displayMasterLayoutBelow: bool | None = None
-    masterLayoutDatabaseId: DatabaseId | None = Field(
-        None,
-        description="The database of the master layout of the layout. Not present for master layouts.",
-    )
-    masterNavigatorItemId: NavigatorItemId | None = Field(
-        None,
-        description="The Layout Book navigator item of the master layout of the layout. Not present for master layouts.",
-    )
-    masterLayoutName: str | None = Field(
-        None,
-        description="The name of the master layout of the layout. Not present for master layouts.",
-    )
-    customData: list[LayoutCustomData] | None = None
 
 
 class PublisherSet(APIModel):
@@ -13345,41 +13540,6 @@ class SectionElement(APIModel):
     ownerElementType: ElementType | None = Field(
         None,
         description="The type of the owner element. Only present when the owner's header is readable from the section database.",
-    )
-
-
-class Subelement(APIModel):
-    """Subelements grouped by type."""
-    cWallSegments: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    cWallFrames: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    cWallPanels: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    cWallJunctions: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    cWallAccessories: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    stairRisers: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    stairTreads: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    stairStructures: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingNodes: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingSegments: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingPosts: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingRailEnds: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingRailConnections: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingHandrailEnds: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingHandrailConnections: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingToprailEnds: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingToprailConnections: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingRails: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingToprails: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingHandrails: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingPatterns: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingInnerPosts: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingPanels: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingBalusterSets: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    railingBalusters: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    beamSegments: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    columnSegments: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
-    externalSubelements: list[ElementIdArrayItem] | None = Field(
-        None,
-        description="The subelements of an external hierarchical element (for example an MEP element or an element of another add-on). Available from Archicad 28.",
     )
 
 
@@ -15220,7 +15380,7 @@ class GraphicalOverrideRuleDetails(APIModel):
     )
 
 
-class GridElementData(APIModel):
+class GridElementCreationData(APIModel):
     begCoordinate: Coordinate2D = Field(..., description="Start point of the grid line (the object's insertion point).")
     endCoordinate: Coordinate2D = Field(
         ...,
@@ -15230,7 +15390,7 @@ class GridElementData(APIModel):
     floorIndex: int | None = Field(None, description="Home story index. Default: the tool default.")
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index. Only a positive index takes effect. Default: the tool default.",
+        description="Layer attribute index of an existing, unlocked layer. Only a positive index takes effect. Default: the tool default.",
     )
     parameters: list[ElementGDLParameterData] | None = Field(
         None,
@@ -15577,7 +15737,7 @@ class HotlinkProxyElementTable(APIModel):
     )
 
 
-class HotspotData(APIModel):
+class HotspotCreationData(APIModel):
     """The parameters of the new Hotspot."""
     favoriteName: str | None = Field(
         None,
@@ -15599,7 +15759,7 @@ class HotspotData(APIModel):
     )
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used.",
+        description="Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     position: Coordinate2D
     height: float | None = None
@@ -15717,7 +15877,7 @@ class InputConstraint(APIModel):
     )
 
 
-class KeynoteFolderData(APIModel):
+class KeynoteFolderCreationData(APIModel):
     parentFolderId: KeynoteFolderId | None = Field(
         None, description="The parent folder. Optional; defaults to the root folder."
     )
@@ -15896,7 +16056,7 @@ class LabelSymbolStyleSettableDetails(APIModel):
     )
 
 
-class LampData(APIModel):
+class LampCreationData(APIModel):
     """The parameters of the new Lamp."""
     libraryPartName: str = Field(..., description="The name of the lamp library part to use.")
     coordinates: Coordinate3D = Field(
@@ -15967,7 +16127,7 @@ class LampData(APIModel):
     )
 
 
-class LampWithDetails(APIModel):
+class LampModificationData(APIModel):
     elementId: ElementId
     coordinates: Coordinate3D | None = Field(
         None,
@@ -15998,11 +16158,11 @@ class LampWithDetails(APIModel):
     )
     offset: Coordinate2D | None = Field(
         None,
-        description="Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType.",
+        description="Offset of the symbol's origin from the insertion point. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names offset with the value read back and puts the offset and fixed angle back as they were.",
     )
     useFixedAngle: bool | None = Field(
         None,
-        description="Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify.",
+        description="Use a fixed rotation angle. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names useFixedAngle with the value read back and puts the offset and fixed angle back as they were.",
     )
     isAutoOnStoryVisibility: bool | None = None
     visibility: StoryVisibility | None = None
@@ -16025,7 +16185,7 @@ class LayerAttribute(APIModel):
     intersectionGroupNr: int | None = None
 
 
-class LayerData(APIModel):
+class LayerCreationData(APIModel):
     """Data to create a Layer."""
     attributeId: AttributeId | None = Field(
         None,
@@ -16079,7 +16239,7 @@ class LayersOfLayerCombinationItem(APIModel):
     )
 
 
-class LayoutData(APIModel):
+class LayoutCreationData(APIModel):
     masterLayoutName: str | None = Field(None, min_length=1)
     masterNavigatorItemId: NavigatorItemId | None = None
     layoutName: str = Field(..., min_length=1)
@@ -16103,12 +16263,43 @@ class LayoutData(APIModel):
     layoutParameters: LayoutParameters | None = None
 
 
-class LayoutSettingsData(APIModel):
+class LayoutSettings(APIModel):
+    """The settings of a layout or master layout."""
+    layoutName: str | None = Field(
+        None,
+        description="The name of the layout or master layout: its database name, as CreateLayout and SetLayoutSettings take it, without the layout number the Layout Book shows in front of it.",
+    )
+    horizontalSize: float | None = None
+    verticalSize: float | None = None
+    leftMargin: float | None = None
+    topMargin: float | None = None
+    rightMargin: float | None = None
+    bottomMargin: float | None = None
+    customLayoutNumber: str | None = None
+    customLayoutNumbering: bool | None = None
+    doNotIncludeInNumbering: bool | None = None
+    displayMasterLayoutBelow: bool | None = None
+    masterLayoutDatabaseId: DatabaseId | None = Field(
+        None,
+        description="The database of the master layout of the layout. Not present for master layouts.",
+    )
+    masterNavigatorItemId: NavigatorItemId | None = Field(
+        None,
+        description="The Layout Book navigator item of the master layout of the layout. Not present for master layouts.",
+    )
+    masterLayoutName: str | None = Field(
+        None,
+        description="The name of the master layout of the layout. Not present for master layouts.",
+    )
+    customData: list[LayoutCustomData] | None = None
+
+
+class LayoutSettingsModificationData(APIModel):
     layoutDatabaseId: DatabaseId | None = None
     layoutNavigatorItemId: NavigatorItemId | None = None
     layoutName: str | None = Field(
         None,
-        description="The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead.",
+        description="The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead. Archicad 28 and later refuse a new name for a master layout: the item then fails, and the master layout keeps its name.",
     )
     horizontalSize: float | None = None
     verticalSize: float | None = None
@@ -16134,6 +16325,20 @@ class LayoutSettingsData(APIModel):
         min_length=1,
     )
     customData: list[LayoutCustomDataToSet] | None = None
+
+
+class LayoutSubsetCreationData(APIModel):
+    name: str = Field(..., min_length=1)
+    parentNavigatorItemId: NavigatorItemId | None = None
+    ownPrefix: str | None = None
+    customNumber: str | None = None
+    numberingStyle: NumberingStyle | None = None
+    startAt: int | None = None
+    continueNumbering: bool | None = None
+    useUpperPrefix: bool | None = None
+    includeToIDSequence: bool | None = None
+    customNumbering: bool | None = None
+    addOwnPrefix: bool | None = None
 
 
 class LayoutSubsetSettings(APIModel):
@@ -16253,7 +16458,7 @@ class LengthDimensionFormatUpdate(APIModel):
     hideZeroDecimals: bool | None = Field(None, description="Hide the zero decimals at the end of the values.")
 
 
-class LevelDimensionData(APIModel):
+class LevelDimensionCreationData(APIModel):
     """The parameters of the new Level Dimension."""
     favoriteName: str | None = Field(
         None,
@@ -16287,7 +16492,7 @@ class LevelDimensionData(APIModel):
     )
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used.",
+        description="Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     pen: int | None = Field(None, description="Pen index of the marker. Optional parameter.", ge=1, le=255)
     textHeight: float | None = Field(
@@ -16670,7 +16875,7 @@ class LineAttribute(APIModel):
     lineItems: list[LineSymbolItem] | None = None
 
 
-class LineData(APIModel):
+class LineAttributeCreationData(APIModel):
     """Data to create a Line."""
     attributeId: AttributeId | None = Field(
         None,
@@ -16721,7 +16926,7 @@ class LineDetails(APIModel):
     zCoordinate: float
 
 
-class LineElementData(APIModel):
+class LineElementCreationData(APIModel):
     """The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused."""
     favoriteName: str | None = Field(
         None,
@@ -16743,7 +16948,7 @@ class LineElementData(APIModel):
     )
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index to place the line on. Optional parameter, by default the current layer is used.",
+        description="Layer attribute index to place the line on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     begCoordinate: Coordinate2D
     endCoordinate: Coordinate2D
@@ -17460,7 +17665,7 @@ class MEPSystemAttribute(APIModel):
     )
 
 
-class MEPSystemData(APIModel):
+class MEPSystemCreationData(APIModel):
     """Data to create an MEP System."""
     attributeId: AttributeId | None = Field(
         None,
@@ -17689,6 +17894,28 @@ class MissingLibraryPartName(APIModel):
     libPartName: str = Field(
         ...,
         description="The name of the element's library part, also when the library containing it is not loaded.",
+    )
+
+
+class Model3DElementBodies(APIModel):
+    """The bodies an element has in the 3D model Archicad currently holds (the one of the 3D window, as it was last built), read without generating anything. An element hidden behind another one still has its bodies there. Whether a body is cut by a cutaway or a section plane cannot be read from the model."""
+    elementId: ElementId
+    ownerElementId: ElementId | None = Field(
+        None,
+        description="The root owner of the element when it is a part of another one, e.g. the Curtain Wall of a panel, the Stair of a tread or the Railing of a post. Left out for an element that is not a part.",
+    )
+    status: Model3DElementStatus
+    bodyCount: int = Field(..., description="The number of bodies of the element in the 3D model.")
+    polygonCount: int = Field(..., description="The number of faces (polygons) of those bodies.")
+    edgeCount: int = Field(..., description="The number of edges of those bodies.")
+    vertexCount: int = Field(..., description="The number of vertices of those bodies.")
+    surfaces: list[AttributeIdArrayItem] | None = Field(
+        None,
+        description="The surface attributes the faces of those bodies use, each once, in the order they are first met. A material that a library part's GDL script defines is no attribute and is not listed. Only with includeSurfaces.",
+    )
+    absenceReasons: list[Model3DAbsenceReason] | None = Field(
+        None,
+        description="Only for an absent element: why Archicad does not show it. hiddenLayer: its layer is hidden (the layer's Hidden setting). hiddenByRenovationFilter: the renovation filter hides it. hiddenByStructureDisplay: the partial structure display hides it. notShownIn3D: Archicad's filter for having a 3D representation (APIFilt_In3D) fails for it, e.g. its element type has none. unknown: it passes all of these, e.g. a library part whose script makes no body, an element outside the marquee, the selection or the cutaway the 3D window was built from, or one placed after the 3D model was last built.",
     )
 
 
@@ -18156,7 +18383,7 @@ class NotAvailablePropertyValue(APIModel):
     status: Literal["notAvailable"] = "notAvailable"
 
 
-class ObjectData(APIModel):
+class ObjectCreationData(APIModel):
     """The parameters of the new Object."""
     libraryPartName: str = Field(..., description="The name of the library part to use.")
     coordinates: Coordinate3D = Field(
@@ -18287,7 +18514,7 @@ class ObjectDetails(APIModel):
     linkToSettings: LinkToSettings | None = None
 
 
-class ObjectWithDetails(APIModel):
+class ObjectModificationData(APIModel):
     elementId: ElementId
     coordinates: Coordinate3D | None = Field(
         None,
@@ -18318,18 +18545,18 @@ class ObjectWithDetails(APIModel):
     )
     offset: Coordinate2D | None = Field(
         None,
-        description="Offset of the symbol's origin from the insertion point. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify (Get always reports the library part's own default hotspot offset regardless of what is sent) - same class of read-only-in-practice field as Morph's bodyType/edgeType.",
+        description="Offset of the symbol's origin from the insertion point. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names offset with the value read back and puts the offset and fixed angle back as they were.",
     )
     useFixedAngle: bool | None = Field(
         None,
-        description="Use a fixed rotation angle. Reported accurately on Get, but confirmed live that Archicad silently discards this value through both Create and Modify.",
+        description="Use a fixed rotation angle. The element is read back, as Archicad has been seen to keep the old value (#4619): a value not kept is written once more without the GDL parameters, and one Archicad still does not keep fails the item, names useFixedAngle with the value read back and puts the offset and fixed angle back as they were.",
     )
     isAutoOnStoryVisibility: bool | None = None
     visibility: StoryVisibility | None = None
     linkToSettings: LinkToSettings | None = None
 
 
-class OpeningData(APIModel):
+class OpeningCreationData(APIModel):
     ownerElementId: ElementId
     basePoint: Coordinate3D
     width: float | None = Field(None, gt=0.0)
@@ -18563,6 +18790,22 @@ class OpeningFloorPlanParametersUpdate(APIModel):
     )
 
 
+class OpeningGeometry(APIModel):
+    """The geometry reported for an opening."""
+    anchorPoint: Coordinate3D = Field(..., description="The anchor point of the opening in world coordinates.")
+    extrusionDirection: Coordinate3D = Field(..., description="The direction the opening is extruded in.")
+    xAxis: Coordinate3D = Field(..., description="The X axis of the plane of the opening's polygon.")
+    yAxis: Coordinate3D = Field(..., description="The Y axis of the plane of the opening's polygon.")
+    polygon: list[Coordinate2D] | None = Field(
+        None,
+        description="The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint: anchorPoint + x * xAxis + y * yAxis is the vertex in world coordinates, whatever the anchor (extrusionParameters.anchor). With the BottomCenter anchor, for example, the polygon's bottom edge is at y 0 and it is centred on x 0; with TopCenter its top edge is at y 0. Left out when the opening has no polygon.",
+    )
+    polygonArcs: list[PolyArc] | None = Field(
+        None,
+        description="The arcs of the opening's polygon, one per curved edge, with begIndex and endIndex 0-based into polygon (the closing edge is from the last vertex to 0); an edge not listed is straight. Given with polygon, empty when every edge is straight.",
+    )
+
+
 class OpeningModificationData(APIModel):
     """Partial changes to the details of one opening."""
     elementId: ElementId
@@ -18577,6 +18820,10 @@ class OpeningModificationData(APIModel):
         None,
         description="The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, with BottomCenter its bottom edge is on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point, placed by the anchor as Archicad places it.",
         min_length=3,
+    )
+    polygonArcs: list[PolyArc] | None = Field(
+        None,
+        description="The curved edges of the new polygon, for an arched or round opening: begIndex and endIndex are 0-based indices into polygon of the two ends of one edge (consecutive vertices, the closing edge from the last vertex to 0) and arcAngle the arc's angle, as GetOpeningDetails and GetDetailsOfElements return them. Only taken with polygon; the edges not listed are straight. An opening that Archicad keeps without the arcs is reported as an error.",
     )
     transformation: list[float] | None = Field(
         None,
@@ -18671,7 +18918,7 @@ class OpeningTransformation(APIModel):
     yAxis: Coordinate3D = Field(..., description="The local Y axis in world coordinates, from localToGlobal.")
     zAxis: Coordinate3D = Field(
         ...,
-        description="The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction.",
+        description="The local Z axis in world coordinates, from localToGlobal. For an Opening element it is X × Y, which points against its extrusion direction. For a Skylight it is not the normal of the roof surface: Archicad 30 returned the same axis, with no lean, for skylights on every sloping plane of a hip roof (#4069); the plane a skylight sits on shows in azimuthAngle and anchorLevel of GetDetailsOfElements.",
     )
     determinant: float = Field(
         ...,
@@ -18710,7 +18957,7 @@ class PenTableAttribute(APIModel):
     pens: list[PenTablePen] | None = None
 
 
-class PenTableData(APIModel):
+class PenTableCreationData(APIModel):
     """Data to create a Pen Table."""
     attributeId: AttributeId | None = Field(
         None,
@@ -18803,7 +19050,7 @@ bind_variants(
 )
 
 
-class PictureWithDetails(APIModel):
+class PictureModificationData(APIModel):
     elementId: ElementId
     position: Coordinate2D | None = Field(
         None,
@@ -18868,7 +19115,7 @@ class PolylineAncestry(APIModel):
     )
 
 
-class PolylineData(APIModel):
+class PolylineCreationData(APIModel):
     """The parameters of the new Polyline."""
     favoriteName: str | None = Field(
         None,
@@ -18890,7 +19137,7 @@ class PolylineData(APIModel):
     )
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used.",
+        description="Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     linePenIndex: int | None = Field(
         None,
@@ -18951,33 +19198,7 @@ class PolylineDetails(APIModel):
     zCoordinate: float
 
 
-class PolylineSettings(APIModel):
-    """Settings for modifying a Polyline. Setting coordinates replaces the entire polygon (single contour, no holes) and may change the number of vertices."""
-    coordinates: list[Coordinate2D] | None = Field(None, min_length=2)
-    arcs: list[PolyArc] | None = None
-    roomSeparator: bool | None = None
-    linePenIndex: int | None = None
-    lineTypeId: AttributeId | None = None
-    lineCategory: LineCategory | None = Field(
-        None,
-        description="Optional Line Category of the polyline. Read back after the change: a category Archicad did not keep fails the item.",
-    )
-    drawSegmentMode: PolylineDrawSegmentMode | None = None
-    startArrow: LineArrowhead | None = Field(
-        None,
-        description="Optional arrowhead at the start. Given, it is shown unless its visible is false; only the keys given are changed.",
-    )
-    endArrow: LineArrowhead | None = Field(
-        None,
-        description="Optional arrowhead at the end. Given, it is shown unless its visible is false; only the keys given are changed.",
-    )
-    linkedArrowAttributes: bool | None = Field(
-        None,
-        description="Optional: link (true) or unlink (false) the size and pen of the two arrowheads.",
-    )
-
-
-class PolylineWithDetails(APIModel):
+class PolylineModificationData(APIModel):
     elementId: ElementId
     linePenIndex: int | None = Field(
         None,
@@ -19013,6 +19234,32 @@ class PolylineWithDetails(APIModel):
     arcs: list[PolyArc] | None = Field(
         None,
         description="The arcs of the new polygon, with indices into coordinates (endIndex is begIndex + 1). Only taken with coordinates; without it the new polygon has straight segments only.",
+    )
+
+
+class PolylineSettings(APIModel):
+    """Settings for modifying a Polyline. Setting coordinates replaces the entire polygon (single contour, no holes) and may change the number of vertices."""
+    coordinates: list[Coordinate2D] | None = Field(None, min_length=2)
+    arcs: list[PolyArc] | None = None
+    roomSeparator: bool | None = None
+    linePenIndex: int | None = None
+    lineTypeId: AttributeId | None = None
+    lineCategory: LineCategory | None = Field(
+        None,
+        description="Optional Line Category of the polyline. Read back after the change: a category Archicad did not keep fails the item.",
+    )
+    drawSegmentMode: PolylineDrawSegmentMode | None = None
+    startArrow: LineArrowhead | None = Field(
+        None,
+        description="Optional arrowhead at the start. Given, it is shown unless its visible is false; only the keys given are changed.",
+    )
+    endArrow: LineArrowhead | None = Field(
+        None,
+        description="Optional arrowhead at the end. Given, it is shown unless its visible is false; only the keys given are changed.",
+    )
+    linkedArrowAttributes: bool | None = Field(
+        None,
+        description="Optional: link (true) or unlink (false) the size and pen of the two arrowheads.",
     )
 
 
@@ -19281,7 +19528,7 @@ class PropertyValueSummary(APIModel):
     valuesTruncated: bool | None = Field(None, description="True when more values qualified than were listed.")
 
 
-class RadialDimensionData(APIModel):
+class RadialDimensionCreationData(APIModel):
     """The parameters of the new Radial Dimension. It is linked to the measured element, so Archicad measures its radius and keeps the dimension up to date. Each new dimension is read back: when Archicad did not link it to the element, measured another radius, moved its dimension line off the given direction, or did not keep a given setting, the item fails with the values Archicad stored and the dimension is deleted again."""
     favoriteName: str | None = Field(
         None,
@@ -19416,7 +19663,7 @@ class RadialDimensionDetails(APIModel):
     )
 
 
-class RadialDimensionWithDetails(APIModel):
+class RadialDimensionModificationData(APIModel):
     elementId: ElementId = Field(..., description="The Radial Dimension to change.")
     linePen: int | None = Field(None, description="Optional. The pen of the dimension line.", ge=1, le=255)
     marker: DimensionMarker | None = Field(
@@ -19472,7 +19719,7 @@ RailingComponentLibPart: TypeAlias = LibPartDetails
 RailingComponentOwnerElementId: TypeAlias = ElementId
 
 
-class RailingData(APIModel):
+class RailingCreationData(APIModel):
     """The parameters of the new Railing. Everything not given here - the posts, rails, handrails, toprails, panels and balusters - comes from the favorite or from the Railing tool defaults of the open project. Archicad generates one node per vertex and one segment per pair of consecutive vertices from them."""
     favoriteName: str | None = Field(
         None,
@@ -19499,7 +19746,7 @@ class RailingData(APIModel):
     )
     floorIndex: int | None = Field(
         None,
-        description="Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story.",
+        description="Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards, and the new railing is read back on it (at bottomOffset, when given): one Archicad put elsewhere is moved there, or its item fails and nothing is created. When omitted, the current story.",
     )
     bottomOffset: float | None = Field(
         None,
@@ -19607,7 +19854,7 @@ class RailingFrameChange(APIModel):
     verticalPosition: RailingVerticalPositionChange | None = None
 
 
-class RailingFromPolylineData(APIModel):
+class RailingFromPolylineCreationData(APIModel):
     """The parameters of the new Railing. Everything not given here - the posts, rails, handrails, toprails, panels and balusters - comes from the favorite or from the Railing tool defaults of the open project. Archicad generates one node per vertex and one segment per pair of consecutive vertices from them."""
     favoriteName: str | None = Field(
         None,
@@ -19711,7 +19958,7 @@ class RailingInnerPostUpdate(APIModel):
 
 
 class RailingNodePost(APIModel):
-    """The post model of the node (API_RailingNodeType::defPost), from which Archicad generates the posts of the node. ModifyRailings changes it with nodes[].post."""
+    """The post model of the node (API_RailingNodeType::defPost), from which Archicad generates its posts."""
     verticalPosition: RailingVerticalPosition = Field(
         ...,
         description="Between which rails of the segment the posts of the node stand (API_RailingPostType::verticalPosition).",
@@ -19865,14 +20112,8 @@ class RailingRailConnectionChange(APIModel):
         None,
         description="The library part of the rail connection (API_RailingRailConnectionType::symbID), as the symbolId GetDetailsOfElements returns for a rail connection model or a RailingRailConnection, RailingToprailConnection or RailingHandrailConnection: a symbol a rail connection of a railing in this project uses, or a loaded library part derived from the Railing End Component or Railing Rail Component subtype; any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back.",
     )
-    connectionType: RailingRailConnectionType | None = Field(
-        None,
-        description="The kind of connection: none (the rails are disconnected), a gooseneck or a direct connection (API_RailingRailConnectionType::type).",
-    )
-    baseConnection: RailingRailConnectionBase | None = Field(
-        None,
-        description="How the connection meets the rails: horizontally or tangentially (API_RailingRailConnectionType::baseConnection).",
-    )
+    connectionType: RailingRailConnectionType | None = None
+    baseConnection: RailingRailConnectionBase | None = None
     railEndOffset: float | None = Field(
         None,
         description="The offset of the connection from the end of the rail (API_RailingRailConnectionType::railEndOffset).",
@@ -19978,10 +20219,10 @@ class RailingRailEndChange(APIModel):
         None,
         description="The library part of the rail end (API_RailingRailEndType::symbID), as the symbolId GetDetailsOfElements returns for a rail end model or a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd: a symbol a rail end of a railing in this project uses, or a loaded library part derived from the Railing End Component or Railing Rail Component subtype; any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back.",
     )
-    endType: RailingRailEndType | None = Field(None, description="The shape of the end (API_RailingRailEndType::type).")
+    endType: RailingRailEndType | None = None
     baseConnection: RailingRailConnectionBase | None = Field(
         None,
-        description="How the end connects to the rail (API_RailingRailEndType::baseConnection).",
+        description="Controls how the end connects to the rail (API_RailingRailEndType::baseConnection).",
     )
     firstExtrusionOffset: float | None = Field(
         None,
@@ -19997,14 +20238,8 @@ class RailingRailEndChange(APIModel):
         description="The radius of the fillet of the end (API_RailingRailEndType::filletRadius).",
         ge=0.0,
     )
-    fixtureConnection: RailingRailEndFixtureConnection | None = Field(
-        None,
-        description="The direction a curved end curves in: in the plane of the segment, or horizontally to the right or left (API_RailingRailEndType::fixtureConnection).",
-    )
-    arcAngleMode: RailingRailEndArcAngleMode | None = Field(
-        None,
-        description="Whether the arc of the end is set to vertical or has the custom arcAngle, relative to the first extrusion (API_RailingRailEndType::arcAngleMode).",
-    )
+    fixtureConnection: RailingRailEndFixtureConnection | None = None
+    arcAngleMode: RailingRailEndArcAngleMode | None = None
     arcAngle: float | None = Field(
         None,
         description="The angle of the arc of the end, in radians, used with arcAngleMode CustomAngle (API_RailingRailEndType::arcAngle).",
@@ -20026,7 +20261,7 @@ class RailingRailEndChange(APIModel):
     )
     secondExtrusionMode: RailingRailEndSecondExtrusionMode | None = Field(
         None,
-        description="How the length of the second extrusion is set: secondExtrusionLength, to the reference line, or to the other handrail (API_RailingRailEndType::secondExtrusionMode). Archicad sets ToHandrailSibling on both handrail ends when it is set on one.",
+        description="Archicad sets ToHandrailSibling on both handrail ends when it is set on one.",
     )
 
 
@@ -20121,12 +20356,47 @@ class RebuiltMEPRoutingElement(APIModel):
     )
 
 
+class RecreateCarriedOver(APIModel):
+    """Something of the old element of a Recreate command that the new element would get."""
+    relation: RecreateCarriedOverRelation
+    count: int = Field(..., description="How many of them the old element has.", ge=1)
+
+
 class RecreateNotCarriedOver(APIModel):
     """Something that was linked to the old element of a Recreate command and could not be moved to the new one."""
     relation: RecreatedElementLostRelation
     elementId: ElementId | None = Field(
         None,
         description="The label or dimension, as it was before the old element was deleted. Not given for Group.",
+    )
+
+
+class RecreatePreview(APIModel):
+    """What a Recreate command run with dryRun found for one element, which it did not change: what the new element would get from the old one, what would be lost, and what the preview cannot check. Read before the command runs; the new element would get a new GUID."""
+    oldElementId: ElementId = Field(..., description="The element that would be recreated. It was not changed.")
+    ownerId: ElementId | None = Field(
+        None,
+        description="The wall, roof or shell the old window, door or skylight is in. Only for those.",
+    )
+    newOwnerId: ElementId | None = Field(
+        None,
+        description="The wall, roof or shell the new window, door or skylight would be in, as given. Only for those.",
+    )
+    carriedOver: list[RecreateCarriedOver] = Field(
+        ...,
+        description="What the old element has that the new one would get, one item per kind that the old element has.",
+    )
+    notCarriedOver: list[RecreateNotCarriedOver] = Field(
+        ...,
+        description="What is linked to the old element and would be lost, as the command would list it in its notCarriedOver: associative labels, the dimensions of the database in dimensionsSearchedIn that measure it, and its group.",
+    )
+    dimensionsSearchedIn: DatabaseId | None = Field(
+        None,
+        description="The database whose dimensions were searched: the current database, the floor plan for windows, doors, skylights and zones. Left out when it could not be read.",
+    )
+    notChecked: list[RecreatePreviewNotChecked] = Field(
+        ...,
+        description="What the preview could not check, so it may still be lost or refused.",
     )
 
 
@@ -20428,7 +20698,13 @@ class ElementsWithMarkerLibraryPartItem(APIModel):
     elementId: ElementId
     libraryPartName: str = Field(
         ...,
-        description="The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type (window, door or skylight), or a library part derived from it. Any other library part is refused.",
+        description="The name of the library part the marker should use, as GetMarkerParametersOfElements, GetDetailsOfElements (the libPart of the marker's own id) and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type, a library part of the subtype the marker's present library part is in (Sections, Elevations, Interior Elevations, Details and Worksheets), or a library part derived from one of them. Any other library part is refused.",
+    )
+    marker: LibraryPartMarker | None = None
+    segmentIndex: int | None = Field(
+        None,
+        description="For an Interior Elevation with marker Main or StoryHandle, required: the index of the segment whose marker to change, as in the segments of GetDetailsOfElements. Not allowed for any other element or marker.",
+        ge=0,
     )
 
 
@@ -20452,7 +20728,7 @@ class ShellBaseFloorFill(APIModel):
     orientation: HatchOrientation | None = None
 
 
-class ShellData(APIModel):
+class ShellCreationData(APIModel):
     """The parameters of the new Shell."""
     favoriteName: str | None = Field(
         None,
@@ -20609,7 +20885,7 @@ class ShellEdgeMaterials(APIModel):
     )
 
 
-class ShellWithDetails(APIModel):
+class ShellModificationData(APIModel):
     elementId: ElementId
     structureType: ShellStructureType | None = None
     buildingMaterialId: AttributeId | None = None
@@ -20796,7 +21072,7 @@ class ShellWithDetails(APIModel):
     )
 
 
-class SkylightData(APIModel):
+class SkylightCreationData(APIModel):
     """The parameters of the new Skylight. The settings not given are the Skylight tool defaults' or the favorite's."""
     favoriteName: str | None = Field(
         None,
@@ -20809,6 +21085,10 @@ class SkylightData(APIModel):
     ownerId: ElementId = Field(
         ...,
         description="The roof (single- or multi-plane) or shell the skylight is placed in.",
+    )
+    markerLibraryPartName: str | None = Field(
+        None,
+        description="Optional name of the marker library part the new Skylight gets, with the library part's default parameters (SetMarkerParametersOfElements changes them). When omitted the Skylight gets the marker of the favorite, else the one set in the Skylight tool, or none with 'No Marker'. Archicad adds no marker to a Skylight that is already placed without one.",
     )
     libraryPartName: str | None = Field(
         None,
@@ -21049,7 +21329,7 @@ class SolidLinksOfElement(APIModel):
     )
 
 
-class SolidOperationData(APIModel):
+class SolidOperationCreationData(APIModel):
     targetId: ElementId = Field(..., description="The target morph.")
     operatorId: ElementId = Field(..., description="The operator morph.")
     operation: SolidOperationType
@@ -21059,7 +21339,7 @@ class SolidOperationResult(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="The morphs created by the operation.")
 
 
-class SplineData(APIModel):
+class SplineCreationData(APIModel):
     """The parameters of the new Spline."""
     favoriteName: str | None = Field(
         None,
@@ -21081,7 +21361,7 @@ class SplineData(APIModel):
     )
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index to place the spline on. Optional parameter, by default the current layer is used.",
+        description="Layer attribute index to place the spline on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     coordinates: list[Coordinate2D] = Field(
         ...,
@@ -21089,6 +21369,10 @@ class SplineData(APIModel):
         min_length=3,
     )
     closed: bool | None = Field(None, description="Is this a closed curve? Optional, defaults to false.")
+    bezierHandles: list[SplineBezierHandle] | None = Field(
+        None,
+        description="Optional Bezier handles of the points, one for each of the coordinates, in their order (GetDetailsOfElements returns them as bezierHandles, so a spline can be copied exactly). Given, the spline keeps these handles and is not smoothed automatically; they are read back, and the item fails, creating no spline, when Archicad did not keep them. Left out, Archicad smooths the curve itself from the point positions.",
+    )
     startArrow: LineArrowhead | None = Field(
         None,
         description="Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.",
@@ -21120,9 +21404,17 @@ class SplineData(APIModel):
 
 
 class SplineDetails(APIModel):
-    """Geometry of a Spline element. Geometry is read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET."""
+    """Geometry of a Spline element. Its points and closed are read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET, and bezierHandles is tried there and read back (see SplineSettings)."""
     coordinates: list[Coordinate2D]
     closed: bool = Field(..., description="Is this a closed curve?")
+    autoSmooth: bool | None = Field(
+        None,
+        description="Does Archicad smooth the curve automatically from its points (true), or does the spline keep the handles of bezierHandles (false)?",
+    )
+    bezierHandles: list[SplineBezierHandle] | None = Field(
+        None,
+        description="The Bezier handles of the points, one for each of the coordinates, in their order: give them to CreateSplines to make the same curve. Left out when Archicad gives none.",
+    )
     roomSeparator: bool | None = Field(None, description="Is this a zone boundary line?")
     linePenIndex: int | None = None
     lineTypeId: AttributeId | None = None
@@ -21150,7 +21442,11 @@ class SplineDistanceInput(APIModel):
 
 
 class SplineSettings(APIModel):
-    """Settings for modifying a Spline. Only these settings fields are modifiable - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry."""
+    """Settings for modifying a Spline. Only these fields are taken - Archicad's own API does not support changing Spline geometry (coordinates/closed) via ACAPI_Element_Change. Any other field (such as coordinates) fails the item with an error and changes nothing of it; delete the spline and create it again with CreateSplines to change its geometry."""
+    bezierHandles: list[SplineBezierHandle] | None = Field(
+        None,
+        description="Optional new Bezier handles of the points, one for each point of the spline, in their order; the points stay where they are. They are written before the other fields, in a change of their own, and read back: when Archicad did not keep them, the spline is put back as it was and the item fails, changing nothing of it. The DevKit says ACAPI_Element_Change reaches only a placed spline's settings; if Archicad keeps none, delete the spline and create it again with CreateSplines and bezierHandles.",
+    )
     roomSeparator: bool | None = None
     linePenIndex: int | None = None
     lineTypeId: AttributeId | None = None
@@ -21764,6 +22060,27 @@ class StairStructureSymbolSettings(APIModel):
     )
 
 
+class StairSymbolParameters(APIModel):
+    """A symbol of a Stair with its library part and GDL parameters."""
+    view: StairSymbolViewType
+    symbol: StairSymbolType
+    libPart: LibPartDetails | None = Field(
+        None,
+        description="The library part of the symbol. Absent when it could not be read.",
+    )
+    parameters: list[StoredGDLParameter] = Field(..., description="The GDL parameters of the symbol.")
+
+
+class StairSymbolParametersUpdate(APIModel):
+    """The GDL parameters to change of one symbol of a Stair."""
+    view: StairSymbolViewType
+    symbol: StairSymbolType
+    parameters: list[MarkerParameterUpdateByName | MarkerParameterUpdateByIndex] = Field(
+        ...,
+        description="The parameters to change, each given by name or by index. The others are left as they are.",
+    )
+
+
 class StairTreadDetails(APIModel):
     """A tread of a stair (API_StairTreadType), as GetSubelementsOfHierarchicalElements lists them in stairTreads. Its GDL parameters are read by GetGDLParametersOfElements."""
     role: StairPartRole = Field(..., description="Whether the tread is on a flight (Run) or a landing.")
@@ -21799,6 +22116,50 @@ class StairTreadDetails(APIModel):
     )
 
 
+class Subelements(APIModel):
+    """The subelements of a hierarchical element, grouped by type."""
+    cWallSegments: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    cWallFrames: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    cWallPanels: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    cWallJunctions: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    cWallAccessories: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    stairRisers: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    stairTreads: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    stairStructures: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingNodes: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingSegments: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingPosts: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingRailEnds: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingRailConnections: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingHandrailEnds: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingHandrailConnections: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingToprailEnds: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingToprailConnections: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingRails: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingToprails: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingHandrails: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingPatterns: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingInnerPosts: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingPanels: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingBalusterSets: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    railingBalusters: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    beamSegments: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    columnSegments: list[ElementIdArrayItem] | None = Field(None, description="A list of elements.")
+    externalSubelements: list[ElementIdArrayItem] | None = Field(
+        None,
+        description="The subelements of an external hierarchical element (for example an MEP element or an element of another add-on). Available from Archicad 28.",
+    )
+
+
+class SuccessfulGDLParameterUpdate(APIModel):
+    """The element was changed and every given value was kept, as compared by default."""
+    success: Literal[True] = True
+    readBack: list[GDLParameterReadBack] | None = Field(
+        None,
+        description="One item for each given GDL parameter of the element, in the order given.",
+    )
+
+
 class SurfaceAttribute(APIModel):
     """A surface attribute."""
     attributeId: AttributeId
@@ -21819,7 +22180,7 @@ class SurfaceAttribute(APIModel):
     texture: Texture | None = None
 
 
-class SurfaceData(APIModel):
+class SurfaceCreationData(APIModel):
     """Data to create a surface."""
     attributeId: AttributeId | None = Field(
         None,
@@ -21884,7 +22245,7 @@ class TextContentChange(APIModel):
     )
 
 
-class TextData(UnionModel):
+class TextCreationData(UnionModel):
     """The parameters of the new Text element."""
     favoriteName: str | None = Field(
         default=None,
@@ -21936,7 +22297,8 @@ class TextData(UnionModel):
         le=14,
     )
     layerIndex: int | None = Field(
-        default=None, description="Optional layer attribute index. If omitted, the Text tool default layer is used."
+        default=None,
+        description="Optional layer attribute index. If omitted, the Text tool default layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     if TYPE_CHECKING:
 
@@ -21985,14 +22347,14 @@ class TextData(UnionModel):
         def __init__(self, **data: Any) -> None: ...
 
 
-class TextDataWithText(TextData):
+class TextDataWithText(TextCreationData):
     """Requires text."""
     text: str = Field(
         description="The text content. Newlines create multiple lines; Windows-style CRLF (and bare CR) line endings are normalized to LF. Ignored if 'runs' is also given."
     )
 
 
-class TextDataWithRuns(TextData):
+class TextDataWithRuns(TextCreationData):
     """Requires runs."""
     runs: list[TextRunDetails] = Field(
         description="Multi-style text content: an array of styled runs, concatenated in order. Takes precedence over 'text' if both are given.",
@@ -22000,7 +22362,7 @@ class TextDataWithRuns(TextData):
     )
 
 
-bind_variants(TextData, TextDataWithText | TextDataWithRuns, operator="anyOf", groups=(("text",), ("runs",)))
+bind_variants(TextCreationData, TextDataWithText | TextDataWithRuns, operator="anyOf", groups=(("text",), ("runs",)))
 
 
 class TextDetails(APIModel):
@@ -22041,6 +22403,14 @@ class TextDetails(APIModel):
     runs: list[TextRunDetails] | None = Field(
         None,
         description="The styled runs of the content, present whenever the content has paragraphs (always for content Tapir created); one entry per run, a single run too, as a run may carry a pen, font, face or size of its own. Concatenating the runs' text in order gives the full content.",
+    )
+
+
+class TextFavoriteSettings(APIModel):
+    """The settings stored with a Text Favorite, with the keys GetDetailsOfElements returns for a placed text and CreateTexts and ModifyTexts take."""
+    style: TextStyleDetails = Field(
+        ...,
+        description="The text style: font, size, pen, justification, frame and effects, and nonBreaking. The read-only sizes of a placed text's box (lineCount, boxWidth, boxHeight) are left out.",
     )
 
 
@@ -22128,7 +22498,7 @@ class ViewOptionsUpdate(APIModel):
 
 
 class ViewSettings(APIModel):
-    """The settings of a navigator view"""
+    """The settings of a navigator view. SetViewSettings reads the view back and fails an item when Archicad did not keep a setting given, naming it with what the view still has; the other settings given are written. Archicad answers no error of its own when it ignores an empty name (a custom setting), an unknown graphicOverrideCombination or renovationFilterGuid, or a 3D setting on a view that has none."""
     modelViewOptions: str | None = Field(
         None,
         description="The name of the model view options. If empty, the view has custom model view options.",
@@ -22170,7 +22540,7 @@ class ViewSettings(APIModel):
     )
     saveFlags: SaveFlags | None = Field(
         None,
-        description='Which settings the view stores: the "stored in this view" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom.',
+        description='Which settings the view stores: the "stored in this view" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom. Archicad\'s API changes only zoom: a view that stores one of the other settings keeps storing it, so giving that flag as false fails the item.',
     )
     rotation: float | None = Field(
         None,
@@ -22210,7 +22580,7 @@ class ViewTransformations(APIModel):
     rotation: float = Field(..., description="The orientation in radian.")
 
 
-class WallData(APIModel):
+class WallCreationData(APIModel):
     favoriteName: str | None = Field(
         None,
         description="Optional name of a Wall favorite to base the new element on. Its settings (structure, reference line location, top link, offsets, ...) are applied first, then the explicitly given fields override them. With a favorite only begCoordinate and endCoordinate are needed.",
@@ -22517,113 +22887,24 @@ class WallDetails(APIModel):
     hasDoor: bool | None = Field(None, description="Whether the wall has at least one Door. Output only.")
 
 
-class WallThicknessDimensionData(APIModel):
-    favoriteName: str | None = Field(
+class WallEndCreationData(APIModel):
+    ownerWallId: ElementId = Field(..., description="The straight wall to place the wall end on.")
+    end: WallEndPosition
+    libraryPartName: str | None = Field(
         None,
-        description="Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were.",
+        description="Optional. Localized name of a library part of the Wall End subtype. It starts from its own width and GDL parameters. When omitted, the part and the parameters of the Wall End tool are used.",
     )
-    layerIndex: int | None = Field(
+    parameters: list[ElementGDLParameterData] | None = Field(
         None,
-        description="Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults.",
-        ge=1,
+        description="Optional GDL parameters to set by name, as CreateObjects takes them. B and ZZYZX are refused: the height is always that of the wall. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
     )
-    textHeight: float | None = Field(
+    id: str | None = Field(
         None,
-        description="Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName).",
-        gt=0.0,
+        description="Optional Element ID of the new wall end. When omitted it gets the next automatic ID of its tool.",
     )
-    textPen: int | None = Field(
-        None,
-        description="Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName).",
-        ge=1,
-        le=255,
-    )
-    textFrame: bool | None = Field(
-        None,
-        description="Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting.",
-    )
-    textStyle: DimensionTextStyle | None = Field(
-        None,
-        description="Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed.",
-    )
-    appearance: DimensionAppearance | None = Field(
-        None,
-        description="Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section.",
-    )
-    elevationOrigin: DimensionOrigin | None = Field(
-        None,
-        description="Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it.",
-    )
-    elevationMarker: DimensionElevationMarker | None = Field(
-        None,
-        description="Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).",
-    )
-    linePen: int | None = Field(
-        None,
-        description="Optional pen of the dimension and witness lines.",
-        ge=1,
-        le=255,
-    )
-    marker: DimensionMarker | None = Field(
-        None,
-        description="Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).",
-    )
-    textPlacement: DimensionTextPlacement | None = Field(
-        None,
-        description="Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422).",
-    )
-    defaultWitnessForm: DimensionWitnessForm | None = Field(
-        None,
-        description="Optional. Applied to every witness point, as in the Dimension Settings.",
-    )
-    defaultWitnessVal: float | None = Field(
-        None,
-        description="Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point.",
-        ge=0.0,
-    )
-    staticDimension: bool | None = Field(
-        None,
-        description="Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one.",
-    )
-    onlyDimensionText: bool | None = Field(
-        None,
-        description="Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
-    )
-    openingHeightsInChain: bool | None = Field(
-        None,
-        description="Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
-    )
-    openingHeightsNominal: bool | None = Field(
-        None,
-        description="Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
-    )
-    layeredElementDimensions: LayeredElementDimensions | None = Field(
-        None,
-        description="Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings.",
-    )
-    textBox: DimensionNote | None = Field(
-        None,
-        description="Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422).",
-    )
-    textFillOrder: DimensionTextFillOrder | None = None
-    clipDimensionLine: bool | None = Field(
-        None,
-        description="Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.",
-    )
-    clipWitnessLine: bool | None = Field(
-        None,
-        description="Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.",
-    )
-    witnessExtensionLine: DimensionWitnessExtensionLine | None = Field(
-        None,
-        description="Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it.",
-    )
-    wallId: ElementId
-    referencePoint: Coordinate2D
-    direction: Coordinate2D
 
 
-class WallWithDetails(APIModel):
+class WallModificationData(APIModel):
     elementId: ElementId
     begCoordinate: Coordinate2D | None = Field(
         None,
@@ -22761,7 +23042,7 @@ class WallWithDetails(APIModel):
     )
     useCompositePriority: bool | None = Field(
         None,
-        description="When true, the Composite's own priority is used at junctions instead of connectionPriority.",
+        description="When true, the Composite's own priority is used at junctions instead of connectionPriority. The wall is read back: when Archicad does not keep the value sent, the item fails, naming the value it kept, and the wall is put back as it was.",
     )
     connectionPriority: int | None = Field(
         None,
@@ -22775,7 +23056,7 @@ class WallWithDetails(APIModel):
     alignTexture: bool | None = Field(None, description="Align texture mapping to the wall's edges.")
     polyCanChange: bool | None = Field(
         None,
-        description="The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType).",
+        description="The polygonal wall's corners can be changed in case of L and T connections. Only meaningful for a Polygonal wall (geometryType). The wall is read back: when Archicad does not keep the value sent, the item fails, naming the value it kept, and the wall is put back as it was.",
     )
     materialsChained: bool | None = Field(None, description="Whether the surface materials are chained.")
     logHeight: float | None = Field(
@@ -22785,6 +23066,112 @@ class WallWithDetails(APIModel):
     logDetails: WallLogDetails | None = None
 
 
+class WallThicknessDimensionCreationData(APIModel):
+    favoriteName: str | None = Field(
+        None,
+        description="Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were.",
+    )
+    layerIndex: int | None = Field(
+        None,
+        description="Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults.",
+        ge=1,
+    )
+    textHeight: float | None = Field(
+        None,
+        description="Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName).",
+        gt=0.0,
+    )
+    textPen: int | None = Field(
+        None,
+        description="Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName).",
+        ge=1,
+        le=255,
+    )
+    textFrame: bool | None = Field(
+        None,
+        description="Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting.",
+    )
+    textStyle: DimensionTextStyle | None = Field(
+        None,
+        description="Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed.",
+    )
+    appearance: DimensionAppearance | None = Field(
+        None,
+        description="Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section.",
+    )
+    elevationOrigin: DimensionOrigin | None = Field(
+        None,
+        description="Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it.",
+    )
+    elevationMarker: DimensionElevationMarker | None = Field(
+        None,
+        description="Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).",
+    )
+    linePen: int | None = Field(
+        None,
+        description="Optional pen of the dimension and witness lines.",
+        ge=1,
+        le=255,
+    )
+    marker: DimensionMarker | None = Field(
+        None,
+        description="Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).",
+    )
+    textPlacement: DimensionTextPlacement | None = Field(
+        None,
+        description="Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422).",
+    )
+    defaultWitnessForm: DimensionWitnessForm | None = Field(
+        None,
+        description="Optional. Applied to every witness point, as in the Dimension Settings.",
+    )
+    defaultWitnessVal: float | None = Field(
+        None,
+        description="Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point.",
+        ge=0.0,
+    )
+    staticDimension: bool | None = Field(
+        None,
+        description="Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one.",
+    )
+    onlyDimensionText: bool | None = Field(
+        None,
+        description="Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
+    )
+    openingHeightsInChain: bool | None = Field(
+        None,
+        description="Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
+    )
+    openingHeightsNominal: bool | None = Field(
+        None,
+        description="Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
+    )
+    layeredElementDimensions: LayeredElementDimensions | None = Field(
+        None,
+        description="Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings.",
+    )
+    textBox: DimensionNote | None = Field(
+        None,
+        description="Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422).",
+    )
+    textFillOrder: DimensionTextFillOrder | None = None
+    clipDimensionLine: bool | None = Field(
+        None,
+        description="Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.",
+    )
+    clipWitnessLine: bool | None = Field(
+        None,
+        description="Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.",
+    )
+    witnessExtensionLine: DimensionWitnessExtensionLine | None = Field(
+        None,
+        description="Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it.",
+    )
+    wallId: ElementId
+    referencePoint: Coordinate2D
+    direction: Coordinate2D
+
+
 class WindowByNavigatorItem(APIModel):
     navigatorItemId: NavigatorItemId
     windowType: WindowType | None = Field(None, description="Ignored when navigatorItemId is given.")
@@ -22792,7 +23179,8 @@ class WindowByNavigatorItem(APIModel):
     storyIndex: int | None = Field(None, description="Ignored when navigatorItemId is given.")
 
 
-class WindowData(APIModel):
+class WindowDoorCreationData(APIModel):
+    """A new window or door: its wall, where it sits in the wall and its settings, as CreateWindows and CreateDoors take it."""
     id: str | None = Field(
         None,
         description="Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.",
@@ -22887,11 +23275,11 @@ class WindowData(APIModel):
     fixPoint: WindowDoorFixPoint | None = None
     libraryPartName: str | None = Field(
         None,
-        description="Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a window library part. Set on the created window only, with its A and B from `width` and `height` (or the tool default's width and height); the Window tool defaults are not changed.",
+        description="Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a window library part for CreateWindows and a door library part for CreateDoors. Set on the created window or door only, with its A and B from `width` and `height` (or the tool default's width and height); the Window or Door tool defaults are not changed.",
     )
     favoriteName: str | None = Field(
         None,
-        description="Optional. Name of an existing Window favorite (as returned by `GetFavoritesByType`). Applied to the Window tool defaults before the create.",
+        description="Optional. Name of an existing favorite (as returned by `GetFavoritesByType`): a Window favorite for CreateWindows, a Door favorite for CreateDoors. Applied to the Window or Door tool defaults before the create.",
     )
 
 
@@ -22899,6 +23287,10 @@ class WindowDoorDetails(APIModel):
     libPart: LibPartDetails
     ownerElementId: ElementId | None = None
     ownerElementType: ElementType | None = None
+    variation: str | None = Field(
+        None,
+        description="The variation of the element (API_Elem_Head::type.variationID): Generic for a plain window or door, else its four-character code, e.g. CRWD for a Corner Window or WAEN for a Wall End. Read-only.",
+    )
     width: float = Field(..., description="Opening width.")
     height: float = Field(..., description="Opening height.")
     sillHeight: float = Field(..., description="Sill height (window) or threshold height (door).")
@@ -23022,31 +23414,8 @@ class WindowDoorDetails(APIModel):
     )
 
 
-class WindowRecreationData(APIModel):
-    elementId: ElementId = Field(..., description="The window to recreate.")
-    ownerWallId: ElementId = Field(
-        ...,
-        description="The wall to place the new window in, as CreateWindows takes it: a wall that is not polygonal. It may also be the window's own wall.",
-    )
-    centerOffset: float | None = Field(
-        None,
-        description="Optional position of the center of the new window along the wall, from the wall's beginning (API_WindowType::objLoc), as CreateWindows and ModifyWindows take it and GetDetailsOfElements returns it. When omitted, the old window's centerOffset is kept.",
-        ge=0.0,
-    )
-
-
-class WindowToClose(APIModel):
-    databaseId: DatabaseId = Field(
-        ...,
-        description="The database shown in the window, as GetDatabases, GetContainingDatabases or GetDatabaseIdFromNavigatorItemId return it.",
-    )
-    windowType: WindowType | None = Field(
-        None,
-        description="Optional. When given, the window is only closed when its database is of this type.",
-    )
-
-
-class WindowWithDetails(APIModel):
+class WindowDoorModificationData(APIModel):
+    """A window or door and the settings to change, as ModifyWindows and ModifyDoors take it. Only the given keys are changed."""
     elementId: ElementId
     width: float | None = Field(None, gt=0.0)
     height: float | None = Field(None, gt=0.0)
@@ -23146,6 +23515,30 @@ class WindowWithDetails(APIModel):
     )
 
 
+class WindowDoorRecreationData(APIModel):
+    elementId: ElementId = Field(..., description="The window or door to recreate.")
+    ownerWallId: ElementId = Field(
+        ...,
+        description="The wall to place the new window or door in, as CreateWindows or CreateDoors takes it. It may be the current host wall. Polygonal walls are not supported.",
+    )
+    centerOffset: float | None = Field(
+        None,
+        description="Position of the center of the new window or door along the wall from its beginning (API_WindowType::objLoc), as the creation and modification commands take it and GetDetailsOfElements returns it. When omitted, the old centerOffset is kept.",
+        ge=0.0,
+    )
+
+
+class WindowToClose(APIModel):
+    databaseId: DatabaseId = Field(
+        ...,
+        description="The database shown in the window, as GetDatabases, GetContainingDatabases or GetDatabaseIdFromNavigatorItemId return it.",
+    )
+    windowType: WindowType | None = Field(
+        None,
+        description="Optional. When given, the window is only closed when its database is of this type.",
+    )
+
+
 class WorkingUnitPreferences(APIModel):
     """The Working Units page: the units and the number of decimals the model's lengths, areas, volumes and angles are shown with."""
     length: WorkingUnitLengthFormat
@@ -23206,7 +23599,7 @@ class ZoneCategoryAttribute(APIModel):
     stampRevGuid: str | None = None
 
 
-class ZoneCategoryData(APIModel):
+class ZoneCategoryCreationData(APIModel):
     """Data to create a Zone Category."""
     attributeId: AttributeId | None = Field(
         None,
@@ -23359,78 +23752,7 @@ class ZoneSurface(APIModel):
     )
 
 
-class ZoneWithDetails(APIModel):
-    elementId: ElementId
-    name: str | None = Field(None, description="Name of the zone.")
-    numberStr: str | None = Field(None, description="Zone number.")
-    categoryAttributeId: AttributeId | None = Field(None, description="The identifier of the zone category attribute.")
-    stampPosition: Coordinate2D | None = Field(None, description="Position of the origin of the zone stamp.")
-    stampAngle: float | None = Field(None, description="Rotation angle of the zone stamp in radians.")
-    fixedStampAngle: bool | None = Field(
-        None,
-        description="If true, the zone stamp angle remains fixed when the element is rotated.",
-    )
-    height: float | None = Field(
-        None,
-        description="Height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height), so do not combine it with relativeTopStory in the same call: whichever is applied last wins.",
-        gt=0.0,
-    )
-    bottomOffset: float | None = Field(None, description="Base level of the zone relative to its home story level.")
-    topOffset: float | None = Field(
-        None,
-        description="Offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero.",
-    )
-    relativeTopStory: float | None = Field(
-        None,
-        description="Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height.",
-    )
-    floorThickness: float | None = Field(
-        None,
-        description="Thickness of the floor finish (subfloor thickness) of the zone.",
-        ge=0.0,
-    )
-    roomLSize: float | None = Field(
-        None,
-        description="Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks.",
-        gt=0.0,
-    )
-    linkToSettings: LinkToSettings | None = Field(
-        None,
-        description="The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode, an instruction for creating an element, is written and read back too: Archicad does not keep it on an existing zone, so the item fails and the zone is put back as it was.",
-    )
-    boundaryMethod: ZoneBoundaryMethod | None = Field(
-        None,
-        description="How an automatic zone finds its boundary: the reference lines of the walls around it or their inner edges, as GetDetailsOfElements returns it. Written on its own, last, with every write path of the API, and read back: Archicad keeps it on an automatic zone; on a manual zone it keeps none, and the item fails, naming it, and the zone is put back as it was.",
-    )
-    contourLine: ZoneContourLine | None = Field(
-        None, description="Contour line of the zone. Only the given fields are changed."
-    )
-    coverFill: ZoneCoverFill | None = Field(
-        None, description="Cover fill of the zone. Only the given fields are changed."
-    )
-    surface: ZoneSurface | None = Field(
-        None,
-        description="3D surface of the zone (the Model panel). Only the given fields are changed.",
-    )
-    polygonDisplay: ZonePolygonDisplay | None = None
-    stampPen: ZoneStampPen | None = Field(None, description="Pen of the zone stamp. Only the given fields are changed.")
-    reducePercent: float | None = Field(
-        None,
-        description='Reduces the calculated area of the zone by this percentage ("reduce area by %" of the Zone settings). 0 means no reduction.',
-        ge=0.0,
-        le=100.0,
-    )
-    geometry: ManualZoneGeometry | None = Field(
-        None,
-        description="Optional new polygon of a manual zone (isManual true in GetDetailsOfElements): its outline, arcs and holes, the same geometry as a manual zone of CreateZones. The whole polygon is replaced and the zone keeps its GUID, properties and other settings; the stamp stays where it is unless stampPosition is given too. Refused for an automatic zone, whose polygon Archicad computes from its boundaries (see UpdateZones).",
-    )
-    allowOverlap: bool | None = Field(
-        None,
-        description="Optional, defaults to false, only used with geometry. As in CreateZones: a new polygon that would overlap another zone on the same story fails with an error naming that zone instead of risking Archicad's modal overlap warning, which blocks the API. Set it to true to change the polygon anyway.",
-    )
-
-
-class AddOnViewpointData(APIModel):
+class AddOnViewpointCreationData(APIModel):
     itemType: AddOnViewpointType
     parentViewpointId: AddOnViewpointId | None = Field(
         None,
@@ -23730,7 +24052,7 @@ class AnalyticalVaryingSegment(APIModel):
     span: float
 
 
-class AngleDimensionData(APIModel):
+class AngleDimensionCreationData(APIModel):
     """The parameters of the new Angle Dimension: the angle between two lines, each given by two points. The dimension is static: it is not associated with the elements the points lie on."""
     favoriteName: str | None = Field(
         None,
@@ -23869,26 +24191,7 @@ class AngleDimensionDetails(APIModel):
     )
 
 
-class AngleDimensionRecreationData(APIModel):
-    elementId: ElementId = Field(
-        ...,
-        description="The angle dimension to recreate. It has to be in the current database (the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active), where the new one is created.",
-    )
-    firstLine: AngleDimensionLine = Field(
-        ...,
-        description="The new first measured line, as CreateAngleDimensions takes it.",
-    )
-    secondLine: AngleDimensionLine = Field(
-        ...,
-        description="The new second measured line, as CreateAngleDimensions takes it. It must not be parallel to the first one.",
-    )
-    arcPosition: Coordinate2D = Field(
-        ...,
-        description="A point the new dimension arc passes through, as CreateAngleDimensions takes it: its distance from the intersection of the two lines is the radius of the arc, and the side it lies on chooses which of the angles between the lines is measured.",
-    )
-
-
-class AngleDimensionWithDetails(APIModel):
+class AngleDimensionModificationData(APIModel):
     elementId: ElementId
     smallArc: bool | None = Field(
         None,
@@ -23947,7 +24250,26 @@ class AngleDimensionWithDetails(APIModel):
     )
 
 
-class ArcData(APIModel):
+class AngleDimensionRecreationData(APIModel):
+    elementId: ElementId = Field(
+        ...,
+        description="The angle dimension to recreate. It has to be in the current database (the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active), where the new one is created.",
+    )
+    firstLine: AngleDimensionLine = Field(
+        ...,
+        description="The new first measured line, as CreateAngleDimensions takes it.",
+    )
+    secondLine: AngleDimensionLine = Field(
+        ...,
+        description="The new second measured line, as CreateAngleDimensions takes it. It must not be parallel to the first one.",
+    )
+    arcPosition: Coordinate2D = Field(
+        ...,
+        description="A point the new dimension arc passes through, as CreateAngleDimensions takes it: its distance from the intersection of the two lines is the radius of the arc, and the side it lies on chooses which of the angles between the lines is measured.",
+    )
+
+
+class ArcCreationData(APIModel):
     """The parameters of the new Arc."""
     favoriteName: str | None = Field(
         None,
@@ -23969,7 +24291,7 @@ class ArcData(APIModel):
     )
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index to place the arc on. Optional parameter, by default the current layer is used.",
+        description="Layer attribute index to place the arc on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     origin: Coordinate2D
     radius: float = Field(..., description="Radius of the arc; an arc of radius 0 or less is refused.")
@@ -24084,7 +24406,112 @@ class ArcSettings(APIModel):
     )
 
 
-class AssociativeDimensionOnSectionData(APIModel):
+class AssociativeDimensionModificationData(APIModel):
+    elementId: ElementId
+    witnessPointTexts: list[DimensionWitnessPointText] | None = Field(
+        None,
+        description="Optional texts of single witness points, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, and the text's position (moved and fixed, or reset to the automatic position). Only the given fields of the given witness points are changed. GetDetailsOfElements reads them back for every witness point with the same keys (witnessPointTexts), so the list read can be sent back; GetDimensionData reads them too.",
+        min_length=1,
+    )
+    witnessPointCoordinates: list[WitnessPointCoordinate] | None = Field(
+        None,
+        description="Optional new positions of single static witness points (the ones not attached to an element, without baseElementId in GetDimensionData), e.g. to move the static ridge point of an elevation dimension down while the other points of the chain stay. The other witness points, the dimension line and its direction are not changed. A witness point attached to an element cannot be moved (its position comes from the element) and fails the item. Archicad may reorder the witness points along the dimension line afterwards; read them back with GetDimensionData.",
+        min_length=1,
+    )
+    textHeight: float | None = Field(
+        None,
+        description="Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName).",
+        gt=0.0,
+    )
+    textPen: int | None = Field(
+        None,
+        description="Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName).",
+        ge=1,
+        le=255,
+    )
+    textFrame: bool | None = Field(
+        None,
+        description="Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting.",
+    )
+    textStyle: DimensionTextStyle | None = Field(
+        None,
+        description="Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed.",
+    )
+    appearance: DimensionAppearance | None = Field(
+        None,
+        description="Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section.",
+    )
+    elevationOrigin: DimensionOrigin | None = Field(
+        None,
+        description="Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it.",
+    )
+    elevationMarker: DimensionElevationMarker | None = Field(
+        None,
+        description="Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).",
+    )
+    linePen: int | None = Field(
+        None,
+        description="Optional pen of the dimension and witness lines.",
+        ge=1,
+        le=255,
+    )
+    marker: DimensionMarker | None = Field(
+        None,
+        description="Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).",
+    )
+    textPlacement: DimensionTextPlacement | None = Field(
+        None,
+        description="Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422).",
+    )
+    defaultWitnessForm: DimensionWitnessForm | None = Field(
+        None,
+        description="Optional. Applied to every witness point, as in the Dimension Settings.",
+    )
+    defaultWitnessVal: float | None = Field(
+        None,
+        description="Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point.",
+        ge=0.0,
+    )
+    staticDimension: bool | None = Field(
+        None,
+        description="Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one.",
+    )
+    onlyDimensionText: bool | None = Field(
+        None,
+        description="Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
+    )
+    openingHeightsInChain: bool | None = Field(
+        None,
+        description="Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
+    )
+    openingHeightsNominal: bool | None = Field(
+        None,
+        description="Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
+    )
+    layeredElementDimensions: LayeredElementDimensions | None = Field(
+        None,
+        description="Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings.",
+    )
+    textBox: DimensionNote | None = Field(
+        None,
+        description="Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422).",
+    )
+    textFillOrder: DimensionTextFillOrder | None = None
+    clipDimensionLine: bool | None = Field(
+        None,
+        description="Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.",
+    )
+    clipWitnessLine: bool | None = Field(
+        None,
+        description="Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.",
+    )
+    witnessExtensionLine: DimensionWitnessExtensionLine | None = Field(
+        None,
+        description="Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it.",
+    )
+
+
+class AssociativeDimensionOnSectionCreationData(APIModel):
     favoriteName: str | None = Field(
         None,
         description="Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were.",
@@ -24210,111 +24637,6 @@ class AssociativeDimensionOnSectionData(APIModel):
     placeOnTop: bool | None = None
 
 
-class AssociativeDimensionWithDetails(APIModel):
-    elementId: ElementId
-    witnessPointTexts: list[DimensionWitnessPointText] | None = Field(
-        None,
-        description="Optional texts of single witness points, as the dimension text of a selected witness point in Archicad: the measured value or a custom text, superscript, and the text's position (moved and fixed, or reset to the automatic position). Only the given fields of the given witness points are changed. GetDetailsOfElements reads them back for every witness point with the same keys (witnessPointTexts), so the list read can be sent back; GetDimensionData reads them too.",
-        min_length=1,
-    )
-    witnessPointCoordinates: list[WitnessPointCoordinate] | None = Field(
-        None,
-        description="Optional new positions of single static witness points (the ones not attached to an element, without baseElementId in GetDimensionData), e.g. to move the static ridge point of an elevation dimension down while the other points of the chain stay. The other witness points, the dimension line and its direction are not changed. A witness point attached to an element cannot be moved (its position comes from the element) and fails the item. Archicad may reorder the witness points along the dimension line afterwards; read them back with GetDimensionData.",
-        min_length=1,
-    )
-    textHeight: float | None = Field(
-        None,
-        description="Optional height of the dimension texts in millimeters (paper size), applied to every witness point (on creation after favoriteName).",
-        gt=0.0,
-    )
-    textPen: int | None = Field(
-        None,
-        description="Optional pen index of the dimension texts, applied to every witness point (on creation after favoriteName).",
-        ge=1,
-        le=255,
-    )
-    textFrame: bool | None = Field(
-        None,
-        description="Optional frame around the dimension texts (true: framed, false: not framed), applied to every witness point. Without it a new dimension gets the Dimension tool's setting.",
-    )
-    textStyle: DimensionTextStyle | None = Field(
-        None,
-        description="Optional font and style of the dimension texts (font, bold, italic, underline, width factor, spacing factor), applied to every witness point (on creation after favoriteName). Only the fields given are changed.",
-    )
-    appearance: DimensionAppearance | None = Field(
-        None,
-        description="Optional. A new dimension is Linear without it, whatever favoriteName or the Dimension tool defaults say. Elevation gives level marks, e.g. on a vertical chain in a section.",
-    )
-    elevationOrigin: DimensionOrigin | None = Field(
-        None,
-        description="Optional level an Elevation dimension measures from. A new dimension gets the one of favoriteName or the Dimension tool defaults without it.",
-    )
-    elevationMarker: DimensionElevationMarker | None = Field(
-        None,
-        description="Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).",
-    )
-    linePen: int | None = Field(
-        None,
-        description="Optional pen of the dimension and witness lines.",
-        ge=1,
-        le=255,
-    )
-    marker: DimensionMarker | None = Field(
-        None,
-        description="Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).",
-    )
-    textPlacement: DimensionTextPlacement | None = Field(
-        None,
-        description="Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422).",
-    )
-    defaultWitnessForm: DimensionWitnessForm | None = Field(
-        None,
-        description="Optional. Applied to every witness point, as in the Dimension Settings.",
-    )
-    defaultWitnessVal: float | None = Field(
-        None,
-        description="Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point.",
-        ge=0.0,
-    )
-    staticDimension: bool | None = Field(
-        None,
-        description="Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one.",
-    )
-    onlyDimensionText: bool | None = Field(
-        None,
-        description="Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
-    )
-    openingHeightsInChain: bool | None = Field(
-        None,
-        description="Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
-    )
-    openingHeightsNominal: bool | None = Field(
-        None,
-        description="Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.",
-    )
-    layeredElementDimensions: LayeredElementDimensions | None = Field(
-        None,
-        description="Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings.",
-    )
-    textBox: DimensionNote | None = Field(
-        None,
-        description="Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422).",
-    )
-    textFillOrder: DimensionTextFillOrder | None = None
-    clipDimensionLine: bool | None = Field(
-        None,
-        description="Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.",
-    )
-    clipWitnessLine: bool | None = Field(
-        None,
-        description="Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.",
-    )
-    witnessExtensionLine: DimensionWitnessExtensionLine | None = Field(
-        None,
-        description="Optional witness extension line, applied to every witness point (on creation after favoriteName). Give any of its fields; the others stay as they are. Available from Archicad 30; older versions refuse it.",
-    )
-
-
 class AssociativeWitnessPoint(APIModel):
     """A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate (or coordinate3D) for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505)."""
     elementId: ElementId | None = None
@@ -24335,8 +24657,14 @@ class AssociativeWitnessPoint(APIModel):
         description="Subindex of the element's node (API_Base inIndex). On a library part element (an Object, a Lamp, a grid element of the Grid Tool) the index of its hotspot: the inIndex GetSnapPointsOfElements gives for the snap point, so the dimension follows the element when it moves (#4201). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, also with line true.",
     )
     special: int | None = None
-    nodeType: int | None = None
-    nodeStatus: int | None = None
+    nodeType: int | None = Field(
+        None,
+        description="Kind of the point on a section element, the sectionElementId of GetSectionElements (API_Base node_typ). On the section element of a Mesh it is 700 for every point, with nodeStatus and nodeId. The way to find the value of another point is to place the dimension by hand and read it with GetDimensionData.",
+    )
+    nodeStatus: int | None = Field(
+        None,
+        description="Which point of its kind it is on a section element (API_Base node_status). With nodeType 700 (a Mesh): 64 for a point of the outline or of a hole, whose nodeId is its vertexId in GetPolygonVertexIdsOfElements of the mesh; 128 for a point of a level line (sublines in GetDetailsOfElements), whose nodeId counts the points of all level lines from 1, in the order of sublines.",
+    )
     nodeId: float | None = Field(
         None,
         description="Polygon vertex ID (API_Base node_id), for elements with a polygon: the vertexId of the vertex at inIndex, as GetPolygonVertexIdsOfElements returns it, also with line true, where inIndex is the start point of the edge (the DevKit documents node_id as the polygon vertex id, not the edgeId, #633). It is the ID Archicad keeps for the vertex, not its position in the polygon: on an edited slab it can be any number. With a nodeId that is not the vertexId of the point at inIndex, or without inIndex, Archicad does not attach the point to the element, and the command reports an error instead of creating the dimension (#3004).",
@@ -24593,148 +24921,6 @@ class BeamSegmentSurfaces(APIModel):
     materialsChained: bool = Field(..., description="Whether the surface materials are chained.")
 
 
-class BeamWithDetails(APIModel):
-    elementId: ElementId
-    begCoordinate: Coordinate2D | None = None
-    endCoordinate: Coordinate2D | None = None
-    zCoordinate: float | None = Field(
-        None,
-        description="Absolute Z of the beam's reference line, as in CreateBeams. The home story is derived from it unless floorIndex is given; level, when given too, is applied after it.",
-    )
-    floorIndex: int | None = Field(
-        None,
-        description="Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story (combine with level to set the offset relative to it).",
-    )
-    level: float | None = Field(None, description="Elevation of the reference line relative to the home story.")
-    offset: float | None = None
-    slantAngle: float | None = None
-    arcAngle: float | None = Field(None, description="Arc angle of a horizontally curved beam, in radians.")
-    verticalCurveHeight: float | None = Field(
-        None,
-        description="Curve height of a vertically curved beam. Applied only when beamShape is VerticallyCurved, stored already or given in the same call; otherwise the item's result carries a warning.",
-    )
-    beamShape: BeamShape | None = Field(
-        None,
-        description="HorizontallyCurved needs a non-zero arcAngle, stored already or given in the same call; otherwise the beam stays as it was and the item's result carries a warning.",
-    )
-    isSlanted: bool | None = None
-    isFlipped: bool | None = None
-    profileAngle: float | None = None
-    anchorPoint: BeamAnchorPoint | None = None
-    width: float | None = Field(
-        None,
-        description="Cross section width of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.",
-        gt=0.0,
-    )
-    height: float | None = Field(
-        None,
-        description="Cross section height of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the height: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.",
-        gt=0.0,
-    )
-    isWidthAndHeightLinked: bool | None = Field(
-        None,
-        description="When true, width and height are kept equal (a round cross section too): a width, or else a height, given alone sets both. A width and a height given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments. Not applied on a beam with a custom profile: the item's result then carries a warning.",
-    )
-    circleBased: bool | None = Field(
-        None,
-        description="True for a round beam cross section, false for rectangular. Ignored once profileId switches the beam to a custom profile shape, and not applied on a beam that has one: the item's result then carries a warning. Applied to all segments.",
-    )
-    buildingMaterialId: AttributeId | None = Field(
-        None,
-        description="Cross section building material (round or rectangular, per circleBased). Applied to all segments.",
-    )
-    profileId: AttributeId | None = Field(
-        None,
-        description="Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.",
-    )
-    holes: list[BeamHoleModification] | None = Field(
-        None, description="Replaces all holes currently placed on the beam."
-    )
-    holeDefaults: BeamHoleDefaults | None = Field(
-        None,
-        description="The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad keeps none of them on a new or an existing beam (see the limits page).",
-    )
-    junctionSequence: int | None = Field(
-        None,
-        description="The order of the beam where beams of the same priority meet (sequence of the Archicad API), as GetDetailsOfElements returns it. Archicad numbers it itself and keeps no value written through any write path of the API: an item that changes it fails, naming it, and the beam is put back as it was (see the limits page).",
-        ge=0,
-        le=999,
-    )
-    linkToSettings: LinkToSettings | None = Field(
-        None,
-        description="The link of the beam to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the beam is put back as it was.",
-    )
-    segments: list[BeamSegmentModification] | None = Field(
-        None,
-        description="Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.",
-    )
-    begCut: BeamEndCut | None = Field(
-        None,
-        description="The cut at the start (begCoordinate) of the beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).",
-    )
-    endCut: BeamEndCut | None = Field(
-        None,
-        description="The cut at the end (endCoordinate) of the beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).",
-    )
-    visibility: StoryVisibility | None = Field(
-        None,
-        description='The stories the beam is shown on (Show On Stories), for example { "showOnHome": true } for the home story only. Setting it without isAutoOnStoryVisibility turns the automatic story visibility off, which Archicad would otherwise recompute it from. The item fails when Archicad does not take the given combination.',
-    )
-    isAutoOnStoryVisibility: bool | None = Field(
-        None,
-        description="When true, Archicad recomputes visibility automatically from the actual elevation of the beam and ignores a visibility given together with it.",
-    )
-    displayOption: DisplayOption | None = None
-    viewDepthLimitation: ViewDepthLimitation | None = None
-    uncutProjectionMode: ElemProjectionMode | None = Field(
-        None,
-        description="Projection mode of the uncut part of the beam on the floor plan.",
-    )
-    overheadProjectionMode: ElemProjectionMode | None = Field(
-        None,
-        description="Projection mode of the overhead part of the beam on the floor plan.",
-    )
-    showContourLines: BeamVisibleLines | None = Field(
-        None,
-        description="Whether the contour lines of the beam are shown on the floor plan.",
-    )
-    showReferenceAxis: BeamVisibleLines | None = Field(
-        None,
-        description="Whether the reference axis of the beam is shown on the floor plan.",
-    )
-    cutContourLinePen: int | None = Field(None, description="Pen of the cut contour lines of the beam.", ge=1, le=255)
-    cutContourLineTypeId: AttributeId | None = Field(
-        None, description="Line type of the cut contour lines of the beam."
-    )
-    belowViewLinePen: int | None = Field(None, description="Pen of the uncut lines of the beam.", ge=1, le=255)
-    belowViewLineTypeId: AttributeId | None = Field(None, description="Line type of the uncut lines of the beam.")
-    aboveViewLinePen: int | None = Field(None, description="Pen of the overhead lines of the beam.", ge=1, le=255)
-    aboveViewLineTypeId: AttributeId | None = Field(None, description="Line type of the overhead lines of the beam.")
-    hiddenLinePen: int | None = Field(
-        None,
-        description="Pen of the hidden lines of the beam (the beam below a slab).",
-        ge=1,
-        le=255,
-    )
-    hiddenLineTypeId: AttributeId | None = Field(
-        None,
-        description="Line type of the hidden lines of the beam, for example a dashed line.",
-    )
-    referenceLinePen: int | None = Field(None, description="Pen of the reference axis of the beam.", ge=1, le=255)
-    referenceLineTypeId: AttributeId | None = Field(None, description="Line type of the reference axis of the beam.")
-    cutFillPen: OverriddenPen | None = Field(
-        None, description="Overrides the pen of the cut fill. Written from Archicad 27."
-    )
-    cutFillBackgroundPen: OverriddenPen | None = Field(
-        None,
-        description="Overrides the background pen of the cut fill. Written from Archicad 27.",
-    )
-    coverFill: CoverFill | None = Field(
-        None,
-        description="The cover fill of the beam in the floor plan, as GetDetailsOfElements returns it.",
-    )
-
-
 class Body3D(APIModel):
     """One solid body of an element's 3D model: a flat vertex list in world coordinates and the planar faces referencing it. The faces are not triangulated: a face is a closed loop of vertex indices (counterclockwise seen from outside the body) plus the loops of its holes."""
     vertices: list[Coordinate3D] = Field(
@@ -24760,7 +24946,7 @@ class CalculationUnitPreferencesUpdate(APIModel):
     angle: AngleUnitFormatUpdate | None = None
 
 
-class CameraData(APIModel):
+class CameraCreationData(APIModel):
     cameraSetElementId: ElementId = Field(
         ...,
         description="The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it.",
@@ -24890,7 +25076,7 @@ class ChangeMarkerDetails(APIModel):
     horizontalMarker: bool = Field(..., description="Whether the marker head is always horizontal.")
 
 
-class ChangeMarkerWithDetails(APIModel):
+class ChangeMarkerModificationData(APIModel):
     elementId: ElementId
     markerComponent: ChangeMarkerComponent | None = Field(
         None,
@@ -24962,7 +25148,7 @@ class ClassificationItemVisibilities(APIModel):
     )
 
 
-class ColumnData(APIModel):
+class ColumnCreationData(APIModel):
     """The parameters of the new Column."""
     favoriteName: str | None = Field(
         None,
@@ -25190,155 +25376,6 @@ class ColumnSegmentSurfacesModification(APIModel):
     )
 
 
-class ColumnWithDetails(APIModel):
-    elementId: ElementId
-    origin: Coordinate2D | None = None
-    zCoordinate: float | None = Field(
-        None,
-        description="Absolute Z of the column's bottom. The home story is derived from it unless floorIndex is given; a Z below the lowest story stays on the lowest story with a negative bottomOffset.",
-    )
-    floorIndex: int | None = Field(
-        None,
-        description="Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story (combine with bottomOffset to set the offset relative to it).",
-    )
-    height: float | None = Field(
-        None,
-        description="Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - see the note on relativeTopStory below.",
-        gt=0.0,
-    )
-    bottomOffset: float | None = Field(
-        None,
-        description="Base level of the column relative to its home story level (zCoordinate sets it too). Archicad keeps the column's height when only the base moves, so on a column whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the column's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item.",
-    )
-    axisRotationAngle: float | None = None
-    coreAnchor: ColumnCoreAnchor | None = None
-    isSlanted: bool | None = None
-    slantAngle: float | None = Field(
-        None,
-        description="Slant angle in radians. Archicad limits it to pi/2 (90 degrees): a larger value is stored as pi/2 and the item's result carries a warning.",
-    )
-    slantDirectionAngle: float | None = None
-    isFlipped: bool | None = Field(
-        None,
-        description="Archicad does not apply isFlipped to a column (rectangular, circular, slanted or with a custom profile): the value stays as it is, and the item's result carries a warning whenever isFlipped is given.",
-    )
-    wrapping: bool | None = None
-    topOffset: float | None = Field(
-        None,
-        description="Offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when relativeTopStory is non-zero. See bottomOffset for how moving the base changes it.",
-    )
-    relativeTopStory: float | None = Field(
-        None,
-        description="Non-zero links the column's top to another story instead of an explicit height - do not set together with 'height' in the same call, see the note on 'height' above.",
-    )
-    width: float | None = Field(
-        None,
-        description="Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.",
-        gt=0.0,
-    )
-    depth: float | None = Field(
-        None,
-        description="Cross section depth (height) of the column. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the depth: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.",
-        gt=0.0,
-    )
-    isWidthAndHeightLinked: bool | None = Field(
-        None,
-        description="When true, width and depth are kept equal (a round cross section too): a width, or else a depth, given alone sets both. A width and a depth given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments.",
-    )
-    circleBased: bool | None = Field(
-        None,
-        description="True for a round column cross section, false for rectangular. Ignored once profileId switches the column to a custom profile shape. Applied to all segments.",
-    )
-    buildingMaterialId: AttributeId | None = Field(
-        None,
-        description="Cross section building material (round or rectangular, per circleBased). Applied to all segments.",
-    )
-    profileId: AttributeId | None = Field(
-        None,
-        description="Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.",
-    )
-    veneer: ColumnVeneer | None = Field(
-        None,
-        description="Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments.",
-    )
-    linkToSettings: LinkToSettings | None = Field(
-        None,
-        description="The link of the column to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the column is put back as it was.",
-    )
-    begCut: BeamEndCut | None = Field(
-        None,
-        description="The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).",
-    )
-    endCut: BeamEndCut | None = Field(
-        None,
-        description="The cut at the top of the column, for example a Custom cut under a sloped beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).",
-    )
-    segments: list[ColumnSegmentSurfacesModification] | None = Field(
-        None,
-        description="Writes single segments of the column: their surfaces, veneer, cross section, taper and length. Each item writes the segment given by its segmentIndex, else the segment at its position in this list, so the segments GetDetailsOfElements returns can be sent back as they are; segments not listed stay as they are. Applied after the fields above, so a segment's own values win over the ones applied to all segments.",
-    )
-    visibility: StoryVisibility | None = Field(
-        None,
-        description='The stories the column is shown on (Show On Stories), for example { "showOnHome": true } for the home story only. Setting it without isAutoOnStoryVisibility turns the automatic story visibility off, which Archicad would otherwise recompute it from. The item fails when Archicad does not take the given combination.',
-    )
-    isAutoOnStoryVisibility: bool | None = Field(
-        None,
-        description="When true, Archicad recomputes visibility automatically from the actual elevation of the column and ignores a visibility given together with it.",
-    )
-    displayOption: DisplayOption | None = None
-    viewDepthLimitation: ViewDepthLimitation | None = None
-    contourPen: int | None = Field(
-        None,
-        description="Pen of the cut contour lines of the column core.",
-        ge=1,
-        le=255,
-    )
-    contourLineTypeId: AttributeId | None = Field(
-        None, description="Line type of the cut contour lines of the column core."
-    )
-    veneerLinePen: int | None = Field(None, description="Pen of the veneer lines of the column.", ge=1, le=255)
-    veneerLineTypeId: AttributeId | None = Field(None, description="Line type of the veneer lines of the column.")
-    coreSymbolPen: int | None = Field(
-        None,
-        description="Pen of the core symbol lines (slash, X or crosshair) of the column.",
-        ge=1,
-        le=255,
-    )
-    coreSymbolType: ColumnCoreSymbolType | None = None
-    coreSymbolPar1: float | None = Field(
-        None,
-        description="Length of the crosshair outside the column's contour line, used by the CrossHair core symbol. A negative value fails the item and changes nothing.",
-    )
-    coreSymbolPar2: float | None = Field(
-        None,
-        description="Distance of the crosshair from the column's centre, used by the CrossHair core symbol. A negative value fails the item and changes nothing.",
-    )
-    belowViewLinePen: int | None = Field(None, description="Pen of the uncut lines of the column.", ge=1, le=255)
-    belowViewLineTypeId: AttributeId | None = Field(None, description="Line type of the uncut lines of the column.")
-    aboveViewLinePen: int | None = Field(None, description="Pen of the overhead lines of the column.", ge=1, le=255)
-    aboveViewLineTypeId: AttributeId | None = Field(None, description="Line type of the overhead lines of the column.")
-    hiddenLinePen: int | None = Field(None, description="Pen of the hidden lines of the column.", ge=1, le=255)
-    hiddenLineTypeId: AttributeId | None = Field(
-        None,
-        description="Line type of the hidden lines of the column, for example a dashed line.",
-    )
-    cutFillPen: OverriddenPen | None = Field(
-        None, description="Overrides the pen of the cut fill. Written from Archicad 27."
-    )
-    cutFillBackgroundPen: OverriddenPen | None = Field(
-        None,
-        description="Overrides the background pen of the cut fill. Written from Archicad 27.",
-    )
-    zoneRel: WallZoneRelation | None = Field(
-        None,
-        description="The column's Relation to Zones: Boundary (zone boundary), ReduceArea (reduces the zone area), SubtractFromZone (subtracted from the zone; Archicad 27 and later) or None (no effect). Read back; the item fails when Archicad does not keep it.",
-    )
-    coverFill: CoverFill | None = Field(
-        None,
-        description="The cover fill of the column in the floor plan, as GetDetailsOfElements returns it.",
-    )
-
-
 class CompositeAttribute(APIModel):
     """A composite attribute."""
     attributeId: AttributeId
@@ -25349,13 +25386,17 @@ class CompositeAttribute(APIModel):
     separators: list[CompositeSeparator] | None = None
 
 
-class ConnectedElement(APIModel):
+class ConnectedElements(APIModel):
+    """The elements connected to an element."""
     elements: list[ElementIdArrayItem] = Field(..., description="A list of elements.")
 
 
 class ConnectedElementsWrapper(APIModel):
     """The response of the GetConnectedElements command."""
-    connectedElements: list[ConnectedElement]
+    connectedElements: list[ConnectedElements | ErrorItem] = Field(
+        ...,
+        description="One item for each element of the input, in the same order; an error for an element that is not found.",
+    )
 
 
 class ConnectionItem(APIModel):
@@ -25440,6 +25481,10 @@ class CoordinateWitnessPoint(APIModel):
         None,
         description="The points of the text's leader line; only for a text with a leader line (useLeaderLine).",
     )
+    anchorAtTextEnd: bool | None = Field(
+        None,
+        description="Whether this witness point's leader line is attached to the end of the text rather than its beginning (API note anchorAtTextEnd), so the text runs from the leader's end to the left and stays upright. ModifyAssociativeDimensions' witnessPointTexts[].anchorAtTextEnd sets it.",
+    )
 
 
 class LayerCombinationDataArrayItem(APIModel):
@@ -25514,9 +25559,13 @@ class CurtainWallClassModificationData(APIModel):
         None,
         description="Panel classes to change, each picked by classIndex or className (when both are given they must name the same class).",
     )
+    addPanelClasses: list[CurtainWallPanelClassAddition] | None = Field(
+        None,
+        description="Panel classes to add to the curtain wall, e.g. a door or sliding door panel class, numbered after its existing panel classes in the order given; GetDetailsOfElements lists them, and ModifyCurtainWallPanels takes their classIndex. They are added after the changes of panelClasses.",
+    )
 
 
-class CurtainWallData(APIModel):
+class CurtainWallCreationData(APIModel):
     """The parameters of the new Curtain Wall. Everything not given here - the frame and panel classes, the surfaces, the boundary and corner frames, the pattern - comes from the favorite or from the Curtain Wall tool defaults of the open project."""
     favoriteName: str | None = Field(
         None,
@@ -25538,8 +25587,12 @@ class CurtainWallData(APIModel):
     )
     coordinates: list[Coordinate2D] = Field(
         ...,
-        description="The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.",
+        description="The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one segment, straight unless arcs curves it, so two coordinates give a single-segment curtain wall.",
         min_length=2,
+    )
+    arcs: list[PolyArc] | None = Field(
+        None,
+        description="Optional curved segments of the reference line, as CreateRailingsFromPolyline takes polylineArcs: begIndex and endIndex are indices into coordinates (from 0) and must be consecutive (endIndex = begIndex + 1); arcAngle is the angle of the arc in radians, positive when it is on the right-hand side of the straight segment. At most one per segment, and none on a slanted curtain wall (angle other than 90). The segments not named stay straight. GetDetailsOfElements returns them as referenceLineArcs. The new curtain wall is read back, and the item fails (and nothing is created) when Archicad did not keep every arc.",
     )
     zCoordinate: float | None = Field(
         None,
@@ -25551,7 +25604,7 @@ class CurtainWallData(APIModel):
     )
     height: float | None = Field(
         None,
-        description="Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
+        description="Optional height of the curtain wall. With angle 0 it is the depth of the horizontal curtain wall, to the left of the reference line. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
         gt=0.0,
     )
     flipped: bool | None = Field(
@@ -25564,8 +25617,8 @@ class CurtainWallData(APIModel):
     )
     angle: float | None = Field(
         None,
-        description="Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
-        gt=0.0,
+        description="Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. 0 is horizontal, e.g. a tiled ceiling: the curtain wall lies at zCoordinate, to the left of the reference line, and height is its depth; for the other side give the coordinates in the opposite order. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
+        ge=0.0,
         lt=180.0,
     )
     primaryPattern: CurtainWallPattern | None = Field(
@@ -25595,6 +25648,10 @@ class CurtainWallDetails(APIModel):
     referenceLine: list[Coordinate2D] = Field(
         ...,
         description="The 2D coordinates of the reference line of the curtain wall on the floor plan, one more than its segments (each pair of consecutive coordinates is one segment), as CreateCurtainWalls and ModifyCurtainWalls take them in coordinates. Empty when Archicad cannot return it.",
+    )
+    referenceLineArcs: list[PolyArc] | None = Field(
+        None,
+        description="The curved segments of the reference line; empty when every segment is straight. begIndex and endIndex are indices into referenceLine (from 0), in the form CreateCurtainWalls and RecreateCurtainWalls take them as arcs.",
     )
     flipped: bool = Field(
         ...,
@@ -25806,7 +25863,7 @@ class CurtainWallFrameDetails(APIModel):
     )
     objectType: CurtainWallFrameObjectType = Field(
         ...,
-        description="The object type of the frame, as ModifyCurtainWallFrames takes it in type.",
+        description="The object type of the frame, as ModifyCurtainWallFrames takes it in objectType (or its older name type).",
     )
     settings: CurtainWallFrameSettings | None = Field(
         None,
@@ -25822,7 +25879,7 @@ class CurtainWallFrameDetails(APIModel):
     )
 
 
-class CurtainWallFrameWithDetails(APIModel):
+class CurtainWallFrameModificationData(APIModel):
     frameId: ElementId
     frameContour: CurtainWallFrameContourUpdate | None = None
     classIndex: int | None = Field(
@@ -25831,19 +25888,23 @@ class CurtainWallFrameWithDetails(APIModel):
     )
     geometry: CurtainWallFrameGeometry | None = Field(
         None,
-        description="The new geometry of the frame, as GetDetailsOfElements reads it in geometry. Written in a change of its own with classFields: not with frameContour, classIndex, type or settings.",
+        description="The new geometry of the frame, as GetDetailsOfElements reads it in geometry. Written in a change of its own with classFields: not with frameContour, classIndex, objectType, type or settings.",
     )
     classFields: CurtainWallFrameClassFields | None = Field(
         None,
-        description="The new class fields of the frame, as GetDetailsOfElements reads them in classFields. libraryPart.libraryPartIndex is kept and makes the frame a customized one (classIndex -1); the part's own surface replaces the frame's. Written in a change of its own with geometry: not with frameContour, classIndex, type or settings.",
+        description="The new class fields of the frame, as GetDetailsOfElements reads them in classFields. libraryPart.libraryPartIndex is kept and makes the frame a customized one (classIndex -1); the part's own surface replaces the frame's. Written in a change of its own with geometry: not with frameContour, classIndex, objectType, type or settings.",
     )
     settings: CurtainWallFrameSettings | None = Field(
         None,
         description="The new settings of the frame (its API_CWFrameType), under the names of the settings GetDetailsOfElements reads on the frame and of the cornerFrame and boundaryFrame of ModifyCurtainWalls. Only the given keys are changed; at least one must be given. A frame that does not take them as a frame of its class is made a customized frame (classIndex -1), unless classIndex is given. Read back; the item fails naming the keys Archicad did not keep, and the frame is put back.",
     )
+    objectType: CurtainWallFrameObjectType | None = Field(
+        None,
+        description="The new object type of the frame, under the name GetDetailsOfElements reads it as objectType, so the value read can be sent back. The same field as type: give one of them, or both with the same value. A frame of a class given its own object type without classIndex is made a customized frame (classIndex -1).",
+    )
     type: CurtainWallFrameObjectType | None = Field(
         None,
-        description="The object type of the frame (API_CWFrameObjectTypeID), which GetDetailsOfElements reads as objectType. Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here.",
+        description="The object type of the frame, the older name of objectType (the same field; give one of them, or both with the same value). Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here.",
     )
 
 
@@ -25913,10 +25974,18 @@ class CurtainWallPanelDetails(APIModel):
         None,
         description="The panel class of the panel, numbered as in the cells of CreateCurtainWalls and in ModifyCurtainWallPanels: 0 is a deleted panel, 1 the first panel class of the curtain wall, 2 the second and so on. -1 is a panel whose settings were customized apart from its class.",
     )
+    hasLibraryPart: bool | None = Field(
+        None,
+        description="Whether the panel is a GDL object of a library part, such as a door panel, rather than a generic panel (API_CWPanelType::objectType).",
+    )
+    libraryPartIndex: int | None = Field(
+        None,
+        description="The index of the library part of the panel in the loaded libraries (API_CWPanelType::libInd). Only for a panel that is a library part object.",
+    )
     frames: list[ElementIdArrayItem] = Field(..., description="The surrounding frames.", min_length=3)
 
 
-class CurtainWallPanelWithDetails(APIModel):
+class CurtainWallPanelModificationData(APIModel):
     panelId: ElementId
     classIndex: int | None = Field(
         None,
@@ -25950,6 +26019,10 @@ class CurtainWallRecreationData(APIModel):
         description="Optional new reference line on the floor plan, as CreateCurtainWalls takes it: one segment per pair of consecutive points, so more or fewer points than the old curtain wall has add or remove segments. A slanted curtain wall needs exactly 2 points. When omitted, the old curtain wall's reference line is kept, the points GetDetailsOfElements returns as its referenceLine.",
         min_length=2,
     )
+    arcs: list[PolyArc] | None = Field(
+        None,
+        description="Optional curved segments of the reference line, as CreateCurtainWalls takes them: indices from 0 into coordinates (or, without coordinates, into the old reference line), each connecting two consecutive points. When given, they replace the old curtain wall's arcs, and an empty list makes every segment straight. When omitted with coordinates, every segment of the new reference line is straight; when omitted without coordinates, the old curtain wall's arcs (its referenceLineArcs in GetDetailsOfElements) are kept. The new curtain wall is read back, and nothing is changed when Archicad did not keep every arc.",
+    )
     height: float | None = Field(
         None,
         description="Optional new height, as CreateCurtainWalls takes it: the vertical height, also of a slanted curtain wall. When omitted, the old curtain wall's height is kept. Archicad does not apply a new height to a slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29), so it is given here.",
@@ -25971,196 +26044,6 @@ class CurtainWallSegmentUpdate(APIModel):
     )
     settings: CurtainWallSegmentSettings | None = None
     geometry: CurtainWallSegmentGeometry | None = None
-
-
-class CurtainWallWithDetails(APIModel):
-    elementId: ElementId
-    coordinates: list[Coordinate2D] | None = Field(
-        None,
-        description="The new 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates is one straight segment, so the number of coordinates must be the current number of segments plus one: the segments can be moved and resized, but not added or removed (a curved segment becomes straight). Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed, because Archicad takes its reference line in the plane of the curtain wall; use RecreateCurtainWalls for a slanted one.",
-        min_length=2,
-    )
-    zCoordinate: float | None = Field(
-        None,
-        description="The new Z coordinate (absolute elevation) of the bottom of the curtain wall. The home story is derived from it unless floorIndex is given too. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one Archicad moves the plane by the base offset along the plane itself, so the item fails and nothing is changed; give a slanted one a new elevation with CreateCurtainWalls and it as templateElementId.",
-    )
-    floorIndex: int | None = Field(
-        None,
-        description="The new home story index. On its own it moves the curtain wall to that story, keeping its bottom offset from the story; with zCoordinate it pins the story the bottom elevation is measured from.",
-    )
-    height: float | None = Field(
-        None,
-        description="The new height of the curtain wall. It is applied before the other fields and read back. When Archicad ignores it (Archicad 29 does), the top edges of the contours of the segments are moved to the new height instead. When neither applies it, the item fails and no other field is changed. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed; use RecreateCurtainWalls for a slanted one.",
-        gt=0.0,
-    )
-    flipped: bool | None = Field(
-        None,
-        description="The new side of the reference line the curtain wall is on (API_CurtainWallType::flipped, the flipped value GetDetailsOfElements returns). Changing it mirrors the curtain wall to the other side of its reference line; the reference line itself stays where it is.",
-    )
-    offset: float | None = Field(
-        None,
-        description="The new offset of the panels from the reference line (API_CurtainWallType::offset, the offset value GetDetailsOfElements returns), e.g. 0.1 for 10 cm.",
-    )
-    nominalWidth: float | None = Field(
-        None,
-        description="The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
-        gt=0.0,
-    )
-    cornerFrame: CurtainWallFrameSettings | None = Field(
-        None,
-        description="The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given.",
-    )
-    boundaryFrame: CurtainWallFrameSettings | None = Field(
-        None,
-        description="The new settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData, the boundaryFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given.",
-    )
-    cutFillPen: OverriddenPen | None = Field(
-        None,
-        description="The new foreground pen of the cut fill (API_CurtainWallType::cutFillPen, the cutFillPen value GetDetailsOfElements returns): overridden true with a penIndex overrides the pen of the building material, overridden false uses it again. Read back; the item fails and the curtain wall is put back when Archicad does not keep it.",
-    )
-    cutFillBackgroundPen: OverriddenPen | None = Field(
-        None,
-        description="The new background pen of the cut fill (API_CurtainWallType::cutFillBackgroundPen), as cutFillPen.",
-    )
-    boundaryFramePosition: CurtainWallBoundaryFramePosition | None = Field(
-        None,
-        description="Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition, the boundaryFramePosition value GetDetailsOfElements returns). Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back.",
-    )
-    linkToSettings: LinkToSettings | None = Field(
-        None,
-        description="The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings), the linkToSettings GetDetailsOfElements returns. homeStoryDifference moves the curtain wall to the story that many stories above the current one. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
-    )
-    segmentDefaults: CurtainWallSegmentSettings | None = Field(
-        None,
-        description="The default segment data of the curtain wall (API_CurtainWallType::segmentData), the segmentDefaults GetDetailsOfElements returns. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
-    )
-    cornerFrameClass: CurtainWallFrameClassFields | None = Field(
-        None,
-        description="The class fields of the corner frames (cornerFrameData), as cornerFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
-    )
-    boundaryFrameClass: CurtainWallFrameClassFields | None = Field(
-        None,
-        description="The class fields of the boundary frames (boundaryFrameData), as boundaryFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
-    )
-    junctionType: CurtainWallMemberType | None = Field(
-        None,
-        description="The category and library part of the default junction (junctionData), as junctionInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
-    )
-    accessoryType: CurtainWallMemberType | None = Field(
-        None,
-        description="The category and library part of the default accessory (accessoryData), as accessoryInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
-    )
-    segment: CurtainWallSegmentUpdate | None = None
-    junctionPlacement: CurtainWallJunctionPlacement | None = Field(
-        None,
-        description="Where the junctions are placed (API_CurtainWallType::placementMethod, the junctionPlacement value GetDetailsOfElements returns): at every grid point, or by hand. Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back.",
-    )
-    zoneRel: WallZoneRelation | None = Field(
-        None,
-        description="The new relation of the curtain wall to the zones around it (API_CurtainWallType::zoneRel, the zoneRel value GetDetailsOfElements returns). SubtractFromZone needs Archicad 27 or later; on an older one the item fails.",
-    )
-    distanceInside: float | None = Field(
-        None,
-        description="The new distance of the theoretical inside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceInside, the distanceInside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceOutside moves by the opposite amount; given with distanceOutside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too).",
-    )
-    distanceOutside: float | None = Field(
-        None,
-        description="The new distance of the theoretical outside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceOutside, the distanceOutside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceInside moves by the opposite amount; given with distanceInside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too).",
-    )
-    primaryPattern: CurtainWallPattern | None = Field(
-        None,
-        description="The new column pattern: the sizes of the columns along the segments (the primary grid). Applied to every segment of the curtain wall; the frames and panels are regenerated from it.",
-    )
-    secondaryPattern: CurtainWallPattern | None = Field(
-        None,
-        description="The new row pattern: the sizes of the rows from the bottom up (the secondary grid). Applied to every segment of the curtain wall; the frames and panels are regenerated from it.",
-    )
-    cells: list[CurtainWallPatternCell] | None = Field(
-        None,
-        description="Assignment of panel and frame classes to the cells of the pattern unit of every segment, as in CreateCurtainWalls. Without a pattern change, a cell not listed here keeps its current assignment; with one, it takes the assignment of the first current cell.",
-    )
-    visibility: StoryVisibility | None = Field(
-        None,
-        description="The stories the curtain wall is shown on (API_CurtainWallType::visibility), as GetDetailsOfElements returns it; for example only showOnHome true shows it on its home story only. Archicad only keeps it while isAutoOnStoryVisibility is false, so setting it without isAutoOnStoryVisibility also turns that off. The fields not given are false or 0. Confirmed live on Archicad 26 and 28 (#2529): showRelAbove 1 on a curtain wall in an empty project read back as 0, and the command then fails and names the visibility Archicad kept.",
-    )
-    isAutoOnStoryVisibility: bool | None = Field(
-        None,
-        description="When true, Archicad recomputes 'visibility' automatically from the vertical extent of the curtain wall and ignores a visibility given together with it.",
-    )
-    displayOption: DisplayOption | None = Field(
-        None,
-        description="The floor plan display of the curtain wall (API_CurtainWallType::displayOption).",
-    )
-    viewDepthLimitation: ViewDepthLimitation | None = Field(
-        None,
-        description="How far the curtain wall is shown on the floor plan (API_CurtainWallType::viewDepthLimitation).",
-    )
-    cutProjectionMode: ElemProjectionMode | None = Field(
-        None,
-        description="Projection mode of the cut part of the curtain wall on the floor plan (API_CurtainWallType::cutProjectionMode).",
-    )
-    uncutProjectionMode: ElemProjectionMode | None = Field(
-        None,
-        description="Projection mode of the uncut part (below the cut plane) of the curtain wall on the floor plan (API_CurtainWallType::uncutProjectionMode).",
-    )
-    overheadProjectionMode: ElemProjectionMode | None = Field(
-        None,
-        description="Projection mode of the overhead part (above the cut plane) of the curtain wall on the floor plan (API_CurtainWallType::overheadProjectionMode).",
-    )
-    pen: int | None = Field(
-        None,
-        description="The pen index of the curtain wall (API_CurtainWallType::pen).",
-        ge=1,
-        le=255,
-    )
-    frameCutLinePen: int | None = Field(
-        None,
-        description="Pen index of the cut part of the frames on the floor plan (API_CurtainWallType::frameCutLinePen). The frames only use it while useFrameTypesAttributes is false.",
-        ge=1,
-        le=255,
-    )
-    frameCutLineTypeId: AttributeId | None = Field(
-        None,
-        description="Line type of the cut part of the frames on the floor plan (API_CurtainWallType::frameCutLineType). The frames only use it while useFrameTypesAttributes is false.",
-    )
-    panelCutLinePen: int | None = Field(
-        None,
-        description="Pen index of the cut part of the panels on the floor plan (API_CurtainWallType::panelCutLinePen). The panels only use it while usePanelTypesAttributes is false.",
-        ge=1,
-        le=255,
-    )
-    panelCutLineTypeId: AttributeId | None = Field(
-        None,
-        description="Line type of the cut part of the panels on the floor plan (API_CurtainWallType::panelCutLineType). The panels only use it while usePanelTypesAttributes is false.",
-    )
-    useFrameTypesAttributes: bool | None = Field(
-        None,
-        description="True makes the frames use the attributes of their frame types instead of frameCutLinePen and frameCutLineTypeId. Confirmed live on Archicad 26 and 28 (#2529): false written on a new curtain wall read back as true, and the command then fails with useFrameTypesAttributes not applied.",
-    )
-    usePanelTypesAttributes: bool | None = Field(
-        None,
-        description="True makes the panels use the attributes of their panel types instead of panelCutLinePen and panelCutLineTypeId.",
-    )
-    belowViewLinePen: int | None = Field(
-        None,
-        description="Pen index of the uncut lines, the curtain wall's view below the cut plane on the floor plan (API_CurtainWallType::uncutLinePen).",
-        ge=1,
-        le=255,
-    )
-    belowViewLineTypeId: AttributeId | None = Field(
-        None,
-        description="Line type of the uncut lines, the curtain wall's view below the cut plane on the floor plan (API_CurtainWallType::uncutLineType).",
-    )
-    aboveViewLinePen: int | None = Field(
-        None,
-        description="Pen index of the overhead lines, the curtain wall's view above the cut plane on the floor plan (API_CurtainWallType::overheadLinePen).",
-        ge=1,
-        le=255,
-    )
-    aboveViewLineTypeId: AttributeId | None = Field(
-        None,
-        description="Line type of the overhead lines, the curtain wall's view above the cut plane on the floor plan (API_CurtainWallType::overheadLineType), for example a dashed one.",
-    )
 
 
 class CutPolygon(APIModel):
@@ -26486,6 +26369,19 @@ class DimensionDetails(APIModel):
     )
 
 
+class DimensionFavoriteSettings(APIModel):
+    """The line pen, marker and text placement stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on. The text height, pen, frame and font are not returned: the Archicad API gives a Dimension Favorite's text settings with default values, not the Favorite's (tested in Archicad 28)."""
+    linePen: int = Field(..., description="The pen of the dimension and witness lines.")
+    marker: DimensionMarker = Field(
+        ...,
+        description="The marker at the witness points, always with its type, pen and size.",
+    )
+    textPlacement: DimensionTextPlacement = Field(
+        ...,
+        description="The text placement method of the dimension texts, always with all of its fields.",
+    )
+
+
 class DimensionPreferences(APIModel):
     """The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type."""
     dimensionStandardIndex: int = Field(..., description="The index of the dimension standard the page follows.")
@@ -26590,222 +26486,6 @@ class Document3DSettingsAC25(APIModel):
     transparency: bool | None = None
 
 
-class DoorData(APIModel):
-    id: str | None = Field(
-        None,
-        description="Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.",
-    )
-    layerIndex: int | None = Field(
-        None,
-        description="Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created.",
-        ge=1,
-    )
-    ownerWallId: ElementId
-    width: float | None = Field(None, gt=0.0)
-    height: float | None = Field(None, gt=0.0)
-    sillHeight: float | None = None
-    centerOffset: float = Field(..., ge=0.0)
-    reflected: bool | None = None
-    refSide: bool | None = None
-    oSide: bool | None = None
-    reveal: bool | None = Field(None, description="Turn the reveal on or off.")
-    revealDepthOffset: float | None = Field(
-        None,
-        description="Distance the frame plane is moved across the wall thickness, along the wall normal.",
-    )
-    displayOption: DisplayOption | None = None
-    pen: int | None = Field(
-        None,
-        description="Pen of the opening's floor plan symbol; used unless useObjectPens is true.",
-        ge=0,
-        le=255,
-    )
-    lineTypeId: AttributeId | None = Field(
-        None,
-        description="Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true.",
-    )
-    cutLineTypeId: AttributeId | None = Field(None, description="Line type of the cut lines of the opening.")
-    sectionFillId: AttributeId | None = Field(
-        None,
-        description="Fill of the section of the opening; used unless useObjectSectionAttributes is true.",
-    )
-    sectionFillPen: int | None = Field(
-        None,
-        description="Foreground pen of the fill of the section of the opening.",
-        ge=1,
-        le=255,
-    )
-    sectionFillBackgroundPen: int | None = Field(
-        None,
-        description="Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color.",
-        ge=-1,
-        le=255,
-    )
-    sectionContourPen: int | None = Field(None, ge=0, le=255)
-    aboveViewLinePen: int | None = Field(
-        None,
-        description='Pen of the overhead lines ("Overhead Line Pens").',
-        ge=0,
-        le=255,
-    )
-    aboveViewLineTypeId: AttributeId | None = Field(
-        None, description='Line type of the overhead lines ("Overhead Lines").'
-    )
-    belowViewLinePen: int | None = Field(None, description="Pen of the uncut lines of the opening.", ge=0, le=255)
-    belowViewLineTypeId: AttributeId | None = Field(None, description='Line type of the uncut lines ("Uncut Lines").')
-    useObjectPens: bool | None = Field(None, description="Use the pens defined in the library part instead of 'pen'.")
-    useObjectLineTypes: bool | None = Field(
-        None,
-        description="Use the line types defined in the library part instead of 'lineTypeId'.",
-    )
-    useObjectSectionAttributes: bool | None = Field(
-        None,
-        description="Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens.",
-    )
-    verticalLink: WindowDoorVerticalLink | None = None
-    verticalLinkStoryIndex: int | None = Field(
-        None,
-        description="The index of the story the opening is anchored to when verticalLink is 'SillToStory' or 'HeaderToStory' (API_VerticalLink::linkValue). When a story anchor is given without it, the opening keeps the story it is anchored to, or else its home story.",
-    )
-    subFloorThickness: float | None = Field(
-        None,
-        description="Sub-floor thickness: the floor build-up the sill height is given from (API_OpeningBaseType::subFloorThickness).",
-        ge=0.0,
-    )
-    revealDepthLocation: WindowDoorRevealDepthLocation | None = None
-    surfaceId: AttributeId | None = Field(
-        None,
-        description="The one surface of the whole window or door (API_OpeningBaseType::mat); used unless useObjectMaterials is true.",
-    )
-    useObjectMaterials: bool | None = Field(
-        None,
-        description="Use the surfaces defined in the library part instead of 'surfaceId'.",
-    )
-    directionType: WindowDoorDirectionType | None = None
-    fixPoint: WindowDoorFixPoint | None = None
-    libraryPartName: str | None = Field(
-        None,
-        description="Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a door library part. Set on the created door only, with its A and B from `width` and `height` (or the tool default's width and height); the Door tool defaults are not changed.",
-    )
-    favoriteName: str | None = Field(
-        None,
-        description="Optional. Name of an existing Door favorite (as returned by `GetFavoritesByType`). Applied to the Door tool defaults before the create.",
-    )
-
-
-class DoorRecreationData(APIModel):
-    elementId: ElementId = Field(..., description="The door to recreate.")
-    ownerWallId: ElementId = Field(
-        ...,
-        description="The wall to place the new door in, as CreateDoors takes it: a wall that is not polygonal. It may also be the door's own wall.",
-    )
-    centerOffset: float | None = Field(
-        None,
-        description="Optional position of the center of the new door along the wall, from the wall's beginning (API_WindowType::objLoc), as CreateDoors and ModifyDoors take it and GetDetailsOfElements returns it. When omitted, the old door's centerOffset is kept.",
-        ge=0.0,
-    )
-
-
-class DoorWithDetails(APIModel):
-    elementId: ElementId
-    width: float | None = Field(None, gt=0.0)
-    height: float | None = Field(None, gt=0.0)
-    sillHeight: float | None = None
-    centerOffset: float | None = Field(None, ge=0.0)
-    reflected: bool | None = None
-    refSide: bool | None = None
-    oSide: bool | None = None
-    reveal: bool | None = Field(None, description="Turn the reveal on or off.")
-    revealDepthOffset: float | None = Field(
-        None,
-        description="Distance the frame plane is moved across the wall thickness, along the wall normal.",
-    )
-    displayOption: DisplayOption | None = None
-    pen: int | None = Field(
-        None,
-        description="Pen of the opening's floor plan symbol; used unless useObjectPens is true.",
-        ge=0,
-        le=255,
-    )
-    lineTypeId: AttributeId | None = Field(
-        None,
-        description="Line type of the opening's floor plan symbol; used unless useObjectLineTypes is true.",
-    )
-    cutLineTypeId: AttributeId | None = Field(None, description="Line type of the cut lines of the opening.")
-    sectionFillId: AttributeId | None = Field(
-        None,
-        description="Fill of the section of the opening; used unless useObjectSectionAttributes is true.",
-    )
-    sectionFillPen: int | None = Field(
-        None,
-        description="Foreground pen of the fill of the section of the opening.",
-        ge=1,
-        le=255,
-    )
-    sectionFillBackgroundPen: int | None = Field(
-        None,
-        description="Background pen of the fill of the section of the opening; 0 makes the background transparent and -1 gives it the window background color.",
-        ge=-1,
-        le=255,
-    )
-    sectionContourPen: int | None = Field(None, ge=0, le=255)
-    aboveViewLinePen: int | None = Field(
-        None,
-        description='Pen of the overhead lines ("Overhead Line Pens").',
-        ge=0,
-        le=255,
-    )
-    aboveViewLineTypeId: AttributeId | None = Field(
-        None, description='Line type of the overhead lines ("Overhead Lines").'
-    )
-    belowViewLinePen: int | None = Field(None, description="Pen of the uncut lines of the opening.", ge=0, le=255)
-    belowViewLineTypeId: AttributeId | None = Field(None, description='Line type of the uncut lines ("Uncut Lines").')
-    useObjectPens: bool | None = Field(None, description="Use the pens defined in the library part instead of 'pen'.")
-    useObjectLineTypes: bool | None = Field(
-        None,
-        description="Use the line types defined in the library part instead of 'lineTypeId'.",
-    )
-    useObjectSectionAttributes: bool | None = Field(
-        None,
-        description="Use the section attributes defined in the library part instead of 'sectionFillId' and the section pens.",
-    )
-    verticalLink: WindowDoorVerticalLink | None = None
-    verticalLinkStoryIndex: int | None = Field(
-        None,
-        description="The index of the story the opening is anchored to when verticalLink is 'SillToStory' or 'HeaderToStory' (API_VerticalLink::linkValue). When a story anchor is given without it, the opening keeps the story it is anchored to, or else its home story.",
-    )
-    subFloorThickness: float | None = Field(
-        None,
-        description="Sub-floor thickness: the floor build-up the sill height is given from (API_OpeningBaseType::subFloorThickness).",
-        ge=0.0,
-    )
-    revealDepthLocation: WindowDoorRevealDepthLocation | None = None
-    surfaceId: AttributeId | None = Field(
-        None,
-        description="The one surface of the whole window or door (API_OpeningBaseType::mat); used unless useObjectMaterials is true.",
-    )
-    useObjectMaterials: bool | None = Field(
-        None,
-        description="Use the surfaces defined in the library part instead of 'surfaceId'.",
-    )
-    directionType: WindowDoorDirectionType | None = None
-    fixPoint: WindowDoorFixPoint | None = None
-    jambDepthLeft: float | None = Field(
-        None,
-        description="The inset of the opening on the left (jambDepth of the Archicad API), as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming it, when Archicad does not keep it, and the element is put back as it was.",
-    )
-    jambDepthRight: float | None = Field(
-        None,
-        description="The inset of the opening on the right (jambDepth2), as jambDepthLeft.",
-    )
-    jambDepthHead: float | None = Field(None, description="The inset of the opening at the head, as jambDepthLeft.")
-    jambDepthSill: float | None = Field(None, description="The inset of the opening at the sill, as jambDepthLeft.")
-    wallCutUsing: bool | None = Field(
-        None,
-        description="Whether the opening inherits the gables of its wall (openingBase.wallCutUsing), as GetDetailsOfElements returns it. Read back as jambDepthLeft.",
-    )
-
-
 class DrawingDetails(APIModel):
     pos: Coordinate2D = Field(
         ...,
@@ -26908,6 +26588,11 @@ class DrawingDetails(APIModel):
     linkPath: str | None = Field(
         None,
         description="Path of the drawing's external source file (the Drawing Manager's Path column). Present only when the source is a file (external view, DWG/DXF, PDF, image, ...). Read-only.",
+    )
+    linkContentType: DrawingLinkContentType | None = None
+    linkViewPath: str | None = Field(
+        None,
+        description='The path of the drawing\'s source view in the Project Navigator (API_DrawingLinkInfo::viewPath), e.g. "\\Untitled\\0. Ground Floor". Present only when the source is a view or viewpoint (linkType InternalView or ExternalView). Read-only.',
     )
     sourceNavigatorItemId: NavigatorItemId | None = Field(
         None,
@@ -27532,10 +27217,6 @@ class ElementQuantityDetails(APIModel):
     )
 
 
-class ElementSetData(APIModel):
-    elements: list[ElementIdArrayItem] = Field(..., description="The elements to put into the element set.")
-
-
 class ElementSetDetails(APIModel):
     elements: list[ElementIdArrayItem] = Field(..., description="The elements of the element set.")
     userData: ElementSetUserData
@@ -27611,6 +27292,16 @@ class EnumValue(APIModel):
     )
     displayValue: str = Field(..., description="Displayed value of the enumeration.")
     nonLocalizedValue: str | None = Field(None, description="Nonlocalized value of the enumeration if there is one.")
+
+
+class FailedGDLParameterUpdate(APIModel):
+    """The element was not changed, or a given value was not kept."""
+    success: Literal[False] = False
+    error: Error
+    readBack: list[GDLParameterReadBack] | None = Field(
+        None,
+        description="One item for each given GDL parameter of the element, in the order given.",
+    )
 
 
 class FavoriteContents(APIModel):
@@ -27737,7 +27428,7 @@ class FillAttribute(APIModel):
     symbolSolidFills: list[FillSymbolSolidFill] | None = None
 
 
-class FillData(APIModel):
+class FillCreationData(APIModel):
     """Data to create a Fill."""
     attributeId: AttributeId | None = Field(
         None,
@@ -27894,7 +27585,7 @@ class GraphicOverrideRuleGroup(APIModel):
     graphicOverrideRuleIds: list[GraphicOverrideRuleIdArrayItem] = Field(..., description="The rules of the group.")
 
 
-class GraphicOverrideCombinationData(APIModel):
+class GraphicOverrideCombinationCreationData(APIModel):
     name: str = Field(..., description="The name of the combination, unique within the project.")
     graphicOverrideRuleIds: list[GraphicOverrideRuleIdArrayItem] = Field(
         ..., description="The rules of the combination, in priority order."
@@ -27938,11 +27629,11 @@ class GraphicOverrideRule(APIModel):
     style: GraphicOverrideStyle
 
 
-class GraphicOverrideRuleData(APIModel):
+class GraphicOverrideRuleCreationData(APIModel):
     name: str = Field(..., description="The name of the rule, unique within the project.")
-    ruleGroupName: str = Field(
-        ...,
-        description="The name of the rule group to put the rule in. Created when it does not exist.",
+    ruleGroupName: str | None = Field(
+        None,
+        description="The name of the rule group to put the rule in. Created when it does not exist. Required on Archicad 27 and newer. Archicad 25 and 26 have no rule groups and ignore it.",
     )
     criterionXML: str | None = Field(
         None,
@@ -27950,7 +27641,7 @@ class GraphicOverrideRuleData(APIModel):
     )
     criterion: GraphicOverrideCriterion | None = Field(
         None,
-        description="The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it.",
+        description="The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it. Available from Archicad 27; Archicad 25 and 26 take criterionXML only.",
     )
     style: GraphicOverrideStyle | None = None
 
@@ -27964,7 +27655,7 @@ class GraphicOverrideRuleModificationData(APIModel):
     )
     criterion: GraphicOverrideCriterion | None = Field(
         None,
-        description="The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it.",
+        description="The new criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it. Available from Archicad 27; Archicad 25 and 26 take criterionXML only.",
     )
     style: GraphicOverrideStyle | None = None
 
@@ -27993,7 +27684,7 @@ class GraphicalOverrideStyle(APIModel):
     hideUncutContours: bool | None = None
 
 
-class HatchData(APIModel):
+class HatchCreationData(APIModel):
     """The parameters of the new Hatch."""
     favoriteName: str | None = Field(
         None,
@@ -28015,7 +27706,7 @@ class HatchData(APIModel):
     )
     layerIndex: int | None = Field(
         None,
-        description="Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used.",
+        description="Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used. A positive index must be an existing, unlocked layer: a missing or locked layer gives an error for the item, and nothing is created.",
     )
     coordinates: list[Coordinate2D] = Field(
         ...,
@@ -28144,57 +27835,7 @@ class HatchDetails(APIModel):
     zCoordinate: float
 
 
-class HatchSettings(APIModel):
-    """Settings for modifying a Hatch. Setting coordinates replaces the entire polygon (outline plus optional holes) and may change the number of vertices."""
-    coordinates: list[Coordinate2D] | None = Field(None, min_length=3)
-    arcs: list[PolyArc] | None = None
-    holes: list[Hole2D] | None = Field(None, description="A list of 2D holes in an element defined by closed polylines")
-    contourPenIndex: int | None = Field(
-        None,
-        description="Pen of the contour; 0 switches the contour off, a pen switches it on.",
-    )
-    contourLineTypeId: AttributeId | None = Field(None, description="The line type of the contour.")
-    fillPenIndex: int | None = Field(
-        None,
-        description="Setting a pen removes the foregroundColor override, so the pen shows.",
-    )
-    fillBackgroundPenIndex: int | None = Field(
-        None,
-        description="Pen of the fill background; 0 makes the background transparent and -1 gives it the window background color. Setting a pen removes the backgroundColor override, so the pen shows.",
-    )
-    foregroundColor: ColorRGB | None = Field(
-        None,
-        description="RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given.",
-    )
-    backgroundColor: ColorRGB | None = Field(
-        None,
-        description="RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.",
-    )
-    fillId: AttributeId | None = None
-    buildingMaterialId: AttributeId | None = None
-    roomSpecial: int | None = Field(
-        None,
-        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.",
-    )
-    showArea: bool | None = None
-    areaTextPen: int | None = Field(None, description="The pen index of the area text.", ge=1, le=255)
-    areaTextSize: float | None = Field(
-        None,
-        description="The height of the area text's characters, in millimeters on paper.",
-        gt=0.0,
-    )
-    areaTextLeaderLine: bool | None = Field(
-        None,
-        description="Whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes).",
-    )
-    fillOrientation: HatchOrientation | None = Field(
-        None,
-        description="Orientation, origin and distortion of the fill pattern. Omitted properties keep their current values. A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills (there is no pattern to orient).",
-    )
-    fillCategory: HatchFillCategory | None = None
-
-
-class HatchWithDetails(APIModel):
+class HatchModificationData(APIModel):
     elementId: ElementId
     coordinates: list[Coordinate2D] | None = Field(
         None,
@@ -28286,6 +27927,56 @@ class HatchWithDetails(APIModel):
     fillCategory: HatchFillCategory | None = Field(None, description="Optional fill category: Drafting, Cut or Cover.")
 
 
+class HatchSettings(APIModel):
+    """Settings for modifying a Hatch. Setting coordinates replaces the entire polygon (outline plus optional holes) and may change the number of vertices."""
+    coordinates: list[Coordinate2D] | None = Field(None, min_length=3)
+    arcs: list[PolyArc] | None = None
+    holes: list[Hole2D] | None = Field(None, description="A list of 2D holes in an element defined by closed polylines")
+    contourPenIndex: int | None = Field(
+        None,
+        description="Pen of the contour; 0 switches the contour off, a pen switches it on.",
+    )
+    contourLineTypeId: AttributeId | None = Field(None, description="The line type of the contour.")
+    fillPenIndex: int | None = Field(
+        None,
+        description="Setting a pen removes the foregroundColor override, so the pen shows.",
+    )
+    fillBackgroundPenIndex: int | None = Field(
+        None,
+        description="Pen of the fill background; 0 makes the background transparent and -1 gives it the window background color. Setting a pen removes the backgroundColor override, so the pen shows.",
+    )
+    foregroundColor: ColorRGB | None = Field(
+        None,
+        description="RGB color (components between 0.0 and 1.0) of the fill foreground, used instead of fillPenIndex. Takes precedence over fillPenIndex when both are given.",
+    )
+    backgroundColor: ColorRGB | None = Field(
+        None,
+        description="RGB color (components between 0.0 and 1.0) of the fill background, used instead of fillBackgroundPenIndex. Takes precedence over fillBackgroundPenIndex when both are given.",
+    )
+    fillId: AttributeId | None = None
+    buildingMaterialId: AttributeId | None = None
+    roomSpecial: int | None = Field(
+        None,
+        description="The percentage (1 to 100) of the hatch's area subtracted from the area of the zone it lies in (Subtract from zone area); a negative value switches it off.",
+    )
+    showArea: bool | None = None
+    areaTextPen: int | None = Field(None, description="The pen index of the area text.", ge=1, le=255)
+    areaTextSize: float | None = Field(
+        None,
+        description="The height of the area text's characters, in millimeters on paper.",
+        gt=0.0,
+    )
+    areaTextLeaderLine: bool | None = Field(
+        None,
+        description="Whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes).",
+    )
+    fillOrientation: HatchOrientation | None = Field(
+        None,
+        description="Orientation, origin and distortion of the fill pattern. Omitted properties keep their current values. A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills (there is no pattern to orient).",
+    )
+    fillCategory: HatchFillCategory | None = None
+
+
 class ImportedAttribute(APIModel):
     """An attribute imported from another project."""
     name: str = Field(..., description="The name of the attribute in the source file.")
@@ -28319,7 +28010,7 @@ class KeynoteFolderDetails(APIModel):
     items: list[KeynoteItemDetails]
 
 
-class LabelData(APIModel):
+class LabelCreationData(APIModel):
     """The parameters of the new Label."""
     favoriteName: str | None = Field(
         None,
@@ -28427,6 +28118,28 @@ class LabelDetails(APIModel):
     )
 
 
+class LabelFavoriteSettings(APIModel):
+    """The settings stored with a Label Favorite, with the keys GetDetailsOfElements returns for a placed label and CreateLabels and ModifyLabels take."""
+    labelClass: LabelClass
+    hasLeaderLine: bool
+    leaderLine: LabelLeaderLineDetails = Field(
+        ...,
+        description="The leader line, frame and arrow settings. Its coordinates are the ones stored with the Favorite, not of a placed label.",
+    )
+    textWay: LabelTextDirection = Field(
+        ...,
+        description="The label's text direction, for a Text or a Symbol label (a Symbol label also reports it in symbolStyle.textWay).",
+    )
+    style: TextStyleDetails | None = Field(
+        None,
+        description="The text style: font, size, pen, justification, frame and effects. Present only when labelClass is 'Text'.",
+    )
+    symbolStyle: LabelSymbolStyleSettableDetails | None = Field(
+        None,
+        description="The settings of a Symbol label. Present only when labelClass is 'Symbol'.",
+    )
+
+
 class LayerCombinationAttributeDetails(APIModel):
     """The details of the layer combination attribute."""
     attributeId: AttributeId = Field(..., description="The identifier of the layer combination attribute.")
@@ -28495,7 +28208,7 @@ class LibraryPartData(APIModel):
     )
     parentName: str | None = Field(
         None,
-        description="The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given.",
+        description="The document name of the parent subtype, e.g. 'General Object' or 'General Label' from the Archicad Library; used when parentId is not given. The built-in railing component subtypes are also found by their international names ('Railing Post Component', 'Railing Rail Component', 'Railing End Component') in an Archicad of another language, whose library names them differently.",
     )
     type: LibraryPartType | None = Field(
         None,
@@ -28690,7 +28403,7 @@ class MEPRoutingElementDetails(APIModel):
     )
 
 
-class MeshData(APIModel):
+class MeshCreationData(APIModel):
     """The parameters of the new Mesh."""
     favoriteName: str | None = Field(
         None,
@@ -28910,7 +28623,7 @@ class MeshModificationData(APIModel):
     )
 
 
-class MeshWithDetails(APIModel):
+class MeshModificationItem(APIModel):
     elementId: ElementId
     meshData: MeshModificationData
 
@@ -29025,7 +28738,7 @@ class MorphBody(APIModel):
     )
 
 
-class MorphData(APIModel):
+class MorphCreationData(APIModel):
     favoriteName: str | None = Field(
         None,
         description="Optional name of a Morph favorite to base the new morph on. Its settings are applied first, then the explicitly given fields override them. The geometry (basePoint, size or body, axes) and the floor always come from this item, not from the favorite.",
@@ -29052,9 +28765,18 @@ class MorphData(APIModel):
         description="Builds arbitrary geometry instead of a simple box. Mutually exclusive with `size` - give exactly one of the two.",
     )
     buildingMaterialId: AttributeId | None = None
-    xAxis: Coordinate3D | None = None
-    yAxis: Coordinate3D | None = None
-    zAxis: Coordinate3D | None = None
+    xAxis: Coordinate3D | None = Field(
+        None,
+        description="Direction of the Morph's local X axis in the project (a unit vector), turning the Morph about its basePoint. For a box turned by +30 degrees about Z: (0.866, 0.5, 0). Give all three of xAxis/yAxis/zAxis together or none at all; omitted, the Morph is not turned.",
+    )
+    yAxis: Coordinate3D | None = Field(
+        None,
+        description="Direction of the Morph's local Y axis in the project (a unit vector). For a box turned by +30 degrees about Z: (-0.5, 0.866, 0). Give all three of xAxis/yAxis/zAxis together or none at all.",
+    )
+    zAxis: Coordinate3D | None = Field(
+        None,
+        description="Direction of the Morph's local Z axis in the project (a unit vector); (0, 0, 1) for an upright Morph. Give all three of xAxis/yAxis/zAxis together or none at all.",
+    )
     surfaceId: AttributeId | None = None
     topExpansion: float | None = Field(
         None,
@@ -29104,15 +28826,15 @@ class MorphDetails(APIModel):
     )
     xAxis: Coordinate3D | None = Field(
         None,
-        description="X axis of the Morph's placement transform (tranmat's first column). Omit on Create to get an identity rotation; give all three of xAxis/yAxis/zAxis together or none at all.",
+        description="Direction of the Morph's local X axis in the project (tranmat's first column), the same value CreateMorphs and ModifyMorphs accept. Omit on Create to get an identity rotation; give all three of xAxis/yAxis/zAxis together or none at all.",
     )
     yAxis: Coordinate3D | None = Field(
         None,
-        description="Y axis of the Morph's placement transform (tranmat's second column). Give all three of xAxis/yAxis/zAxis together or none at all.",
+        description="Direction of the Morph's local Y axis in the project (tranmat's second column). Give all three of xAxis/yAxis/zAxis together or none at all.",
     )
     zAxis: Coordinate3D | None = Field(
         None,
-        description="Z axis of the Morph's placement transform (tranmat's third column). Give all three of xAxis/yAxis/zAxis together or none at all.",
+        description="Direction of the Morph's local Z axis in the project (tranmat's third column). Give all three of xAxis/yAxis/zAxis together or none at all.",
     )
     buildingMaterialId: AttributeId | None = Field(
         None,
@@ -29131,11 +28853,11 @@ class MorphDetails(APIModel):
     )
     showContour: StoryVisibility | None = Field(
         None,
-        description="Which stories display this Morph's contour. Reported accurately on Get, but confirmed live that Create/Modify do not reliably apply it (showAllBelow/showRelAbove/showRelBelow silently come back reset even when explicitly set and isAutoOnStoryVisibility is false) - the same class of confirmed Archicad SDK write bug as bodyType/edgeType (see MorphBody's notes). Set on the element regardless since doing so is harmless and forward-compatible.",
+        description="Which stories display this Morph's contour, used while isAutoOnStoryVisibility is false. Reported accurately on Get. CreateMorphs and ModifyMorphs read back what they wrote and fail an item whose values Archicad did not keep, naming them (CreateMorphs deletes the new morph again, ModifyMorphs puts the morph back): Archicad keeps showOnHome true however it is written (#4535).",
     )
     showFill: StoryVisibility | None = Field(
         None,
-        description="Which stories display this Morph's floor plan fill. Same write-reliability caveat as showContour.",
+        description="Which stories display this Morph's floor plan fill. Read back on CreateMorphs and ModifyMorphs as showContour is.",
     )
     linkToSettings: LinkToSettings | None = None
     displayOption: DisplayOption | None = None
@@ -29186,7 +28908,7 @@ class MorphDetails(APIModel):
     )
 
 
-class MorphWithDetails(APIModel):
+class MorphModificationData(APIModel):
     elementId: ElementId
     translation: Coordinate3D | None = None
     rotationDegreesZ: float | None = Field(
@@ -29200,10 +28922,16 @@ class MorphWithDetails(APIModel):
     )
     xAxis: Coordinate3D | None = Field(
         None,
-        description="Replaces the rotation part of the placement transform outright. Give all three of xAxis/yAxis/zAxis together. If rotationDegreesZ is also given in the same call, it is applied first and this then overwrites its result.",
+        description="Direction of the Morph's local X axis in the project (a unit vector), as GetDetailsOfElements reports it. Replaces the rotation part of the placement transform outright. Give all three of xAxis/yAxis/zAxis together. If rotationDegreesZ is also given in the same call, it is applied first and this then overwrites its result.",
     )
-    yAxis: Coordinate3D | None = None
-    zAxis: Coordinate3D | None = None
+    yAxis: Coordinate3D | None = Field(
+        None,
+        description="Direction of the Morph's local Y axis in the project (a unit vector). Give all three of xAxis/yAxis/zAxis together.",
+    )
+    zAxis: Coordinate3D | None = Field(
+        None,
+        description="Direction of the Morph's local Z axis in the project (a unit vector). Give all three of xAxis/yAxis/zAxis together.",
+    )
     surfaceId: AttributeId | None = None
     castShadow: bool | None = None
     receiveShadow: bool | None = None
@@ -29481,7 +29209,7 @@ class RailingNodeDetails(APIModel):
         ...,
         description="The ending offset of the rails at the node (API_RailingNodeType::endingOffset).",
     )
-    post: RailingNodePost
+    post: RailingNodePost = Field(..., description="ModifyRailings changes it with nodes[].post.")
     railEnd: RailingRailEndDetails = Field(
         ...,
         description="The rail end model of the node (API_RailingNodeType::defRailEnd), from which Archicad generates the rail ends at the node, with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings changes it with nodes[].railEnd (symbolId too; finishSymbolId is read only). It has no owner of its own.",
@@ -29836,146 +29564,6 @@ class RoofPivotEdgeChange(APIModel):
     )
 
 
-class RoofWithDetails(APIModel):
-    elementId: ElementId
-    level: float | None = Field(
-        None,
-        description="Absolute elevation (from the project zero) of the roof's pivot line (single-plane) or pivot polygon (multi-plane): the value GetDetailsOfElements returns as zCoordinate, not its story-relative level. For a single-plane roof it is the elevation of the roof's underside at the pivot line, as in CreateRoofs. GetDetailsOfElements then returns level = this value minus the elevation of the roof's home story. Without floorIndex the home story is recomputed from this value: the highest story whose elevation is at or below it (the lowest story when it is below every story), so an elevation at or above the next story's moves the roof to that story. To keep the home story, send the roof's current floorIndex (from GetDetailsOfElements) with level.",
-    )
-    floorIndex: int | None = Field(
-        None,
-        description="Home story of the roof. With level, the roof gets this home story and level stays an absolute elevation (the offset from the story is worked out from it); without level, it moves to this story and keeps its offset from the story.",
-    )
-    thickness: float | None = Field(
-        None,
-        description="Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Send structureType 'Basic' in the same call to switch a composite roof first.",
-        gt=0.0,
-    )
-    eavesOverhang: float | None = Field(
-        None,
-        description="Multi-plane roofs only: one eaves overhang for the whole roof, the distance of the roof's contour outside the pivot polygon. Switches the roof to an overhang offset from the pivot polygon (overhangType Offset), which replaces a manual contour. Per-edge overhangs are set with pivotEdges. Cannot be combined with contourPolygon.",
-    )
-    contourPolygon: RoofContourPolygonUpdate | None = None
-    levels: list[RoofLevel] | None = Field(None, max_length=16, min_length=1)
-    segmentType: RoofSegmentType | None = None
-    segmentsByArc: int | None = Field(
-        None,
-        description="Multi-plane roofs only: the number of segments of each arc with segmentType SegmentsByArc. Written as segmentType is.",
-        ge=1,
-    )
-    segmentsByCircle: int | None = Field(
-        None,
-        description="Multi-plane roofs only: the number of segments of a whole circle with segmentType SegmentsByCircle. Written as segmentType is.",
-        ge=3,
-    )
-    fitSkylightToCurve: bool | None = Field(
-        None,
-        description="Multi-plane roofs only: whether skylights are placed tangentially to the curved surfaces of the roof rather than parallel to its individual segments, as GetDetailsOfElements reports it. Moves neither the pivot polygon nor the contour; the roof is read back and the item fails when Archicad did not apply it.",
-    )
-    structureType: RoofStructureType | None = None
-    buildingMaterialId: AttributeId | None = None
-    compositeId: AttributeId | None = None
-    polygonOutline: list[Coordinate2D] | None = Field(
-        None,
-        description="Single-plane roofs: the roof's outline (polygonOutline of GetDetailsOfElements). Multi-plane roofs: the PIVOT polygon (pivotPolygonOutline of GetDetailsOfElements), not the contour GetDetailsOfElements returns as polygonOutline, which lies outside the pivot polygon by the eaves overhangs. A multi-plane roof's contour follows from the pivot polygon and the overhangs (eavesOverhang, or per edge with pivotEdges in a separate call, as pivotEdges cannot be combined with polygonOutline), or is written on its own with contourPolygon. The coordinates are plan (x, y) coordinates; the elevation is set with level. The roof gets the given 'holes', or none without them.",
-        min_length=3,
-    )
-    polygonArcs: list[PolyArc] | None = None
-    holes: list[Hole2D] | None = Field(
-        None,
-        description="The holes of the roof: of a single-plane roof in its polygon, of a multi-plane roof in its pivot polygon. Replaces the roof's holes; given without 'polygonOutline' the roof keeps its outline, and an empty array removes every hole. On a multi-plane roof the edges of an outline that keeps its number of points keep their roof planes; every other edge (a new hole's, or each edge of an outline with another number of points) gets the roof planes of the first edge of the old outline.",
-    )
-    topMaterial: OverriddenMaterial | None = Field(
-        None,
-        description="Overrides the surface of the top of the roof; overridden false clears the override.",
-    )
-    sideMaterial: OverriddenMaterial | None = Field(
-        None,
-        description="Overrides the surface of the sides of the roof; overridden false clears the override. It goes to every edge without a custom surface (edgeSideMaterials), which then reads back with this surface; edges with a custom surface keep theirs. Kept when edgeSideMaterials is given too.",
-    )
-    bottomMaterial: OverriddenMaterial | None = Field(
-        None,
-        description="Overrides the surface of the bottom of the roof; overridden false clears the override.",
-    )
-    materialsChained: bool | None = Field(
-        None,
-        description="Whether the surface materials are chained, as GetDetailsOfElements reports it.",
-    )
-    edgeSideMaterials: list[OverriddenMaterial] | None = Field(
-        None,
-        description="The custom surface of each edge of the roof's polygon (single-plane roofs) or contour (multi-plane roofs, the polygonOutline and holes of GetDetailsOfElements, not the pivot polygon), one item per edge in the order GetDetailsOfElements reports them in edgeSideMaterials (the outline, then each hole). An overridden item sets the edge's custom surface, overridden false clears it so the edge shows the roof's side surface. Send every edge; the other edges keep their surface when sent as read. On a single-plane roof, GetDetailsOfElements reports every edge with the surface it shows, so an edge that shows the roof's side surface reads back overridden with it, and the roof's side surface override is kept (Archicad would otherwise drop it as soon as one edge has no surface of its own). The roof is read back after writing, and the item fails when an edge does not have the surface given for it. Cannot be combined with polygonOutline, holes or contourPolygon, nor, on a multi-plane roof, with eavesOverhang, pivotEdges, segmentType, segmentsByArc or segmentsByCircle, which make the contour again.",
-    )
-    cutBodyType: RoofCutBodyTypeUpdate | None = None
-    angle: float | None = Field(
-        None,
-        description="Single-plane roofs only: the angle of the plane to the XY plane in radians, as GetDetailsOfElements returns it. 0 makes the roof flat, a negative angle slopes it down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a steeper angle fails the item and leaves the roof unchanged.",
-    )
-    pivotLine: RoofPivotLineUpdate | None = None
-    edgeTrims: list[EdgeTrim] | None = Field(
-        None,
-        description="The cut of each edge of the roof's polygon (polygonOutline: a single-plane roof's outline, a multi-plane roof's contour), one item per edge in the order GetDetailsOfElements reports them in edgeTrims: item i is the edge from vertex i to vertex i + 1 of polygonOutline, then the edges of each hole in the same way, hole by hole. Only the given fields change; an empty item keeps its edge, so one edge is set by sending an empty item for every other edge. On a multi-plane roof this is the cut of the finished contour edge, not its roof plane (pivotEdges). Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with pivotEdges, eavesOverhang, segmentType, segmentsByArc or segmentsByCircle, which move the contour.",
-    )
-    edgeTypes: list[RoofEdgeType] | None = Field(
-        None,
-        description="The Edge Type (Custom Edge Settings) of each edge of the roof's polygon, which schedules use, e.g. to list the length of the Eaves or Gable edges; on a multi-plane roof of its contour (GetDetailsOfElements' polygonOutline, the edges Archicad makes from the pivot polygon and the eaves overhang), not of the pivot polygon. One item per edge in the order GetDetailsOfElements reports them in edgeTypes and edgeTrims (the outline, then each hole); send the list read back with the items to change replaced. Changes neither the polygon nor the edge cuts; on a multi-plane roof the pivot polygon, pivotEdges and the edge surfaces are sent back unchanged and the edge types are read back after writing. Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with eavesOverhang, pivotEdges or the segmentation, which make the contour again.",
-    )
-    pivotEdges: list[RoofPivotEdgeChange] | None = Field(
-        None,
-        description="Multi-plane roofs only: the roof planes of each edge of the pivot polygon, one item per edge in the order GetDetailsOfElements reports them (the outline, then each hole). Only the given fields change; an item without levels keeps its edge. Cannot be combined with polygonOutline or holes.",
-    )
-    junctionOrder: int | None = Field(
-        None,
-        description="The new Junction Order: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: an element of the default settings reads 5200. The item fails when Archicad does not keep it.",
-    )
-    linkToSettings: LinkToSettings | None = Field(
-        None,
-        description="The home story link: homeStoryDifference, as GetDetailsOfElements returns it. newCreationMode only applies when an element is created and is refused here. The item fails when Archicad does not keep it.",
-    )
-    edgeTrim: ShellEdgeTrim | None = Field(
-        None,
-        description="The edge trim Archicad keeps for the element as a whole (API_ShellBaseType::edgeTrim), as GetDetailsOfElements returns it: its type and, for CustomAngle, its angle in radians. The item fails when Archicad does not keep it.",
-    )
-    displayOption: DisplayOption | None = Field(None, description="Floor Plan Display of the element.")
-    viewDepthLimitation: ViewDepthLimitation | None = Field(
-        None,
-        description="Show Projection: how far the element is shown on the floor plan.",
-    )
-    isAutoOnStoryVisibility: bool | None = Field(
-        None,
-        description="When true, Archicad recomputes 'visibility' and 'fillVisibility' from the element's vertical extent and ignores values set for them. Setting 'visibility' or 'fillVisibility' without this field turns it off.",
-    )
-    visibility: StoryVisibility | None = Field(
-        None,
-        description="The stories the element's contour is shown on. Only the given fields change. Archicad always shows the contour on the element's home story, so 'showOnHome' false is not applied; the item's result then fails and names it, the other details given are applied. A field Archicad does not apply is named in the result in the same way.",
-    )
-    fillVisibility: StoryVisibility | None = Field(
-        None,
-        description="The stories the element's cover fill is shown on. Only the given fields change. A field Archicad does not apply makes the item's result fail and is named in it.",
-    )
-    cutFillPen: OverriddenPen | None = Field(None, description="Overrides the pen of the cut fill.")
-    cutFillBackgroundPen: OverriddenPen | None = Field(
-        None, description="Overrides the background pen of the cut fill."
-    )
-    sectionContourPen: int | None = Field(None, description="Pen of the element's contour where it is cut.")
-    sectionContourLineTypeId: AttributeId | None = Field(
-        None, description="Line type of the element's contour where it is cut."
-    )
-    contourPen: int | None = Field(None, description="Pen of the element's uncut contour.")
-    contourLineTypeId: AttributeId | None = Field(None, description="Line type of the element's uncut contour.")
-    aboveViewLinePen: int | None = Field(
-        None,
-        description='Pen used when "Overhead All" is selected from the "Floor Plan Display" popup.',
-    )
-    aboveViewLineTypeId: AttributeId | None = Field(
-        None,
-        description='Line type used when "Overhead All" is selected from the "Floor Plan Display" popup.',
-    )
-    floorFill: ShellBaseFloorFill | None = Field(
-        None,
-        description="The cover fill of the element in the floor plan. Only the given fields change. A given orientation origin unsnaps the fill from the project origin (a Global fill becomes Rotated unless a type is given). The element is read back: a field of the orientation Archicad did not apply makes the item's result fail and is named in it; Archicad does not keep a given origin of a Roof's cover fill (#3233). The other details given are applied.",
-    )
-
-
 class SectionElevationDetails(APIModel):
     """Full readable state of a Section or Elevation element: every field of SectionElevationSettableDetails, plus its name and reference ID and read-only/informational fields."""
     name: str | None = Field(
@@ -30024,15 +29612,15 @@ class SectionElevationDetails(APIModel):
     )
     showLineAtBeginning: bool | None = Field(
         None,
-        description="Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.",
+        description="Show line at the beginning point. It counts only while the line is segmented (continuous false).",
     )
     showLineAtMiddle: bool | None = Field(
         None,
-        description="Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.",
+        description="Show line at the middle point. It counts only while the line is segmented (continuous false).",
     )
     showLineAtEnd: bool | None = Field(
         None,
-        description="Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.",
+        description="Show line at the end point. It counts only while the line is segmented (continuous false).",
     )
     lineLength: float | None = Field(
         None,
@@ -30165,7 +29753,10 @@ class SectionElevationDetails(APIModel):
         None,
         description="Fill background pen index for shadow polygons in the distant area. A value of its own is refused (see distantAreaShadowFillId).",
     )
-    distantAreaUncutSurfaceFillType: DistantAreaUncutSurfaceFillType | None = None
+    distantAreaUncutSurfaceFillType: DistantAreaUncutSurfaceFillType | None = Field(
+        None,
+        description="Reads back PenColor regardless of the value written in Archicad 27 and 30. A write is refused (see distantAreaShadowFillId).",
+    )
     markerReference: SectionMarkerReference | None = Field(
         None,
         description="The Marker Reference of the Section/Elevation: what its marker refers to. Not given for an Interior Elevation segment.",
@@ -30247,9 +29838,18 @@ class SectionElevationSettableDetails(APIModel):
         None,
         description="Use the pens defined in the cut elements instead of sectionLinePenIndex/sectionFillPenIndex/sectionFillBackgroundPenIndex.",
     )
-    showLineAtBeginning: bool | None = Field(None, description="Show line at the beginning point.")
-    showLineAtMiddle: bool | None = Field(None, description="Show line at the middle point.")
-    showLineAtEnd: bool | None = Field(None, description="Show line at the end point.")
+    showLineAtBeginning: bool | None = Field(
+        None,
+        description="Show the beginning of the line. It counts only while the line is segmented (continuous false): a continuous line is shown as a whole.",
+    )
+    showLineAtMiddle: bool | None = Field(
+        None,
+        description="Show the line at its bends (a straight line has nothing to show there). As showLineAtBeginning, it counts only while the line is segmented.",
+    )
+    showLineAtEnd: bool | None = Field(
+        None,
+        description="Show the end of the line. As showLineAtBeginning, it counts only while the line is segmented.",
+    )
     lineLength: float | None = Field(
         None,
         description="Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.",
@@ -30264,7 +29864,10 @@ class SectionElevationSettableDetails(APIModel):
     shadowFillBackgroundPenIndex: int | None = Field(None, description="Background pen index of the shadow's fill.")
     limitLineTypeId: AttributeId | None = Field(None, description="Line type attribute of the horizontal limit line.")
     limitLinePenIndex: int | None = Field(None, description="Pen index of the horizontal limit line.")
-    continuous: bool | None = Field(None, description="Continuous line if true, otherwise segmented.")
+    continuous: bool | None = Field(
+        None,
+        description="Continuous line if true, otherwise segmented: a segmented line shows only the parts turned on with showLineAtBeginning, showLineAtMiddle and showLineAtEnd.",
+    )
     sunAzimuth: float | None = Field(None, description="Custom sun azimuth relative to the cut plane.")
     sunAltitude: float | None = Field(None, description="Custom sun altitude relative to the cut plane.")
     useOneModelPen: bool | None = Field(
@@ -30309,7 +29912,7 @@ class SectionElevationSettableDetails(APIModel):
     )
     distantAreaUncutSurfaceFillType: DistantAreaUncutSurfaceFillType | None = Field(
         None,
-        description="Method for displaying fills of uncut surfaces in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back.",
+        description="Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's). The item fails and the element is put back.",
     )
     solidOperationsOnZones: bool | None = Field(
         None,
@@ -30609,7 +30212,7 @@ class ShellDetails(APIModel):
     )
 
 
-class SlabData(APIModel):
+class SlabCreationData(APIModel):
     """The parameters of the new Slab."""
     favoriteName: str | None = Field(
         None,
@@ -30630,7 +30233,10 @@ class SlabData(APIModel):
         description="Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.",
         ge=1,
     )
-    level: float = Field(..., description="The Z coordinate value of the reference line of the slab.")
+    level: float = Field(
+        ...,
+        description="The absolute height of the reference level of the slab, measured from the Project Zero, not from its story: 3.0 on a story at 3.0 puts it on the floor level. It is the zCoordinate of GetDetailsOfElements; the level returned there is the distance from the floor level.",
+    )
     thickness: float | None = Field(
         None,
         description="Optional slab thickness. Only takes effect on a Basic (homogeneous) slab - a Composite slab takes its thickness from the composite attribute. Without structureType, buildingMaterialId or compositeId the new slab keeps the structure of the slab tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply.",
@@ -30709,13 +30315,16 @@ class SlabDetails(APIModel):
     thickness: float = Field(..., description="Thickness of the slab.")
     level: float = Field(
         ...,
-        description="Distance of the reference level of the slab from the floor level.",
+        description="Distance of the reference level of the slab from the floor level of its story. CreateSlabs takes the absolute height instead: pass it zCoordinate, not this value.",
     )
     offsetFromTop: float = Field(
         ...,
         description="Vertical distance between the reference level and the top of the slab.",
     )
-    zCoordinate: float
+    zCoordinate: float = Field(
+        ...,
+        description="The absolute height of the reference level of the slab, measured from the Project Zero: the level CreateSlabs takes.",
+    )
     polygonOutline: list[Coordinate2D] = Field(..., description="Polygon outline of the slab.")
     polygonArcs: list[PolyArc] | None = Field(None, description="Polygon outline arcs of the slab.")
     holes: list[Hole2D] = Field(..., description="A list of 2D holes in an element defined by closed polylines")
@@ -30780,7 +30389,7 @@ class SlabDetails(APIModel):
     linkToSettings: LinkToSettings | None = None
 
 
-class SlabWithDetails(APIModel):
+class SlabModificationData(APIModel):
     elementId: ElementId
     zCoordinate: float | None = Field(
         None,
@@ -31044,126 +30653,6 @@ class StairStructureVisibilitySettings(APIModel):
     )
 
 
-class StairWithDetails(APIModel):
-    elementId: ElementId
-    flightWidth: float | None = Field(None, description="The width of the flights.", gt=0.0)
-    totalHeight: float | None = Field(None, description="The height of the stair relative to its bottom.", gt=0.0)
-    stepNum: int | None = Field(None, description="The number of steps (risers).", ge=1)
-    riserHeight: float | None = Field(None, description="The height of each riser.", gt=0.0)
-    treadDepth: float | None = Field(
-        None,
-        description="The length of each going. Pinned as a fixed going in the stair rules, as CreateStairs pins it: the going's minimum and maximum are both set to it and applied, and the standard's combined riser/going rules (2R+G, R+G, R/G) are no longer applied to this stair, so Archicad lays the steps out with this going (#2525).",
-        gt=0.0,
-    )
-    relativeTopStory: int | None = Field(
-        None,
-        description="Links the top of the stair to a story, relative to its home story (1 is the story above); 0 unlinks it. With a top link Archicad computes totalHeight from the story levels and topOffset, so a totalHeight given in the same call is not kept. Archicad does not return the link when the stair is read, so GetDetailsOfElements does not report it; read the resulting totalHeight back instead.",
-        ge=-32768,
-        le=32767,
-    )
-    topOffset: float | None = Field(
-        None,
-        description="The offset of the top of the stair from the level of the linked top story (for example -0.15 for 15 cm below it). Only used when the stair's top is linked (relativeTopStory not 0).",
-    )
-    rules: StairRules | None = Field(
-        None,
-        description="The Rules and Standards of the stair: only the given limits and applied flags are written, the others are kept. Archicad lays the steps out within the applied limits, so read the riser count and going back with GetDetailsOfElements. In CreateStairs and ModifyStairs a treadDepth pins the going limits and releases the 2R+G, R+G and R/G rules first; the rules given here are written after that. An unknown key is refused, and ModifyStairs reads the given rules back and reports one Archicad did not apply as an error.",
-    )
-    headroom: StairHeadroom | None = Field(
-        None,
-        description="The headroom of the stair (Stair Settings > Headroom): only the given fields are written, the others are kept. An unknown key is refused, and ModifyStairs reads the given fields back and reports one Archicad did not apply as an error.",
-    )
-    treadDepthLocked: bool | None = Field(None, description="Whether the going lengths are locked.")
-    totalHeightLocked: bool | None = Field(None, description="Whether the total height is locked.")
-    finishVisible: bool | None = Field(
-        None,
-        description="Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers.",
-    )
-    extraTopTread: bool | None = Field(None, description="Whether the stair has an extra tread at its top.")
-    extraBottomTread: bool | None = Field(None, description="Whether the stair has an extra tread at its bottom.")
-    walkingLinePosition: StairWalkingLinePosition | None = None
-    walkingLineOffset: float | None = Field(
-        None,
-        description="The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair).",
-    )
-    walkingLineSymbolPosition: StairWalkingLineSymbolPosition | None = Field(
-        None,
-        description="Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom).",
-    )
-    numberingType: StairNumberingType | None = None
-    inputDirection: StairInputDirection | None = None
-    uniformFinish: bool | None = Field(
-        None,
-        description="Whether the flights and the landings share one finish setting.",
-    )
-    uniformMonolithAttributes: bool | None = Field(
-        None,
-        description="Whether the monolithic structures of the flights and the landings share one set of attributes.",
-    )
-    uniformDrainings: bool | None = Field(
-        None,
-        description="Whether the flights and the landings share one draining setting.",
-    )
-    linkToSettings: LinkToSettings | None = Field(
-        None,
-        description="The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back.",
-    )
-    structureVisibility: bool | None = Field(None, description="Whether the structure of the stair is shown.")
-    stairDisplayType: StairDisplayTypeInput | None = None
-    floorPlanLayout: StairLayoutSettings | None = Field(
-        None,
-        description="The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout.",
-    )
-    reflectedCeilingPlanLayout: StairLayoutSettings | None = Field(
-        None,
-        description="The reflected ceiling plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of floorPlanLayout.",
-    )
-    structureSymbols: list[StairStructureSymbolSettings] | None = Field(
-        None,
-        description="The line types, pens and fills of the structure symbol, per structure type (UnderStructure, Stringer) and view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
-    )
-    monolithStructureSymbols: list[StairMonolithStructureSymbolSettings] | None = Field(
-        None,
-        description="The line types, pens and fills of the monolithic structure's symbol, per view (FloorPlan, CeilingPlan) and part (Visible, Hidden), with the keys GetDetailsOfElements returns. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
-    )
-    structureVisibilityOnStories: list[StairStructureVisibilitySettings] | None = Field(
-        None,
-        description="Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Archicad uses the story items of a view only while uniformSymbolRepresentationEnabled is false, so give false with them. Only the given fields of the given items are changed; CreateStairs and ModifyStairs read them back and report one Archicad did not apply as an error.",
-    )
-    treads: list[StairTreadSettings] | None = Field(
-        None,
-        description="The tread settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in treads.",
-    )
-    risers: list[StairRiserSettings] | None = Field(
-        None,
-        description="The riser settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in risers.",
-    )
-    structures: list[StairStructureSettings] | None = Field(
-        None,
-        description="The structure settings of the flights (Run) and of the landings (Landing), for each side: the left and right side structures and the structure under the stair, with the keys GetDetailsOfElements reads in structures. Only the given fields of the given parts and sides are changed. ModifyStairs reads the given monolith and sideStair data back and reports a value Archicad did not apply as an error.",
-    )
-    leftBoundary: StairOutlineNotWritable | None = Field(
-        None,
-        description="Not writable: the left boundary of the stair. An item with it is refused.",
-    )
-    rightBoundary: StairOutlineNotWritable | None = Field(
-        None,
-        description="Not writable: the right boundary of the stair. An item with it is refused.",
-    )
-    walkingLine: StairOutlineNotWritable | None = Field(
-        None,
-        description="Not writable: the walking line of the stair. An item with it is refused.",
-    )
-    customWalkingLine: StairOutlineNotWritable | None = Field(
-        None,
-        description="Not writable: the custom walking line of the stair. An item with it is refused.",
-    )
-    centerWalkingLine: StairOutlineNotWritable | None = Field(
-        None,
-        description="Not writable: the center walking line of the stair. An item with it is refused.",
-    )
-
-
 class ToolDefaultClassifications(APIModel):
     classificationIds: list[ClassificationId] = Field(
         ...,
@@ -31217,7 +30706,7 @@ class WallRelations(APIModel):
     wallConnections: EndpointConnections
 
 
-class ZoneData(APIModel):
+class ZoneCreationData(APIModel):
     """The parameters of the new Zone."""
     favoriteName: str | None = Field(
         None,
@@ -31333,7 +30822,10 @@ class ZoneDetails(APIModel):
         None,
         description="The reference point an automatic zone was placed from (the referencePosition of CreateZones); the zone is found around it when zones are updated. Only present when isManual is false.",
     )
-    boundaryMethod: ZoneBoundaryMethod | None = None
+    boundaryMethod: ZoneBoundaryMethod | None = Field(
+        None,
+        description="Only present when isManual is false. A ReferenceLine zone's polygon can differ from the inner faces of the walls. Only such a zone uses polygonDisplay.",
+    )
     polygonOutline: list[Coordinate2D] = Field(
         ..., description="The 2D coordinates of the edge of the zone.", min_length=3
     )
@@ -31378,6 +30870,77 @@ class ZoneDetails(APIModel):
         description='Reduces the calculated area of the zone by this percentage ("reduce area by %" of the Zone settings). 0 means no reduction.',
         ge=0.0,
         le=100.0,
+    )
+
+
+class ZoneModificationData(APIModel):
+    elementId: ElementId
+    name: str | None = Field(None, description="Name of the zone.")
+    numberStr: str | None = Field(None, description="Zone number.")
+    categoryAttributeId: AttributeId | None = Field(None, description="The identifier of the zone category attribute.")
+    stampPosition: Coordinate2D | None = Field(None, description="Position of the origin of the zone stamp.")
+    stampAngle: float | None = Field(None, description="Rotation angle of the zone stamp in radians.")
+    fixedStampAngle: bool | None = Field(
+        None,
+        description="If true, the zone stamp angle remains fixed when the element is rotated.",
+    )
+    height: float | None = Field(
+        None,
+        description="Height of the zone from its bottom. Sets relativeTopStory to 0 (explicit height), so do not combine it with relativeTopStory in the same call: whichever is applied last wins.",
+        gt=0.0,
+    )
+    bottomOffset: float | None = Field(None, description="Base level of the zone relative to its home story level.")
+    topOffset: float | None = Field(
+        None,
+        description="Offset of the top of the zone from the linked top story level. Only has an effect when relativeTopStory is non-zero.",
+    )
+    relativeTopStory: float | None = Field(
+        None,
+        description="Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height.",
+    )
+    floorThickness: float | None = Field(
+        None,
+        description="Thickness of the floor finish (subfloor thickness) of the zone.",
+        ge=0.0,
+    )
+    roomLSize: float | None = Field(
+        None,
+        description="Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks.",
+        gt=0.0,
+    )
+    linkToSettings: LinkToSettings | None = Field(
+        None,
+        description="The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode, an instruction for creating an element, is written and read back too: Archicad does not keep it on an existing zone, so the item fails and the zone is put back as it was.",
+    )
+    boundaryMethod: ZoneBoundaryMethod | None = Field(
+        None,
+        description="Written alone, last, and read back. Archicad keeps it on an automatic zone. On a manual zone the item fails, names the field and restores the zone.",
+    )
+    contourLine: ZoneContourLine | None = Field(
+        None, description="Contour line of the zone. Only the given fields are changed."
+    )
+    coverFill: ZoneCoverFill | None = Field(
+        None, description="Cover fill of the zone. Only the given fields are changed."
+    )
+    surface: ZoneSurface | None = Field(
+        None,
+        description="3D surface of the zone (the Model panel). Only the given fields are changed.",
+    )
+    polygonDisplay: ZonePolygonDisplay | None = None
+    stampPen: ZoneStampPen | None = Field(None, description="Pen of the zone stamp. Only the given fields are changed.")
+    reducePercent: float | None = Field(
+        None,
+        description='Reduces the calculated area of the zone by this percentage ("reduce area by %" of the Zone settings). 0 means no reduction.',
+        ge=0.0,
+        le=100.0,
+    )
+    geometry: ManualZoneGeometry | None = Field(
+        None,
+        description="Optional new polygon of a manual zone (isManual true in GetDetailsOfElements): its outline, arcs and holes, the same geometry as a manual zone of CreateZones. The whole polygon is replaced and the zone keeps its GUID, properties and other settings; the stamp stays where it is unless stampPosition is given too. Refused for an automatic zone, whose polygon Archicad computes from its boundaries (see UpdateZones).",
+    )
+    allowOverlap: bool | None = Field(
+        None,
+        description="Optional, defaults to false, only used with geometry. As in CreateZones: a new polygon that would overlap another zone on the same story fails with an error naming that zone instead of risking Archicad's modal overlap warning, which blocks the API. Set it to true to change the polygon anyway.",
     )
 
 
@@ -31482,7 +31045,7 @@ class AnalyticalSegmentedSurfaceMemberDetails(APIModel):
     connections: list[GuidId] = Field(..., description="The identifiers of the connections of the analytical member.")
 
 
-class AssociativeDimensionData(APIModel):
+class AssociativeDimensionCreationData(APIModel):
     favoriteName: str | None = Field(
         None,
         description="Optional name of a Dimension favorite to base the new dimension on, e.g. for its layer, line pen and markers. Its settings are applied first, then the command sets the geometry and its usual text placement. The favorite's text size, text pen and text frame are not applied (tested in Archicad 28): use textHeight, textPen and textFrame for the texts. The Dimension tool defaults are left as they were.",
@@ -31645,7 +31208,7 @@ class BasicDefaultValue(APIModel):
     )
 
 
-class BeamData(APIModel):
+class BeamCreationData(APIModel):
     favoriteName: str | None = Field(
         None,
         description="Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.",
@@ -31859,6 +31422,148 @@ class BeamDetails(APIModel):
     )
 
 
+class BeamModificationData(APIModel):
+    elementId: ElementId
+    begCoordinate: Coordinate2D | None = None
+    endCoordinate: Coordinate2D | None = None
+    zCoordinate: float | None = Field(
+        None,
+        description="Absolute Z of the beam's reference line, as in CreateBeams. The home story is derived from it unless floorIndex is given; level, when given too, is applied after it.",
+    )
+    floorIndex: int | None = Field(
+        None,
+        description="Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story (combine with level to set the offset relative to it).",
+    )
+    level: float | None = Field(None, description="Elevation of the reference line relative to the home story.")
+    offset: float | None = None
+    slantAngle: float | None = None
+    arcAngle: float | None = Field(None, description="Arc angle of a horizontally curved beam, in radians.")
+    verticalCurveHeight: float | None = Field(
+        None,
+        description="Curve height of a vertically curved beam. Applied only when beamShape is VerticallyCurved, stored already or given in the same call; otherwise the item's result carries a warning.",
+    )
+    beamShape: BeamShape | None = Field(
+        None,
+        description="HorizontallyCurved needs a non-zero arcAngle, stored already or given in the same call; otherwise the beam stays as it was and the item's result carries a warning.",
+    )
+    isSlanted: bool | None = None
+    isFlipped: bool | None = None
+    profileAngle: float | None = None
+    anchorPoint: BeamAnchorPoint | None = None
+    width: float | None = Field(
+        None,
+        description="Cross section width of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.",
+        gt=0.0,
+    )
+    height: float | None = Field(
+        None,
+        description="Cross section height of the beam. Applied to all segments. A custom profile (profileId, or the profile the beam already has) sets the size itself and Archicad ignores the height: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.",
+        gt=0.0,
+    )
+    isWidthAndHeightLinked: bool | None = Field(
+        None,
+        description="When true, width and height are kept equal (a round cross section too): a width, or else a height, given alone sets both. A width and a height given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments. Not applied on a beam with a custom profile: the item's result then carries a warning.",
+    )
+    circleBased: bool | None = Field(
+        None,
+        description="True for a round beam cross section, false for rectangular. Ignored once profileId switches the beam to a custom profile shape, and not applied on a beam that has one: the item's result then carries a warning. Applied to all segments.",
+    )
+    buildingMaterialId: AttributeId | None = Field(
+        None,
+        description="Cross section building material (round or rectangular, per circleBased). Applied to all segments.",
+    )
+    profileId: AttributeId | None = Field(
+        None,
+        description="Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.",
+    )
+    holes: list[BeamHoleModification] | None = Field(
+        None, description="Replaces all holes currently placed on the beam."
+    )
+    holeDefaults: BeamHoleDefaults | None = Field(
+        None,
+        description="The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad keeps none of them on a new or an existing beam (see the limits page).",
+    )
+    junctionSequence: int | None = Field(
+        None,
+        description="The order of the beam where beams of the same priority meet (sequence of the Archicad API), as GetDetailsOfElements returns it. Archicad numbers it itself and keeps no value written through any write path of the API: an item that changes it fails, naming it, and the beam is put back as it was (see the limits page).",
+        ge=0,
+        le=999,
+    )
+    linkToSettings: LinkToSettings | None = Field(
+        None,
+        description="The link of the beam to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the beam is put back as it was.",
+    )
+    segments: list[BeamSegmentModification] | None = Field(
+        None,
+        description="Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.",
+    )
+    begCut: BeamEndCut | None = Field(
+        None,
+        description="The cut at the start (begCoordinate) of the beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).",
+    )
+    endCut: BeamEndCut | None = Field(
+        None,
+        description="The cut at the end (endCoordinate) of the beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).",
+    )
+    visibility: StoryVisibility | None = Field(
+        None,
+        description='The stories the beam is shown on (Show On Stories), for example { "showOnHome": true } for the home story only. Setting it without isAutoOnStoryVisibility turns the automatic story visibility off, which Archicad would otherwise recompute it from. The item fails when Archicad does not take the given combination.',
+    )
+    isAutoOnStoryVisibility: bool | None = Field(
+        None,
+        description="When true, Archicad recomputes visibility automatically from the actual elevation of the beam and ignores a visibility given together with it.",
+    )
+    displayOption: DisplayOption | None = None
+    viewDepthLimitation: ViewDepthLimitation | None = None
+    uncutProjectionMode: ElemProjectionMode | None = Field(
+        None,
+        description="Projection mode of the uncut part of the beam on the floor plan.",
+    )
+    overheadProjectionMode: ElemProjectionMode | None = Field(
+        None,
+        description="Projection mode of the overhead part of the beam on the floor plan.",
+    )
+    showContourLines: BeamVisibleLines | None = Field(
+        None,
+        description="Whether the contour lines of the beam are shown on the floor plan.",
+    )
+    showReferenceAxis: BeamVisibleLines | None = Field(
+        None,
+        description="Whether the reference axis of the beam is shown on the floor plan.",
+    )
+    cutContourLinePen: int | None = Field(None, description="Pen of the cut contour lines of the beam.", ge=1, le=255)
+    cutContourLineTypeId: AttributeId | None = Field(
+        None, description="Line type of the cut contour lines of the beam."
+    )
+    belowViewLinePen: int | None = Field(None, description="Pen of the uncut lines of the beam.", ge=1, le=255)
+    belowViewLineTypeId: AttributeId | None = Field(None, description="Line type of the uncut lines of the beam.")
+    aboveViewLinePen: int | None = Field(None, description="Pen of the overhead lines of the beam.", ge=1, le=255)
+    aboveViewLineTypeId: AttributeId | None = Field(None, description="Line type of the overhead lines of the beam.")
+    hiddenLinePen: int | None = Field(
+        None,
+        description="Pen of the hidden lines of the beam (the beam below a slab).",
+        ge=1,
+        le=255,
+    )
+    hiddenLineTypeId: AttributeId | None = Field(
+        None,
+        description="Line type of the hidden lines of the beam, for example a dashed line.",
+    )
+    referenceLinePen: int | None = Field(None, description="Pen of the reference axis of the beam.", ge=1, le=255)
+    referenceLineTypeId: AttributeId | None = Field(None, description="Line type of the reference axis of the beam.")
+    cutFillPen: OverriddenPen | None = Field(
+        None, description="Overrides the pen of the cut fill. Written from Archicad 27."
+    )
+    cutFillBackgroundPen: OverriddenPen | None = Field(
+        None,
+        description="Overrides the background pen of the cut fill. Written from Archicad 27.",
+    )
+    coverFill: CoverFill | None = Field(
+        None,
+        description="The cover fill of the beam in the floor plan, as GetDetailsOfElements returns it.",
+    )
+
+
 class BeamRelations(APIModel):
     """Relations of a beam."""
     beamConnections: EndpointConnections
@@ -31989,8 +31694,347 @@ class ColumnDetails(APIModel):
     )
 
 
+class ColumnModificationData(APIModel):
+    elementId: ElementId
+    origin: Coordinate2D | None = None
+    zCoordinate: float | None = Field(
+        None,
+        description="Absolute Z of the column's bottom. The home story is derived from it unless floorIndex is given; a Z below the lowest story stays on the lowest story with a negative bottomOffset.",
+    )
+    floorIndex: int | None = Field(
+        None,
+        description="Optional home story index (as returned by GetStories). With zCoordinate it pins the story the Z is resolved against; alone it only changes the home story (combine with bottomOffset to set the offset relative to it).",
+    )
+    height: float | None = Field(
+        None,
+        description="Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - see the note on relativeTopStory below.",
+        gt=0.0,
+    )
+    bottomOffset: float | None = Field(
+        None,
+        description="Base level of the column relative to its home story level (zCoordinate sets it too). Archicad keeps the column's height when only the base moves, so on a column whose top is linked to a story (relativeTopStory non-zero) the top moves with the base: the link stays, and topOffset changes by the same amount (bottomOffset -0.02 turns topOffset 0.78 into 0.76). To move only the base and keep the top where it is, send the column's relativeTopStory and topOffset (as GetDetailsOfElements returns them) in the same item.",
+    )
+    axisRotationAngle: float | None = None
+    coreAnchor: ColumnCoreAnchor | None = None
+    isSlanted: bool | None = None
+    slantAngle: float | None = Field(
+        None,
+        description="Slant angle in radians. Archicad limits it to pi/2 (90 degrees): a larger value is stored as pi/2 and the item's result carries a warning.",
+    )
+    slantDirectionAngle: float | None = None
+    isFlipped: bool | None = Field(
+        None,
+        description="Archicad does not apply isFlipped to a column (rectangular, circular, slanted or with a custom profile): the value stays as it is, and the item's result carries a warning whenever isFlipped is given.",
+    )
+    wrapping: bool | None = None
+    topOffset: float | None = Field(
+        None,
+        description="Offset of the column's top from the level of the linked top story (negative is below it). Only has an effect when relativeTopStory is non-zero. See bottomOffset for how moving the base changes it.",
+    )
+    relativeTopStory: float | None = Field(
+        None,
+        description="Non-zero links the column's top to another story instead of an explicit height - do not set together with 'height' in the same call, see the note on 'height' above.",
+    )
+    width: float | None = Field(
+        None,
+        description="Cross section width of the column, the diameter of a round one. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the width: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.",
+        gt=0.0,
+    )
+    depth: float | None = Field(
+        None,
+        description="Cross section depth (height) of the column. Applied to all segments. A custom profile (profileId, or the profile the column already has) sets the size itself and Archicad ignores the depth: the item then fails with a message naming the profile, and the other given fields are still applied. Send buildingMaterialId in the same call to switch to a basic cross section first.",
+        gt=0.0,
+    )
+    isWidthAndHeightLinked: bool | None = Field(
+        None,
+        description="When true, width and depth are kept equal (a round cross section too): a width, or else a depth, given alone sets both. A width and a depth given together with different values make them independent, unless this is given too. When omitted, the current setting is kept. Applied to all segments.",
+    )
+    circleBased: bool | None = Field(
+        None,
+        description="True for a round column cross section, false for rectangular. Ignored once profileId switches the column to a custom profile shape. Applied to all segments.",
+    )
+    buildingMaterialId: AttributeId | None = Field(
+        None,
+        description="Cross section building material (round or rectangular, per circleBased). Applied to all segments.",
+    )
+    profileId: AttributeId | None = Field(
+        None,
+        description="Switches the cross section to this custom extruded profile (circleBased becomes false). Applied to all segments.",
+    )
+    veneer: ColumnVeneer | None = Field(
+        None,
+        description="Veneer of the column (type, thickness, building material); only the given fields change, thickness 0 removes it. Applied to all segments.",
+    )
+    linkToSettings: LinkToSettings | None = Field(
+        None,
+        description="The link of the column to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the column is put back as it was.",
+    )
+    begCut: BeamEndCut | None = Field(
+        None,
+        description="The cut at the bottom of the column. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).",
+    )
+    endCut: BeamEndCut | None = Field(
+        None,
+        description="The cut at the top of the column, for example a Custom cut under a sloped beam. Written after the segments and read back; a cut Archicad does not keep fails the item (the other given fields are still applied).",
+    )
+    segments: list[ColumnSegmentSurfacesModification] | None = Field(
+        None,
+        description="Writes single segments of the column: their surfaces, veneer, cross section, taper and length. Each item writes the segment given by its segmentIndex, else the segment at its position in this list, so the segments GetDetailsOfElements returns can be sent back as they are; segments not listed stay as they are. Applied after the fields above, so a segment's own values win over the ones applied to all segments.",
+    )
+    visibility: StoryVisibility | None = Field(
+        None,
+        description='The stories the column is shown on (Show On Stories), for example { "showOnHome": true } for the home story only. Setting it without isAutoOnStoryVisibility turns the automatic story visibility off, which Archicad would otherwise recompute it from. The item fails when Archicad does not take the given combination.',
+    )
+    isAutoOnStoryVisibility: bool | None = Field(
+        None,
+        description="When true, Archicad recomputes visibility automatically from the actual elevation of the column and ignores a visibility given together with it.",
+    )
+    displayOption: DisplayOption | None = None
+    viewDepthLimitation: ViewDepthLimitation | None = None
+    contourPen: int | None = Field(
+        None,
+        description="Pen of the cut contour lines of the column core.",
+        ge=1,
+        le=255,
+    )
+    contourLineTypeId: AttributeId | None = Field(
+        None, description="Line type of the cut contour lines of the column core."
+    )
+    veneerLinePen: int | None = Field(None, description="Pen of the veneer lines of the column.", ge=1, le=255)
+    veneerLineTypeId: AttributeId | None = Field(None, description="Line type of the veneer lines of the column.")
+    coreSymbolPen: int | None = Field(
+        None,
+        description="Pen of the core symbol lines (slash, X or crosshair) of the column.",
+        ge=1,
+        le=255,
+    )
+    coreSymbolType: ColumnCoreSymbolType | None = None
+    coreSymbolPar1: float | None = Field(
+        None,
+        description="Length of the crosshair outside the column's contour line, used by the CrossHair core symbol. A negative value fails the item and changes nothing.",
+    )
+    coreSymbolPar2: float | None = Field(
+        None,
+        description="Distance of the crosshair from the column's centre, used by the CrossHair core symbol. A negative value fails the item and changes nothing.",
+    )
+    belowViewLinePen: int | None = Field(None, description="Pen of the uncut lines of the column.", ge=1, le=255)
+    belowViewLineTypeId: AttributeId | None = Field(None, description="Line type of the uncut lines of the column.")
+    aboveViewLinePen: int | None = Field(None, description="Pen of the overhead lines of the column.", ge=1, le=255)
+    aboveViewLineTypeId: AttributeId | None = Field(None, description="Line type of the overhead lines of the column.")
+    hiddenLinePen: int | None = Field(None, description="Pen of the hidden lines of the column.", ge=1, le=255)
+    hiddenLineTypeId: AttributeId | None = Field(
+        None,
+        description="Line type of the hidden lines of the column, for example a dashed line.",
+    )
+    cutFillPen: OverriddenPen | None = Field(
+        None, description="Overrides the pen of the cut fill. Written from Archicad 27."
+    )
+    cutFillBackgroundPen: OverriddenPen | None = Field(
+        None,
+        description="Overrides the background pen of the cut fill. Written from Archicad 27.",
+    )
+    zoneRel: WallZoneRelation | None = Field(
+        None,
+        description="The column's Relation to Zones: Boundary (zone boundary), ReduceArea (reduces the zone area), SubtractFromZone (subtracted from the zone; Archicad 27 and later) or None (no effect). Read back; the item fails when Archicad does not keep it.",
+    )
+    coverFill: CoverFill | None = Field(
+        None,
+        description="The cover fill of the column in the floor plan, as GetDetailsOfElements returns it.",
+    )
+
+
 class ConvertedAnalyticalLink(APIModel):
     link: AnalyticalLink
+
+
+class CurtainWallModificationData(APIModel):
+    elementId: ElementId
+    coordinates: list[Coordinate2D] | None = Field(
+        None,
+        description="The new 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates is one straight segment, so the number of coordinates must be the current number of segments plus one: the segments can be moved and resized, but not added or removed (a curved segment becomes straight). Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed, because Archicad takes its reference line in the plane of the curtain wall; use RecreateCurtainWalls for a slanted one.",
+        min_length=2,
+    )
+    zCoordinate: float | None = Field(
+        None,
+        description="The new Z coordinate (absolute elevation) of the bottom of the curtain wall. The home story is derived from it unless floorIndex is given too. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one Archicad moves the plane by the base offset along the plane itself, so the item fails and nothing is changed; give a slanted one a new elevation with CreateCurtainWalls and it as templateElementId.",
+    )
+    floorIndex: int | None = Field(
+        None,
+        description="The new home story index. On its own it moves the curtain wall to that story, keeping its bottom offset from the story; with zCoordinate it pins the story the bottom elevation is measured from.",
+    )
+    height: float | None = Field(
+        None,
+        description="The new height of the curtain wall. It is applied before the other fields and read back. When Archicad ignores it (Archicad 29 does), the top edges of the contours of the segments are moved to the new height instead. When neither applies it, the item fails and no other field is changed. Only for a vertical curtain wall (angle 90): on a slanted or horizontal one the item fails and nothing is changed; use RecreateCurtainWalls for a slanted one.",
+        gt=0.0,
+    )
+    flipped: bool | None = Field(
+        None,
+        description="The new side of the reference line the curtain wall is on (API_CurtainWallType::flipped, the flipped value GetDetailsOfElements returns). Changing it mirrors the curtain wall to the other side of its reference line; the reference line itself stays where it is.",
+    )
+    offset: float | None = Field(
+        None,
+        description="The new offset of the panels from the reference line (API_CurtainWallType::offset, the offset value GetDetailsOfElements returns), e.g. 0.1 for 10 cm.",
+    )
+    nominalWidth: float | None = Field(
+        None,
+        description="The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns). The value the curtain wall already has, also the 0 a curtain wall made with the tool defaults reads, changes nothing; any other value is written and read back, and the item fails when Archicad did not keep it.",
+        ge=0.0,
+    )
+    cornerFrame: CurtainWallFrameSettings | None = Field(
+        None,
+        description="The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given.",
+    )
+    boundaryFrame: CurtainWallFrameSettings | None = Field(
+        None,
+        description="The new settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData, the boundaryFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given.",
+    )
+    cutFillPen: OverriddenPen | None = Field(
+        None,
+        description="The new foreground pen of the cut fill (API_CurtainWallType::cutFillPen, the cutFillPen value GetDetailsOfElements returns): overridden true with a penIndex overrides the pen of the building material, overridden false uses it again. Read back; the item fails and the curtain wall is put back when Archicad does not keep it.",
+    )
+    cutFillBackgroundPen: OverriddenPen | None = Field(
+        None,
+        description="The new background pen of the cut fill (API_CurtainWallType::cutFillBackgroundPen), as cutFillPen.",
+    )
+    boundaryFramePosition: CurtainWallBoundaryFramePosition | None = Field(
+        None,
+        description="Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition, the boundaryFramePosition value GetDetailsOfElements returns). Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back.",
+    )
+    linkToSettings: LinkToSettings | None = Field(
+        None,
+        description="The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings), the linkToSettings GetDetailsOfElements returns. homeStoryDifference moves the curtain wall to the story that many stories above the current one. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
+    )
+    segmentDefaults: CurtainWallSegmentSettings | None = Field(
+        None,
+        description="The default segment data of the curtain wall (API_CurtainWallType::segmentData), the segmentDefaults GetDetailsOfElements returns. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
+    )
+    cornerFrameClass: CurtainWallFrameClassFields | None = Field(
+        None,
+        description="The class fields of the corner frames (cornerFrameData), as cornerFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
+    )
+    boundaryFrameClass: CurtainWallFrameClassFields | None = Field(
+        None,
+        description="The class fields of the boundary frames (boundaryFrameData), as boundaryFrameInfo of GetDetailsOfElements reads them. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
+    )
+    junctionType: CurtainWallMemberType | None = Field(
+        None,
+        description="The category and library part of the default junction (junctionData), as junctionInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
+    )
+    accessoryType: CurtainWallMemberType | None = Field(
+        None,
+        description="The category and library part of the default accessory (accessoryData), as accessoryInfo of GetDetailsOfElements reads it. Written in a change of their own: an item with it holds no keys but elementId and the other fields of linkToSettings, segmentDefaults, cornerFrameClass, boundaryFrameClass, junctionType and accessoryType. Read back; the item fails naming what Archicad did not keep and the curtain wall is put back.",
+    )
+    segment: CurtainWallSegmentUpdate | None = None
+    junctionPlacement: CurtainWallJunctionPlacement | None = Field(
+        None,
+        description="Where the junctions are placed (API_CurtainWallType::placementMethod, the junctionPlacement value GetDetailsOfElements returns): at every grid point, or by hand. Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back.",
+    )
+    zoneRel: WallZoneRelation | None = Field(
+        None,
+        description="The new relation of the curtain wall to the zones around it (API_CurtainWallType::zoneRel, the zoneRel value GetDetailsOfElements returns). SubtractFromZone needs Archicad 27 or later; on an older one the item fails.",
+    )
+    distanceInside: float | None = Field(
+        None,
+        description="The new distance of the theoretical inside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceInside, the distanceInside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceOutside moves by the opposite amount; given with distanceOutside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too).",
+    )
+    distanceOutside: float | None = Field(
+        None,
+        description="The new distance of the theoretical outside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceOutside, the distanceOutside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceInside moves by the opposite amount; given with distanceInside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too).",
+    )
+    primaryPattern: CurtainWallPattern | None = Field(
+        None,
+        description="The new column pattern: the sizes of the columns along the segments (the primary grid). Applied to every segment of the curtain wall; the frames and panels are regenerated from it.",
+    )
+    secondaryPattern: CurtainWallPattern | None = Field(
+        None,
+        description="The new row pattern: the sizes of the rows from the bottom up (the secondary grid). Applied to every segment of the curtain wall; the frames and panels are regenerated from it.",
+    )
+    cells: list[CurtainWallPatternCell] | None = Field(
+        None,
+        description="Assignment of panel and frame classes to the cells of the pattern unit of every segment, as in CreateCurtainWalls. Without a pattern change, a cell not listed here keeps its current assignment; with one, it takes the assignment of the first current cell.",
+    )
+    visibility: StoryVisibility | None = Field(
+        None,
+        description="The stories the curtain wall is shown on (API_CurtainWallType::visibility), as GetDetailsOfElements returns it; for example only showOnHome true shows it on its home story only. Archicad only keeps it while isAutoOnStoryVisibility is false, so setting it without isAutoOnStoryVisibility also turns that off. The fields not given are false or 0. Confirmed live on Archicad 26 and 28 (#2529): showRelAbove 1 on a curtain wall in an empty project read back as 0, and the command then fails and names the visibility Archicad kept.",
+    )
+    isAutoOnStoryVisibility: bool | None = Field(
+        None,
+        description="When true, Archicad recomputes 'visibility' automatically from the vertical extent of the curtain wall and ignores a visibility given together with it.",
+    )
+    displayOption: DisplayOption | None = Field(
+        None,
+        description="The floor plan display of the curtain wall (API_CurtainWallType::displayOption).",
+    )
+    viewDepthLimitation: ViewDepthLimitation | None = Field(
+        None,
+        description="How far the curtain wall is shown on the floor plan (API_CurtainWallType::viewDepthLimitation).",
+    )
+    cutProjectionMode: ElemProjectionMode | None = Field(
+        None,
+        description="Projection mode of the cut part of the curtain wall on the floor plan (API_CurtainWallType::cutProjectionMode).",
+    )
+    uncutProjectionMode: ElemProjectionMode | None = Field(
+        None,
+        description="Projection mode of the uncut part (below the cut plane) of the curtain wall on the floor plan (API_CurtainWallType::uncutProjectionMode).",
+    )
+    overheadProjectionMode: ElemProjectionMode | None = Field(
+        None,
+        description="Projection mode of the overhead part (above the cut plane) of the curtain wall on the floor plan (API_CurtainWallType::overheadProjectionMode).",
+    )
+    pen: int | None = Field(
+        None,
+        description="The pen index of the curtain wall (API_CurtainWallType::pen).",
+        ge=1,
+        le=255,
+    )
+    frameCutLinePen: int | None = Field(
+        None,
+        description="Pen index of the cut part of the frames on the floor plan (API_CurtainWallType::frameCutLinePen). The frames only use it while useFrameTypesAttributes is false.",
+        ge=1,
+        le=255,
+    )
+    frameCutLineTypeId: AttributeId | None = Field(
+        None,
+        description="Line type of the cut part of the frames on the floor plan (API_CurtainWallType::frameCutLineType). The frames only use it while useFrameTypesAttributes is false.",
+    )
+    panelCutLinePen: int | None = Field(
+        None,
+        description="Pen index of the cut part of the panels on the floor plan (API_CurtainWallType::panelCutLinePen). The panels only use it while usePanelTypesAttributes is false.",
+        ge=1,
+        le=255,
+    )
+    panelCutLineTypeId: AttributeId | None = Field(
+        None,
+        description="Line type of the cut part of the panels on the floor plan (API_CurtainWallType::panelCutLineType). The panels only use it while usePanelTypesAttributes is false.",
+    )
+    useFrameTypesAttributes: bool | None = Field(
+        None,
+        description="True makes the frames use the attributes of their frame types instead of frameCutLinePen and frameCutLineTypeId. Confirmed live on Archicad 26 and 28 (#2529): false written on a new curtain wall read back as true, and the command then fails with useFrameTypesAttributes not applied.",
+    )
+    usePanelTypesAttributes: bool | None = Field(
+        None,
+        description="True makes the panels use the attributes of their panel types instead of panelCutLinePen and panelCutLineTypeId.",
+    )
+    belowViewLinePen: int | None = Field(
+        None,
+        description="Pen index of the uncut lines, the curtain wall's view below the cut plane on the floor plan (API_CurtainWallType::uncutLinePen).",
+        ge=1,
+        le=255,
+    )
+    belowViewLineTypeId: AttributeId | None = Field(
+        None,
+        description="Line type of the uncut lines, the curtain wall's view below the cut plane on the floor plan (API_CurtainWallType::uncutLineType).",
+    )
+    aboveViewLinePen: int | None = Field(
+        None,
+        description="Pen index of the overhead lines, the curtain wall's view above the cut plane on the floor plan (API_CurtainWallType::overheadLinePen).",
+        ge=1,
+        le=255,
+    )
+    aboveViewLineTypeId: AttributeId | None = Field(
+        None,
+        description="Line type of the overhead lines, the curtain wall's view above the cut plane on the floor plan (API_CurtainWallType::overheadLineType), for example a dashed one.",
+    )
 
 
 class DocumentRevision(APIModel):
@@ -32120,28 +32164,44 @@ class ElementProfileValue(APIModel):
     )
     width: float = Field(
         ...,
-        description="Width of the stretched profile (its bounding box): the element's own width where the profile stretches horizontally.",
+        description="The total width of the profile on this element, after its stretch and modifiers.",
     )
     height: float = Field(
         ...,
-        description="Height of the stretched profile (its bounding box): the element's own height where the profile stretches vertically.",
+        description="The total height of the profile on this element, after its stretch and modifiers.",
+    )
+    nominalWidth: float | None = Field(
+        None,
+        description="The nominal width of the profile on this element. Absent when Archicad gives none.",
+    )
+    nominalHeight: float | None = Field(
+        None,
+        description="The nominal height of the profile on this element. Absent when Archicad gives none.",
+    )
+    widthStretch: float | None = Field(
+        None,
+        description="The width of the horizontal stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone.",
+    )
+    heightStretch: float | None = Field(
+        None,
+        description="The height of the vertical stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone.",
     )
     profileModifiers: list[ProfileModifier] = Field(
         ...,
-        description="The offset modifiers of the profile with the values this element has, measured the way GetProfiles measures them on the profile attribute: on the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, on the element's original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
+        description="The offset modifiers of the profile with the values this element has, as its settings in Archicad show them. The edges and anchors, and the value of a modifier Archicad gives no element value for, are those of the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, of its original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
     )
     modifiersIncludeStretch: bool | None = Field(
         None,
-        description="True when profileModifiers were measured on the stretched profile, so a modifier whose dimension crosses a stretch zone includes the stretch; false when they were measured on the element's original (unstretched) profile, without the stretch. Absent when neither profile carries modifiers.",
+        description="True when profileModifiers were read from the stretched profile, false when they were read from the element's original (unstretched) profile. It matters for a value that had to be measured there: only on the stretched profile does it include the stretch. Absent when neither profile carries modifiers.",
     )
     measuredOnProfileAttribute: bool | None = Field(
         None,
-        description="True when Archicad returned no profile of this beam or column segment, or one without its profile attribute and modifiers, so width, height and profileModifiers were measured on the profile attribute itself, as GetProfiles measures them: they leave out the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise.",
+        description="True when Archicad returned neither the profile of this beam or column segment nor its total width or height, so the missing one was measured on the profile attribute itself, as GetProfiles measures it, without the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise.",
     )
 
 
 class ElementProfileValues(APIModel):
-    """The profile values of one wall, beam or column, measured on the stretched profile the element uses: the profile after the element's own stretch and modifier values."""
+    """The profile values of one wall, beam or column: the sizes and modifier values the element gives its profile."""
     elementId: ElementId
     profiles: list[ElementProfileValue] = Field(
         ...,
@@ -32149,7 +32209,7 @@ class ElementProfileValues(APIModel):
     )
 
 
-class ElevationData(APIModel):
+class ElevationCreationData(APIModel):
     startCoordinate: Coordinate2D
     endCoordinate: Coordinate2D
     depth: float | None = Field(
@@ -32188,6 +32248,18 @@ class FavoriteSettings(APIModel):
         description="The marker stored with a Window or Door Favorite. Absent when the Favorite has no marker - that is not an error.",
     )
     subElements: list[FavoriteSubelement] = Field(..., description="The sub-elements stored with the Favorite.")
+    dimensionSettings: DimensionFavoriteSettings | None = Field(
+        None,
+        description="The line pen, marker and text placement of a Dimension Favorite (the linear Dimension tool); its text height, pen and font cannot be read. Absent for the other types.",
+    )
+    labelSettings: LabelFavoriteSettings | None = Field(
+        None,
+        description="The text, symbol and leader line settings of a Label Favorite. Absent for the other types.",
+    )
+    textSettings: TextFavoriteSettings | None = Field(
+        None,
+        description="The text style of a Text Favorite. Absent for the other types.",
+    )
 
 
 class ImportedAttributesByType(APIModel):
@@ -32214,6 +32286,14 @@ class InteriorElevationSegmentDetails(APIModel):
     depthCoordinates: list[Coordinate2D] = Field(
         ...,
         description="The points of the segment's depth line, its far boundary. Empty when it cannot be read.",
+    )
+    distantAreaCoordinates: list[Coordinate2D] | None = Field(
+        None,
+        description="The points of the segment's marked distant area line (API_SectionSegment::nDistCoord points of API_ElementMemo::sectionSegmentDistCoords). Whether the distant area is marked is settings.markedDistantArea. Empty when Archicad keeps no such line or it cannot be read.",
+    )
+    polygonEdge: PolygonEdge | None = Field(
+        None,
+        description="The edge of the interior elevation that the segment is linked to (API_SectionSegment::iePolygonEdge).",
     )
     startCoordinate: Coordinate2D | None = Field(None, description="The first point of the segment's line.")
     endCoordinate: Coordinate2D | None = Field(None, description="The last point of the segment's line.")
@@ -32526,7 +32606,7 @@ class ProfileAttribute(APIModel):
     )
 
 
-class ProfileData(APIModel):
+class ProfileCreationData(APIModel):
     """Data to create or modify a Profile. Its geometry (the cross-section shape) comes from sourceAttributeId (an existing Profile's geometry, copied), from newSkins (AC27+ only, caller-supplied polygon geometry), or both combined. When creating a brand-new Profile (overwriteExisting false, or true but no existing match), at least one of the two must be given. When overwriteExisting targets an existing Profile, both are optional - the existing Profile's own current geometry is preserved by default (e.g. to change only wallType, or to add newSkins on top of the unchanged existing shape). skinOverrides and newSkins' edgeOverrides target skins/edges by the identifiers/indices GetProfiles reports."""
     attributeId: AttributeId | None = Field(
         None,
@@ -32617,7 +32697,7 @@ class PropertyDefinition(APIModel):
     type: PropertyDataType
     isEditable: bool = Field(
         ...,
-        description="Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable.",
+        description="Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable. An expression-based property is created all the same, as Archicad calculates its value, and a warning says that it still reads editable.",
     )
     defaultValue: BasicDefaultValue | ExpressionDefaultValue | None = Field(
         None,
@@ -32629,7 +32709,7 @@ class PropertyDefinition(APIModel):
     )
     availability: list[ClassificationItemIdArrayItem] = Field(
         ...,
-        description="The identifiers of classification items the new property is available for.",
+        description="The identifiers of classification items the new property is available for: an element has the property only when it is classified as one of them. With an empty list the property is created, but no element has it, so its value cannot be set on any element.",
     )
     group: Group = Field(
         ...,
@@ -32693,10 +32773,7 @@ class RailingDefaultNode(APIModel):
         ...,
         description="Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic).",
     )
-    post: RailingNodePost = Field(
-        ...,
-        description="The post model of the default node (API_RailingNodeType::defPost).",
-    )
+    post: RailingNodePost
     railEnd: RailingRailEndDetails = Field(
         ...,
         description="The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model (a new railing's rail end model has none). ModifyRailings takes symbolId, reads it back and puts the railing back when Archicad does not keep it (Archicad 30 INT keeps no rail end symbol written to a node model); finishSymbolId is read only. It has no owner of its own.",
@@ -32771,10 +32848,7 @@ class RailingDefaultNodeChange(APIModel):
         None,
         description="Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic). Archicad keeps it true on a railing that is not placed on an element; asking for false there returns an error.",
     )
-    post: RailingNodePostUpdate | None = Field(
-        None,
-        description="Changes to the post model of the default node (API_RailingNodeType::defPost).",
-    )
+    post: RailingNodePostUpdate | None = None
     railEnd: RailingRailEndChange | None = Field(
         None,
         description="Changes to the model of the rail ends of the default node (API_RailingNodeType::defRailEnd).",
@@ -32971,7 +33045,7 @@ class RailingDetails(APIModel):
     defaultSegment: RailingDefaultSegment
 
 
-class RoofData(APIModel):
+class RoofCreationData(APIModel):
     id: str | None = Field(
         None,
         description="Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.",
@@ -33148,7 +33222,147 @@ class RoofDetails(APIModel):
     )
 
 
-class SectionData(APIModel):
+class RoofModificationData(APIModel):
+    elementId: ElementId
+    level: float | None = Field(
+        None,
+        description="Absolute elevation (from the project zero) of the roof's pivot line (single-plane) or pivot polygon (multi-plane): the value GetDetailsOfElements returns as zCoordinate, not its story-relative level. For a single-plane roof it is the elevation of the roof's underside at the pivot line, as in CreateRoofs. GetDetailsOfElements then returns level = this value minus the elevation of the roof's home story. Without floorIndex the home story is recomputed from this value: the highest story whose elevation is at or below it (the lowest story when it is below every story), so an elevation at or above the next story's moves the roof to that story. To keep the home story, send the roof's current floorIndex (from GetDetailsOfElements) with level.",
+    )
+    floorIndex: int | None = Field(
+        None,
+        description="Home story of the roof. With level, the roof gets this home story and level stays an absolute elevation (the offset from the story is worked out from it); without level, it moves to this story and keeps its offset from the story.",
+    )
+    thickness: float | None = Field(
+        None,
+        description="Only takes effect on a Basic (homogeneous) roof - a Composite roof takes its thickness from the composite attribute. Send structureType 'Basic' in the same call to switch a composite roof first.",
+        gt=0.0,
+    )
+    eavesOverhang: float | None = Field(
+        None,
+        description="Multi-plane roofs only: one eaves overhang for the whole roof, the distance of the roof's contour outside the pivot polygon. Switches the roof to an overhang offset from the pivot polygon (overhangType Offset), which replaces a manual contour. Per-edge overhangs are set with pivotEdges. Cannot be combined with contourPolygon.",
+    )
+    contourPolygon: RoofContourPolygonUpdate | None = None
+    levels: list[RoofLevel] | None = Field(None, max_length=16, min_length=1)
+    segmentType: RoofSegmentType | None = None
+    segmentsByArc: int | None = Field(
+        None,
+        description="Multi-plane roofs only: the number of segments of each arc with segmentType SegmentsByArc. Written as segmentType is.",
+        ge=1,
+    )
+    segmentsByCircle: int | None = Field(
+        None,
+        description="Multi-plane roofs only: the number of segments of a whole circle with segmentType SegmentsByCircle. Written as segmentType is.",
+        ge=3,
+    )
+    fitSkylightToCurve: bool | None = Field(
+        None,
+        description="Multi-plane roofs only: whether skylights are placed tangentially to the curved surfaces of the roof rather than parallel to its individual segments, as GetDetailsOfElements reports it. Moves neither the pivot polygon nor the contour; the roof is read back and the item fails when Archicad did not apply it.",
+    )
+    structureType: RoofStructureType | None = None
+    buildingMaterialId: AttributeId | None = None
+    compositeId: AttributeId | None = None
+    polygonOutline: list[Coordinate2D] | None = Field(
+        None,
+        description="Single-plane roofs: the roof's outline (polygonOutline of GetDetailsOfElements). Multi-plane roofs: the PIVOT polygon (pivotPolygonOutline of GetDetailsOfElements), not the contour GetDetailsOfElements returns as polygonOutline, which lies outside the pivot polygon by the eaves overhangs. A multi-plane roof's contour follows from the pivot polygon and the overhangs (eavesOverhang, or per edge with pivotEdges in a separate call, as pivotEdges cannot be combined with polygonOutline), or is written on its own with contourPolygon. The coordinates are plan (x, y) coordinates; the elevation is set with level. The roof gets the given 'holes', or none without them.",
+        min_length=3,
+    )
+    polygonArcs: list[PolyArc] | None = None
+    holes: list[Hole2D] | None = Field(
+        None,
+        description="The holes of the roof: of a single-plane roof in its polygon, of a multi-plane roof in its pivot polygon. Replaces the roof's holes; given without 'polygonOutline' the roof keeps its outline, and an empty array removes every hole. On a multi-plane roof the edges of an outline that keeps its number of points keep their roof planes; every other edge (a new hole's, or each edge of an outline with another number of points) gets the roof planes of the first edge of the old outline.",
+    )
+    topMaterial: OverriddenMaterial | None = Field(
+        None,
+        description="Overrides the surface of the top of the roof; overridden false clears the override.",
+    )
+    sideMaterial: OverriddenMaterial | None = Field(
+        None,
+        description="Overrides the surface of the sides of the roof; overridden false clears the override. It goes to every edge without a custom surface (edgeSideMaterials), which then reads back with this surface; edges with a custom surface keep theirs. Kept when edgeSideMaterials is given too.",
+    )
+    bottomMaterial: OverriddenMaterial | None = Field(
+        None,
+        description="Overrides the surface of the bottom of the roof; overridden false clears the override.",
+    )
+    materialsChained: bool | None = Field(
+        None,
+        description="Whether the surface materials are chained, as GetDetailsOfElements reports it.",
+    )
+    edgeSideMaterials: list[OverriddenMaterial] | None = Field(
+        None,
+        description="The custom surface of each edge of the roof's polygon (single-plane roofs) or contour (multi-plane roofs, the polygonOutline and holes of GetDetailsOfElements, not the pivot polygon), one item per edge in the order GetDetailsOfElements reports them in edgeSideMaterials (the outline, then each hole). An overridden item sets the edge's custom surface, overridden false clears it so the edge shows the roof's side surface. Send every edge; the other edges keep their surface when sent as read. On a single-plane roof, GetDetailsOfElements reports every edge with the surface it shows, so an edge that shows the roof's side surface reads back overridden with it, and the roof's side surface override is kept (Archicad would otherwise drop it as soon as one edge has no surface of its own). The roof is read back after writing, and the item fails when an edge does not have the surface given for it. Cannot be combined with polygonOutline, holes or contourPolygon, nor, on a multi-plane roof, with eavesOverhang, pivotEdges, segmentType, segmentsByArc or segmentsByCircle, which make the contour again.",
+    )
+    cutBodyType: RoofCutBodyTypeUpdate | None = None
+    angle: float | None = Field(
+        None,
+        description="Single-plane roofs only: the angle of the plane to the XY plane in radians, as GetDetailsOfElements returns it. 0 makes the roof flat, a negative angle slopes it down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a steeper angle fails the item and leaves the roof unchanged.",
+    )
+    pivotLine: RoofPivotLineUpdate | None = None
+    edgeTrims: list[EdgeTrim] | None = Field(
+        None,
+        description="The cut of each edge of the roof's polygon (polygonOutline: a single-plane roof's outline, a multi-plane roof's contour), one item per edge in the order GetDetailsOfElements reports them in edgeTrims: item i is the edge from vertex i to vertex i + 1 of polygonOutline, then the edges of each hole in the same way, hole by hole. Only the given fields change; an empty item keeps its edge, so one edge is set by sending an empty item for every other edge. On a multi-plane roof this is the cut of the finished contour edge, not its roof plane (pivotEdges). Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with pivotEdges, eavesOverhang, segmentType, segmentsByArc or segmentsByCircle, which move the contour.",
+    )
+    edgeTypes: list[RoofEdgeType] | None = Field(
+        None,
+        description="The Edge Type (Custom Edge Settings) of each edge of the roof's polygon, which schedules use, e.g. to list the length of the Eaves or Gable edges; on a multi-plane roof of its contour (GetDetailsOfElements' polygonOutline, the edges Archicad makes from the pivot polygon and the eaves overhang), not of the pivot polygon. One item per edge in the order GetDetailsOfElements reports them in edgeTypes and edgeTrims (the outline, then each hole); send the list read back with the items to change replaced. Changes neither the polygon nor the edge cuts; on a multi-plane roof the pivot polygon, pivotEdges and the edge surfaces are sent back unchanged and the edge types are read back after writing. Cannot be combined with polygonOutline, holes or contourPolygon, nor on a multi-plane roof with eavesOverhang, pivotEdges or the segmentation, which make the contour again.",
+    )
+    pivotEdges: list[RoofPivotEdgeChange] | None = Field(
+        None,
+        description="Multi-plane roofs only: the roof planes of each edge of the pivot polygon, one item per edge in the order GetDetailsOfElements reports them (the outline, then each hole). Only the given fields change; an item without levels keeps its edge. Cannot be combined with polygonOutline or holes.",
+    )
+    junctionOrder: int | None = Field(
+        None,
+        description="The new Junction Order: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: an element of the default settings reads 5200. The item fails when Archicad does not keep it.",
+    )
+    linkToSettings: LinkToSettings | None = Field(
+        None,
+        description="The home story link: homeStoryDifference, as GetDetailsOfElements returns it. newCreationMode only applies when an element is created and is refused here. The item fails when Archicad does not keep it.",
+    )
+    edgeTrim: ShellEdgeTrim | None = Field(
+        None,
+        description="The edge trim Archicad keeps for the element as a whole (API_ShellBaseType::edgeTrim), as GetDetailsOfElements returns it: its type and, for CustomAngle, its angle in radians. The item fails when Archicad does not keep it.",
+    )
+    displayOption: DisplayOption | None = Field(None, description="Floor Plan Display of the element.")
+    viewDepthLimitation: ViewDepthLimitation | None = Field(
+        None,
+        description="Show Projection: how far the element is shown on the floor plan.",
+    )
+    isAutoOnStoryVisibility: bool | None = Field(
+        None,
+        description="When true, Archicad recomputes 'visibility' and 'fillVisibility' from the element's vertical extent and ignores values set for them. Setting 'visibility' or 'fillVisibility' without this field turns it off.",
+    )
+    visibility: StoryVisibility | None = Field(
+        None,
+        description="The stories the element's contour is shown on. Only the given fields change. Archicad always shows the contour on the element's home story, so 'showOnHome' false is not applied; the item's result then fails and names it, the other details given are applied. A field Archicad does not apply is named in the result in the same way.",
+    )
+    fillVisibility: StoryVisibility | None = Field(
+        None,
+        description="The stories the element's cover fill is shown on. Only the given fields change. A field Archicad does not apply makes the item's result fail and is named in it.",
+    )
+    cutFillPen: OverriddenPen | None = Field(None, description="Overrides the pen of the cut fill.")
+    cutFillBackgroundPen: OverriddenPen | None = Field(
+        None, description="Overrides the background pen of the cut fill."
+    )
+    sectionContourPen: int | None = Field(None, description="Pen of the element's contour where it is cut.")
+    sectionContourLineTypeId: AttributeId | None = Field(
+        None, description="Line type of the element's contour where it is cut."
+    )
+    contourPen: int | None = Field(None, description="Pen of the element's uncut contour.")
+    contourLineTypeId: AttributeId | None = Field(None, description="Line type of the element's uncut contour.")
+    aboveViewLinePen: int | None = Field(
+        None,
+        description='Pen used when "Overhead All" is selected from the "Floor Plan Display" popup.',
+    )
+    aboveViewLineTypeId: AttributeId | None = Field(
+        None,
+        description='Line type used when "Overhead All" is selected from the "Floor Plan Display" popup.',
+    )
+    floorFill: ShellBaseFloorFill | None = Field(
+        None,
+        description="The cover fill of the element in the floor plan. Only the given fields change. A given orientation origin unsnaps the fill from the project origin (a Global fill becomes Rotated unless a type is given). The element is read back: a field of the orientation Archicad did not apply makes the item's result fail and is named in it; Archicad does not keep a given origin of a Roof's cover fill (#3233). The other details given are applied.",
+    )
+
+
+class SectionCreationData(APIModel):
     startCoordinate: Coordinate2D | None = Field(
         None,
         description="The start point of a straight section line. Give it with endCoordinate, or give mainCoordinates instead.",
@@ -33182,7 +33396,7 @@ class SectionData(APIModel):
     details: SectionElevationSettableDetails | None = None
 
 
-class StairData(APIModel):
+class StairCreationData(APIModel):
     """The parameters of the new Stair."""
     favoriteName: str | None = Field(
         None,
@@ -33516,6 +33730,126 @@ class StairDetails(APIModel):
     )
 
 
+class StairModificationData(APIModel):
+    elementId: ElementId
+    flightWidth: float | None = Field(None, description="The width of the flights.", gt=0.0)
+    totalHeight: float | None = Field(None, description="The height of the stair relative to its bottom.", gt=0.0)
+    stepNum: int | None = Field(None, description="The number of steps (risers).", ge=1)
+    riserHeight: float | None = Field(None, description="The height of each riser.", gt=0.0)
+    treadDepth: float | None = Field(
+        None,
+        description="The length of each going. Pinned as a fixed going in the stair rules, as CreateStairs pins it: the going's minimum and maximum are both set to it and applied, and the standard's combined riser/going rules (2R+G, R+G, R/G) are no longer applied to this stair, so Archicad lays the steps out with this going (#2525).",
+        gt=0.0,
+    )
+    relativeTopStory: int | None = Field(
+        None,
+        description="Links the top of the stair to a story, relative to its home story (1 is the story above); 0 unlinks it. With a top link Archicad computes totalHeight from the story levels and topOffset, so a totalHeight given in the same call is not kept. Archicad does not return the link when the stair is read, so GetDetailsOfElements does not report it; read the resulting totalHeight back instead.",
+        ge=-32768,
+        le=32767,
+    )
+    topOffset: float | None = Field(
+        None,
+        description="The offset of the top of the stair from the level of the linked top story (for example -0.15 for 15 cm below it). Only used when the stair's top is linked (relativeTopStory not 0).",
+    )
+    rules: StairRules | None = Field(
+        None,
+        description="The Rules and Standards of the stair: only the given limits and applied flags are written, the others are kept. Archicad lays the steps out within the applied limits, so read the riser count and going back with GetDetailsOfElements. In CreateStairs and ModifyStairs a treadDepth pins the going limits and releases the 2R+G, R+G and R/G rules first; the rules given here are written after that. An unknown key is refused, and ModifyStairs reads the given rules back and reports one Archicad did not apply as an error.",
+    )
+    headroom: StairHeadroom | None = Field(
+        None,
+        description="The headroom of the stair (Stair Settings > Headroom): only the given fields are written, the others are kept. An unknown key is refused, and ModifyStairs reads the given fields back and reports one Archicad did not apply as an error.",
+    )
+    treadDepthLocked: bool | None = Field(None, description="Whether the going lengths are locked.")
+    totalHeightLocked: bool | None = Field(None, description="Whether the total height is locked.")
+    finishVisible: bool | None = Field(
+        None,
+        description="Whether the tread and riser finishes of the stair are shown; false models only the structure (e.g. a monolith). The treads and risers of each part can also be switched on and off with treads and risers.",
+    )
+    extraTopTread: bool | None = Field(None, description="Whether the stair has an extra tread at its top.")
+    extraBottomTread: bool | None = Field(None, description="Whether the stair has an extra tread at its bottom.")
+    walkingLinePosition: StairWalkingLinePosition | None = None
+    walkingLineOffset: float | None = Field(
+        None,
+        description="The offset of the walking line from the side walkingLinePosition names (Left or Right); not used with Center and Auto. While the stair's walking line is Left or Right, CreateStairs and ModifyStairs read it back and fail the item when Archicad did not keep it (CreateStairs then deletes the new stair).",
+    )
+    walkingLineSymbolPosition: StairWalkingLineSymbolPosition | None = Field(
+        None,
+        description="Where the symbol of the walking line is placed (API_StairType::walkLineSymbPos): by Archicad (Auto), centered, or where it was placed by hand (Custom).",
+    )
+    numberingType: StairNumberingType | None = None
+    inputDirection: StairInputDirection | None = None
+    uniformFinish: bool | None = Field(
+        None,
+        description="Whether the flights and the landings share one finish setting.",
+    )
+    uniformMonolithAttributes: bool | None = Field(
+        None,
+        description="Whether the monolithic structures of the flights and the landings share one set of attributes.",
+    )
+    uniformDrainings: bool | None = Field(
+        None,
+        description="Whether the flights and the landings share one draining setting.",
+    )
+    linkToSettings: LinkToSettings | None = Field(
+        None,
+        description="The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back.",
+    )
+    structureVisibility: bool | None = Field(None, description="Whether the structure of the stair is shown.")
+    stairDisplayType: StairDisplayTypeInput | None = None
+    floorPlanLayout: StairLayoutSettings | None = Field(
+        None,
+        description="The floor plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of reflectedCeilingPlanLayout.",
+    )
+    reflectedCeilingPlanLayout: StairLayoutSettings | None = Field(
+        None,
+        description="The reflected ceiling plan display of the stair: the stories it is shown on, its visible components, the symbol on each story, the break line and the line type, pen and fill overrides. Independent of floorPlanLayout.",
+    )
+    structureSymbols: list[StairStructureSymbolSettings] | None = Field(
+        None,
+        description="The line types, pens and fills of the structure symbol, per structure type (UnderStructure, Stringer) and view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
+    )
+    monolithStructureSymbols: list[StairMonolithStructureSymbolSettings] | None = Field(
+        None,
+        description="The line types, pens and fills of the monolithic structure's symbol, per view (FloorPlan, CeilingPlan) and part (Visible, Hidden), with the keys GetDetailsOfElements returns. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
+    )
+    structureVisibilityOnStories: list[StairStructureVisibilitySettings] | None = Field(
+        None,
+        description="Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Archicad uses the story items of a view only while uniformSymbolRepresentationEnabled is false, so give false with them. Only the given fields of the given items are changed; CreateStairs and ModifyStairs read them back and report one Archicad did not apply as an error.",
+    )
+    treads: list[StairTreadSettings] | None = Field(
+        None,
+        description="The tread settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in treads.",
+    )
+    risers: list[StairRiserSettings] | None = Field(
+        None,
+        description="The riser settings of the flights (Run) and of the landings (Landing). Only the given fields of the given parts are changed. GetDetailsOfElements reads them back in risers.",
+    )
+    structures: list[StairStructureSettings] | None = Field(
+        None,
+        description="The structure settings of the flights (Run) and of the landings (Landing), for each side: the left and right side structures and the structure under the stair, with the keys GetDetailsOfElements reads in structures. Only the given fields of the given parts and sides are changed. ModifyStairs reads the given monolith and sideStair data back and reports a value Archicad did not apply as an error.",
+    )
+    leftBoundary: StairOutlineNotWritable | None = Field(
+        None,
+        description="Not writable: the left boundary of the stair. An item with it is refused.",
+    )
+    rightBoundary: StairOutlineNotWritable | None = Field(
+        None,
+        description="Not writable: the right boundary of the stair. An item with it is refused.",
+    )
+    walkingLine: StairOutlineNotWritable | None = Field(
+        None,
+        description="Not writable: the walking line of the stair. An item with it is refused.",
+    )
+    customWalkingLine: StairOutlineNotWritable | None = Field(
+        None,
+        description="Not writable: the custom walking line of the stair. An item with it is refused.",
+    )
+    centerWalkingLine: StairOutlineNotWritable | None = Field(
+        None,
+        description="Not writable: the center walking line of the stair. An item with it is refused.",
+    )
+
+
 class ZoneBoundariesOfZonesWrapper(APIModel):
     zoneBoundariesOfZones: list[ZoneBoundariesWrapper | ErrorItem] = Field(
         ...,
@@ -33619,7 +33953,7 @@ class Details(APIModel):
     floorIndex: float | None = None
     keepPosition: bool | None = Field(
         None,
-        description="Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it.",
+        description="Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it. A Railing is read back on its new home story after the change, and when Archicad did not keep it there at that height, the item fails and the railing is put back on its old story.",
     )
     layerIndex: float | None = None
     drawIndex: float | None = Field(
@@ -33828,6 +34162,9 @@ BoundingBox3DOrError: TypeAlias = BoundingBox3DArrayItem | ErrorItem
 BuildingMaterialAttributeOrError: TypeAlias = BuildingMaterialAttribute | ErrorItem
 
 
+BuildingMaterialPhysicalPropertiesOrError: TypeAlias = BuildingMaterialPhysicalPropertiesArrayItem | ErrorItem
+
+
 ChangeExecutionResult: TypeAlias = SuccessfulExecutionResult | WouldChangeExecutionResult | FailedExecutionResult
 
 
@@ -33843,10 +34180,16 @@ ClassificationSystemIdOrError: TypeAlias = ClassificationSystemIdArrayItem | Err
 CompositeAttributeOrError: TypeAlias = CompositeAttribute | ErrorItem
 
 
+ConnectedElementsItemOrError: TypeAlias = ConnectedElements | ErrorItem
+
+
 ConnectedElementsOrError: TypeAlias = ConnectedElementsWrapper | ErrorItem
 
 
 CreatedProjectInfoFieldOrError: TypeAlias = CreatedProjectInfoField | ErrorItem
+
+
+CurtainWallClassModificationResult: TypeAlias = SuccessfulCurtainWallClassModification | FailedExecutionResult
 
 
 DatabaseIdOrError: TypeAlias = DatabaseIdArrayItem | ErrorItem
@@ -33968,6 +34311,9 @@ FavoritesOrError: TypeAlias = FavoritesWrapper | ErrorItem
 FillAttributeOrError: TypeAlias = FillAttribute | ErrorItem
 
 
+GDLParameterListOrError: TypeAlias = GDLParameterList | ErrorItem
+
+
 GraphicOverrideCombinationIdOrError: TypeAlias = GraphicOverrideCombinationIdArrayItem | ErrorItem
 
 
@@ -34002,6 +34348,9 @@ LayerAttributeOrError: TypeAlias = LayerAttribute | ErrorItem
 
 
 LayerCombinationAttributeOrError: TypeAlias = LayerCombinationAttribute | ErrorItem
+
+
+LayoutSettingsOrError: TypeAlias = LayoutSettings | ErrorItem
 
 
 LibraryPartNameIndexOrGuid: TypeAlias = LibraryPartByName | LibraryPartByIndex | LibraryPartByGuid
@@ -34081,6 +34430,9 @@ ProjectInfoGroupIdOrError: TypeAlias = ProjectInfoGroupIdArrayItem | ErrorItem
 PropertyDefaultValue: TypeAlias = BasicDefaultValue | ExpressionDefaultValue
 
 
+PropertyGroupIdOrError: TypeAlias = PropertyGroupIdArrayItem | ErrorItem
+
+
 PropertyIdOrError: TypeAlias = PropertyIdArrayItem | ErrorItem
 
 
@@ -34100,6 +34452,9 @@ SetGDLParameterDetails: TypeAlias = SetGDLParameterByNameDetails | SetGDLParamet
 
 
 SpecialFolderPathOrError: TypeAlias = SpecialFolderPath | ErrorItem
+
+
+SubelementsOrError: TypeAlias = Subelements | ErrorItem
 
 
 SurfaceAttributeOrError: TypeAlias = SurfaceAttribute | ErrorItem
@@ -34192,6 +34547,12 @@ ZoneCategoryAttributeOrError: TypeAlias = ZoneCategoryAttribute | ErrorItem
 
 
 ZoneCreationGeometry: TypeAlias = AutomaticZoneGeometry | ManualZoneGeometry
+
+
+DatabaseIdsOrErrors: TypeAlias = list[DatabaseIdOrError]
+
+
+GDLParameterReadBackList: TypeAlias = list[GDLParameterReadBack]
 
 
 class ProjectedDetailsOfElement(APIModel):
@@ -34306,6 +34667,9 @@ Hotlink.model_rebuild()
 NavigatorItem.model_rebuild()
 
 
+AddOnViewpointData: TypeAlias = AddOnViewpointCreationData
+
+
 AnalyticalExportElementPartId: TypeAlias = AnalyticalElementPartId
 
 
@@ -34315,10 +34679,34 @@ AnchorPoint: TypeAlias = SkylightAnchorPoint
 Angle: TypeAlias = AngleUnitFormat
 
 
+AngleDimensionData: TypeAlias = AngleDimensionCreationData
+
+
+AngleDimensionWithDetails: TypeAlias = AngleDimensionModificationData
+
+
+ArcData: TypeAlias = ArcCreationData
+
+
 Area: TypeAlias = CalculationUnitAreaFormat
 
 
+AssociativeDimensionData: TypeAlias = AssociativeDimensionCreationData
+
+
+AssociativeDimensionOnSectionData: TypeAlias = AssociativeDimensionOnSectionCreationData
+
+
+AssociativeDimensionWithDetails: TypeAlias = AssociativeDimensionModificationData
+
+
 AttributeOptions: TypeAlias = Document3DAttributeSettings
+
+
+BeamData: TypeAlias = BeamCreationData
+
+
+BeamWithDetails: TypeAlias = BeamModificationData
 
 
 BottomType: TypeAlias = StairStructureBottomTypeInput
@@ -34333,13 +34721,43 @@ BreakLineAngleType: TypeAlias = StairBreakLineAngleType
 BreakLinePositionType: TypeAlias = StairBreakLinePositionType
 
 
+BuildingMaterialData: TypeAlias = BuildingMaterialCreationData
+
+
+CameraData: TypeAlias = CameraCreationData
+
+
+CameraSetData: TypeAlias = CameraSetCreationData
+
+
+ChangeMarkerData: TypeAlias = ChangeMarkerCreationData
+
+
+ChangeMarkerWithDetails: TypeAlias = ChangeMarkerModificationData
+
+
+CircleData: TypeAlias = CircleCreationData
+
+
 ClassificationVisibilityAttribute: TypeAlias = AttributeIdArrayItem
 
 
 ClassificationVisibilityElement: TypeAlias = ElementIdArrayItem
 
 
+ColumnData: TypeAlias = ColumnCreationData
+
+
+ColumnWithDetails: TypeAlias = ColumnModificationData
+
+
+CompositeData: TypeAlias = CompositeCreationData
+
+
 ConflictPolicy: TypeAlias = FavoriteImportConflictPolicy
+
+
+ConnectedElement: TypeAlias = ConnectedElements
 
 
 CoverFillOrientationType: TypeAlias = HatchOrientationType
@@ -34351,13 +34769,34 @@ CrossSection: TypeAlias = StairRiserCrossSection
 CurrPlanConn: TypeAlias = Document3DPlanConnection
 
 
+CurtainWallClassFrameContourUpdate: TypeAlias = CurtainWallFrameContourUpdate
+
+
+CurtainWallData: TypeAlias = CurtainWallCreationData
+
+
 CurtainWallFrameTypeUpdate: TypeAlias = CurtainWallFrameObjectType
+
+
+CurtainWallFrameWithDetails: TypeAlias = CurtainWallFrameModificationData
+
+
+CurtainWallPanelWithDetails: TypeAlias = CurtainWallPanelModificationData
+
+
+CurtainWallWithDetails: TypeAlias = CurtainWallModificationData
 
 
 CutSetting: TypeAlias = Document3DCutSettings
 
 
 DefaultWitnessForm: TypeAlias = DimensionWitnessForm
+
+
+DetailData: TypeAlias = DetailWorksheetCreationData
+
+
+DetailMarkerData: TypeAlias = DetailWorksheetMarkerCreationData
 
 
 DimensionMarkerUpdate: TypeAlias = DimensionMarker
@@ -34369,10 +34808,25 @@ DimensionWitnessPointContent: TypeAlias = DimensionWitnessTextContent
 DocSrc: TypeAlias = Document3DSource
 
 
+Document3DData: TypeAlias = Document3DCreationData
+
+
 Document3DFilterMode: TypeAlias = Filter3DMode
 
 
+DoorData: TypeAlias = WindowDoorCreationData
+
+
+DoorRecreationData: TypeAlias = WindowDoorRecreationData
+
+
+DoorWithDetails: TypeAlias = WindowDoorModificationData
+
+
 DrawRect: TypeAlias = Document3DDrawRectangle
+
+
+DrawingData: TypeAlias = DrawingCreationData
 
 
 DrawingPrimitiveRenovationStatus: TypeAlias = RenovationStatusOrUndefined
@@ -34384,10 +34838,25 @@ EdgeTrimType: TypeAlias = EdgeTrimTypeUpdate
 ElemPartId: TypeAlias = AnalyticalElementPartId
 
 
+Element: TypeAlias = ElementIdArrayItem
+
+
 ElementIFCClassificationReferenceData: TypeAlias = ElementIFCClassificationReferenceUpdate
 
 
 ElementPair: TypeAlias = ElementTrimPair
+
+
+ElementSetData: TypeAlias = ElementsWrapper
+
+
+ElementTablePropertyColumn: TypeAlias = PropertyIdArrayItem
+
+
+ElementWithRenovationStatus: TypeAlias = ElementRenovationStatusModificationData
+
+
+ElevationData: TypeAlias = ElevationCreationData
 
 
 FavoriteConflictPolicy: TypeAlias = FavoriteCreationConflictPolicy
@@ -34400,6 +34869,9 @@ FavoritesFromElement: TypeAlias = FavoriteFromElement
 
 
 FavoritesToApplyItem: TypeAlias = FavoriteToApply
+
+
+FillData: TypeAlias = FillCreationData
 
 
 Filter3DSettingsUpdate: TypeAlias = Filter3DSettings
@@ -34417,10 +34889,19 @@ GDLUserGlobal: TypeAlias = GDLParameterValue
 GDLUserGlobalType: TypeAlias = GDLParameterValueType
 
 
+GraphicOverrideCombinationData: TypeAlias = GraphicOverrideCombinationCreationData
+
+
+GraphicOverrideRuleData: TypeAlias = GraphicOverrideRuleCreationData
+
+
 GraphicOverrideRuleDetails: TypeAlias = GraphicOverrideRule
 
 
 GridColorUpdate: TypeAlias = GridColor
+
+
+GridElementData: TypeAlias = GridElementCreationData
 
 
 GridParameter: TypeAlias = ElementGDLParameterData
@@ -34429,13 +34910,55 @@ GridParameter: TypeAlias = ElementGDLParameterData
 GridSettingsUpdate: TypeAlias = GridSettings
 
 
+HatchData: TypeAlias = HatchCreationData
+
+
+HatchWithDetails: TypeAlias = HatchModificationData
+
+
+HotspotData: TypeAlias = HotspotCreationData
+
+
 InputDirection: TypeAlias = StairInputDirection
 
 
 IntPlanConn: TypeAlias = Document3DPlanConnection
 
 
+KeynoteFolderData: TypeAlias = KeynoteFolderCreationData
+
+
+KeynoteItemData: TypeAlias = KeynoteItemCreationData
+
+
+KeynoteLabelData: TypeAlias = KeynoteLabelCreationData
+
+
+LabelData: TypeAlias = LabelCreationData
+
+
+LampData: TypeAlias = LampCreationData
+
+
+LampWithDetails: TypeAlias = LampModificationData
+
+
+LayerData: TypeAlias = LayerCreationData
+
+
+LayoutData: TypeAlias = LayoutCreationData
+
+
+LayoutSetting: TypeAlias = LayoutSettings
+
+
+LayoutSettingsData: TypeAlias = LayoutSettingsModificationData
+
+
 Level: TypeAlias = RoofLevel
+
+
+LevelDimensionData: TypeAlias = LevelDimensionCreationData
 
 
 LibraryPart: TypeAlias = AvailableLibraryPart
@@ -34450,16 +34973,40 @@ LibraryPartParameterUpdate: TypeAlias = GDLParameterValueUpdate
 LibraryPartScriptData: TypeAlias = LibraryPartScriptsUpdate
 
 
+LineData: TypeAlias = LineAttributeCreationData
+
+
+LineElementData: TypeAlias = LineElementCreationData
+
+
 LineType: TypeAlias = LineTypeKind
 
 
 MEPDomains: TypeAlias = MEPDomain
 
 
+MEPPreferenceTableData: TypeAlias = MEPPreferenceTableCreationData
+
+
+MEPSystemData: TypeAlias = MEPSystemCreationData
+
+
 MEPSystemDomain: TypeAlias = MEPDomain
 
 
 MarkerGDLParameterDetails: TypeAlias = StoredGDLParameter
+
+
+MeshData: TypeAlias = MeshCreationData
+
+
+MeshWithDetails: TypeAlias = MeshModificationItem
+
+
+MorphData: TypeAlias = MorphCreationData
+
+
+MorphWithDetails: TypeAlias = MorphModificationData
 
 
 MorphingRule: TypeAlias = ShellMorphingRule
@@ -34471,6 +35018,15 @@ NosingType: TypeAlias = StairTreadNosingType
 NumberingType: TypeAlias = StairNumberingType
 
 
+ObjectData: TypeAlias = ObjectCreationData
+
+
+ObjectWithDetails: TypeAlias = ObjectModificationData
+
+
+OpeningData: TypeAlias = OpeningCreationData
+
+
 OpeningSymbolParameter: TypeAlias = GDLParameterValue
 
 
@@ -34480,19 +35036,52 @@ OpeningSymbolParameterType: TypeAlias = GDLParameterValueType
 OpeningSymbolParameterUpdate: TypeAlias = GDLParameterValueUpdate
 
 
+PenTableData: TypeAlias = PenTableCreationData
+
+
 PhotoRenderFormat: TypeAlias = ImageFormat
+
+
+PictureData: TypeAlias = PictureCreationData
+
+
+PictureWithDetails: TypeAlias = PictureModificationData
 
 
 PivotLine: TypeAlias = RoofPivotLine
 
 
+PolylineData: TypeAlias = PolylineCreationData
+
+
+PolylineWithDetails: TypeAlias = PolylineModificationData
+
+
 Position: TypeAlias = StairRiserPosition
+
+
+ProfileData: TypeAlias = ProfileCreationData
+
+
+ProjectInfoGroupData: TypeAlias = ProjectInfoGroupCreationData
 
 
 PropertyExpressionUpdate: TypeAlias = PropertyDefinitionUpdate
 
 
+RadialDimensionData: TypeAlias = RadialDimensionCreationData
+
+
 RadialDimensionMarker: TypeAlias = DimensionMarker
+
+
+RadialDimensionWithDetails: TypeAlias = RadialDimensionModificationData
+
+
+RailingData: TypeAlias = RailingCreationData
+
+
+RailingFromPolylineData: TypeAlias = RailingFromPolylineCreationData
 
 
 RailingPatternBalusterSetUpdate: TypeAlias = RailingPatternBalusterSetChange
@@ -34507,13 +35096,25 @@ RailingPatternPanelUpdate: TypeAlias = RailingPatternPanelChange
 RailingPatternUpdate: TypeAlias = RailingPatternChange
 
 
+RenovationStatusWrite: TypeAlias = RenovationStatus
+
+
 Role: TypeAlias = StairPartRole
 
 
 RoofCutBodyType: TypeAlias = ShellBaseCutBodyType
 
 
+RoofData: TypeAlias = RoofCreationData
+
+
 RoofPivotEdgeUpdate: TypeAlias = RoofPivotEdgeChange
+
+
+RoofWithDetails: TypeAlias = RoofModificationData
+
+
+SectionData: TypeAlias = SectionCreationData
 
 
 SegmentType: TypeAlias = StairBaselineSegmentType
@@ -34525,6 +35126,12 @@ Settings: TypeAlias = CollisionCheckSettings
 ShellCutBodyType: TypeAlias = ShellBaseCutBodyType
 
 
+ShellData: TypeAlias = ShellCreationData
+
+
+ShellWithDetails: TypeAlias = ShellModificationData
+
+
 Side: TypeAlias = StairStructureSideInput
 
 
@@ -34534,10 +35141,28 @@ SkeletonOptions: TypeAlias = Document3DSkeletonOptions
 SkippedSampleItem: TypeAlias = SkippedLibraryPart
 
 
+SkylightData: TypeAlias = SkylightCreationData
+
+
+SlabData: TypeAlias = SlabCreationData
+
+
+SlabWithDetails: TypeAlias = SlabModificationData
+
+
+SolidOperationData: TypeAlias = SolidOperationCreationData
+
+
+SplineData: TypeAlias = SplineCreationData
+
+
 StairBaselineEdgeData: TypeAlias = StairBaseLineEdge
 
 
 StairBaselineVertexData: TypeAlias = StairBaseLineVertex
+
+
+StairData: TypeAlias = StairCreationData
 
 
 StairRiserData: TypeAlias = StairRiserSettings
@@ -34558,7 +35183,25 @@ StairTreadData: TypeAlias = StairTreadSettings
 StairTreadUpdate: TypeAlias = StairTreadSettings
 
 
+StairWithDetails: TypeAlias = StairModificationData
+
+
+Subelement: TypeAlias = Subelements
+
+
+SubsetData: TypeAlias = LayoutSubsetCreationData
+
+
+SurfaceData: TypeAlias = SurfaceCreationData
+
+
 SymbolLabelTextDirection: TypeAlias = LabelTextDirection
+
+
+TextData: TypeAlias = TextCreationData
+
+
+ViewData: TypeAlias = ViewCreationData
 
 
 Volume: TypeAlias = CalculationUnitVolumeFormat
@@ -34567,7 +35210,40 @@ Volume: TypeAlias = CalculationUnitVolumeFormat
 WalkingLinePosition: TypeAlias = StairWalkingLinePosition
 
 
+WallData: TypeAlias = WallCreationData
+
+
+WallThicknessDimensionData: TypeAlias = WallThicknessDimensionCreationData
+
+
+WallWithDetails: TypeAlias = WallModificationData
+
+
 Window3DInfo: TypeAlias = Document3DWindowSettings
 
 
+WindowData: TypeAlias = WindowDoorCreationData
+
+
+WindowRecreationData: TypeAlias = WindowDoorRecreationData
+
+
+WindowWithDetails: TypeAlias = WindowDoorModificationData
+
+
 WitnessForm: TypeAlias = DimensionWitnessFormOrUnknown
+
+
+WorksheetData: TypeAlias = DetailWorksheetCreationData
+
+
+WorksheetMarkerData: TypeAlias = DetailWorksheetMarkerCreationData
+
+
+ZoneCategoryData: TypeAlias = ZoneCategoryCreationData
+
+
+ZoneData: TypeAlias = ZoneCreationData
+
+
+ZoneWithDetails: TypeAlias = ZoneModificationData

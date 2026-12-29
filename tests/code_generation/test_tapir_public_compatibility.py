@@ -27,6 +27,18 @@ def test_released_names_retain_existing_imports():
     assert models.Level is models.RoofLevel
 
 
+def test_tapir_32_retains_creation_modification_and_response_names():
+    for module in (models, wire):
+        assert module.WindowData is module.DoorData is module.WindowDoorCreationData
+        assert module.WindowWithDetails is module.DoorWithDetails is module.WindowDoorModificationData
+        assert module.TextData is module.TextCreationData
+        assert module.Element is module.ElementIdArrayItem
+        assert module.LayoutSetting is module.LayoutSettings
+        assert module.ConnectedElement is module.ConnectedElements
+        assert module.Subelement is module.Subelements
+        assert module.RenovationStatusWrite is module.RenovationStatus
+
+
 def test_renovation_status_contracts_and_line_enum_alias_remain_distinct():
     assert models.DrawingPrimitiveRenovationStatus is models.RenovationStatusOrUndefined
     assert wire.DrawingPrimitiveRenovationStatus == wire.RenovationStatusOrUndefined

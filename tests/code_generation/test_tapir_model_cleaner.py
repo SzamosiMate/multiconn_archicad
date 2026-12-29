@@ -80,6 +80,11 @@ def test_uuid_without_pattern_does_not_remove_a_later_string_pattern():
     assert cleaner.remove_guid_pattern(source) == source
 
 
+def test_uuid_root_with_only_a_pattern_remains_a_runtime_class():
+    source = 'class Guid(RootModel[UUID]):\n    root: UUID = Field(pattern="uuid")\n'
+    assert cleaner.fix_root_model_unions_to_type_alias(source).strip() == "Guid: TypeAlias = UUID"
+
+
 def test_uuid_alias_pattern_is_removed_without_weakening_string_alias():
     source = """Identifier: TypeAlias = Annotated[UUID, Field(pattern="uuid", description="Identifier")]
 Date: TypeAlias = Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]

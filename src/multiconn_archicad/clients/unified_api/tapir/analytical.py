@@ -174,9 +174,13 @@ class AnalyticalCommands:
                 it is required.
 
         Returns:
-            list[ConvertedAnalyticalLink | ErrorItem]: The link the API returns for each element
-                after the conversion, in the order of the input. An element that cannot be
-                converted is represented by an error object.
+            list[ConvertedAnalyticalLink | ErrorItem]: The link each element holds after the
+                conversion, read back from it, in the order of the input: an end that followed
+                an edge is a CustomVertex at a fixed coordinate, an end at a vertex is
+                unchanged. Archicad changes no link, so it is replaced by the converted one,
+                which keeps its elementId, Element ID, classifications and property values. An
+                element that cannot be converted, or a link with both ends at a vertex already,
+                is represented by an error object.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -369,7 +373,9 @@ class AnalyticalCommands:
 
         Args:
             supports (list[AnalyticalSupport]): The supports to create, as GetAnalyticalSupports
-                returns them. Each is created from the defaults of the Analytical Support tool.
+                returns them. Each is created on the layer of its supported member with the
+                Existing renovation status, not from the defaults of the Analytical Support tool
+                (#3842).
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.

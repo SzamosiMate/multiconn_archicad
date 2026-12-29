@@ -4,7 +4,7 @@ from copy import deepcopy
 from functools import reduce
 from operator import or_
 from types import UnionType
-from typing import Any, Union, get_args, get_origin
+from typing import Any, Literal, Union, get_args, get_origin
 
 from code_generation.tapir.cancellation import has_cancelled_flag
 from multiconn_archicad.models.tapir import types as tapir_types
@@ -12,6 +12,23 @@ from multiconn_archicad.models.tapir import types as tapir_types
 
 COMMAND_ERROR_TYPES = (tapir_types.ErrorItem, tapir_types.FailedExecutionResult)
 COMMAND_ERROR_REFS = {f"#/$defs/{model.__name__}" for model in COMMAND_ERROR_TYPES}
+
+
+def ordinary_execution_result(result_model: type) -> Any:
+    """Keep the concrete success and failure records of a split batch method."""
+    annotation = result_model.model_fields["executionResults"].annotation
+    if get_origin(annotation) is not list:
+        raise ValueError(f"Expected executionResults list on {result_model.__name__}")
+    (item,) = get_args(annotation)
+    branches = [
+        branch
+        for branch in get_args(item)
+        if branch not in (tapir_types.WouldChangeExecutionResult, tapir_types.WouldDeleteExecutionResult)
+    ]
+    flags = [getattr(branch, "model_fields", {}).get("success") for branch in branches]
+    if len(branches) != 2 or {field.annotation for field in flags if field} != {Literal[True], Literal[False]}:
+        raise ValueError(f"Review ordinary execution results on {result_model.__name__}")
+    return branches[0] | branches[1]
 
 
 def reachable_response_type(annotation: Any, source: str) -> Any:

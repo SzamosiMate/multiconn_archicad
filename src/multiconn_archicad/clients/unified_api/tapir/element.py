@@ -42,6 +42,8 @@ from multiconn_archicad.models.tapir.commands import (
     Get3DBoundingBoxesResult,
     Get3DGeometryOfElementsParameters,
     Get3DGeometryOfElementsResult,
+    Get3DModelBodiesOfElementsParameters,
+    Get3DModelBodiesOfElementsResult,
     Get3DModelCountsResult,
     GetAllElementsParameters,
     GetBodyMaterialsOfElementsParameters,
@@ -153,6 +155,8 @@ from multiconn_archicad.models.tapir.commands import (
     GetSnapPointsOfElementsResult,
     GetSplineMaxDistancesParameters,
     GetSplineMaxDistancesResult,
+    GetStairSymbolParametersOfDefaultsParameters,
+    GetStairSymbolParametersOfDefaultsResult,
     GetStoryControlPrimitivesParameters,
     GetStoryControlPrimitivesResult,
     GetSubelementsOfHierarchicalElementsParameters,
@@ -246,8 +250,12 @@ from multiconn_archicad.models.tapir.commands import (
     SetOpeningFloorPlanParametersResult,
     SetOpeningSymbolParametersParameters,
     SetOpeningSymbolParametersResult,
+    SetProfileValuesOfElementsParameters,
+    SetProfileValuesOfElementsResult,
     SetRenovationStatusOfElementsParameters,
     SetRenovationStatusOfElementsResult,
+    SetStairSymbolParametersOfDefaultsParameters,
+    SetStairSymbolParametersOfDefaultsResult,
     SetURLReferencesOfElementsParameters,
     SetURLReferencesOfElementsResult,
     SetZoneLabelingSettingsParameters,
@@ -291,9 +299,7 @@ from multiconn_archicad.models.tapir.types import (
     DetailsOfElement,
     DimensionData,
     Direction,
-    DoorRecreationData,
     DrawingPrimitive,
-    Element,
     ElementBodyMaterials,
     ElementCategoryDetails,
     ElementCategoryType,
@@ -325,15 +331,16 @@ from multiconn_archicad.models.tapir.types import (
     ElementNotSplit,
     ElementPolygonVertexIds,
     ElementProfileValues,
+    ElementProfileValuesUpdate,
     ElementPropertyObjects,
     ElementQuantityDetails,
     ElementRenovationStatus,
+    ElementRenovationStatusModificationData,
     ElementStateId,
     ElementStateType,
     ElementSurfaceQuantities,
     ElementSurfaceTypes,
     ElementTableFieldColumn,
-    ElementTablePropertyColumn,
     ElementTextureCoordinates,
     ElementTriangulation,
     ElementType,
@@ -342,7 +349,6 @@ from multiconn_archicad.models.tapir.types import (
     ElementURLReference,
     ElementURLReferenceUpdate,
     ElementWithMarkerParameters,
-    ElementWithRenovationStatus,
     ElementsWithDetail,
     ElementsWithElevation,
     ElementsWithExecutionResults,
@@ -353,6 +359,7 @@ from multiconn_archicad.models.tapir.types import (
     ErrorItem,
     ExecutionResult,
     FailedExecutionResult,
+    FailedGDLParameterUpdate,
     Format,
     GDLParameterList,
     GridElementDetails,
@@ -390,6 +397,7 @@ from multiconn_archicad.models.tapir.types import (
     PropertyObjectToolDefault,
     RailingRecreationData,
     RailingSegmentPatternsResult,
+    RecreatePreview,
     RecreatedElement,
     RegularizedPolygons,
     RegularizedPolyline,
@@ -404,8 +412,13 @@ from multiconn_archicad.models.tapir.types import (
     StairBaselineData,
     StairBaselineSolution,
     StairRecreationData,
-    Subelement,
+    StairSymbolParameters,
+    StairSymbolParametersUpdate,
+    StairSymbolType,
+    StairSymbolViewType,
+    Subelements,
     SuccessfulExecutionResult,
+    SuccessfulGDLParameterUpdate,
     TextContentChange,
     TextMeasurement,
     TextMeasurementData,
@@ -413,7 +426,7 @@ from multiconn_archicad.models.tapir.types import (
     ToolDefaultFieldsUpdate,
     VisibleSkinStatus,
     WallRelations,
-    WindowRecreationData,
+    WindowDoorRecreationData,
     ZoneBoundariesOfZonesWrapper,
     ZoneBoundariesWrapper,
     ZoneRecreationData,
@@ -1261,6 +1274,52 @@ class ElementCommands:
         validated_response = Get3DGeometryOfElementsResult.model_validate(response_dict)
         return validated_response.geometries3D
 
+    def get_3d_model_bodies_of_elements(
+        self, elements: None | list[ElementIdArrayItem] = None, include_surfaces: None | bool = None
+    ) -> Get3DModelBodiesOfElementsResult:
+        """
+        Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as
+        it was last built: a selection or marquee view and a cutaway included) by the element
+        they belong to, without generating anything or changing the view, the selection or the
+        filters: for each element its number of bodies, faces, edges and vertices, its owner
+        when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with
+        includeSurfaces, the surface attributes of its faces. Given a list of elements, the
+        output is aligned with it and an element with no body is reported as absent, with the
+        reasons Archicad's element filters give (a hidden layer, the renovation filter, the
+        partial structure display, the 3D window's element filter) or unknown; an element that
+        does not exist gets an error item. An element behind another one still has its bodies.
+        Also gives the number of bodies in the model and of those that belong to no element.
+        Whether a body is cut by a cutaway or section plane cannot be read from the model.
+
+        Args:
+            elements (None | list[ElementIdArrayItem]): The elements to report, e.g. the ones an
+                export expects. The output is then aligned with this list, and an element
+                without a body in the model is reported as absent. Left out, every element that
+                has a body in the model and is not on a hidden layer is reported, in the order
+                of its first body.
+            include_surfaces (None | bool): Also list the surface attributes the faces of each
+                element's bodies use, which reads every face of those bodies. False by default.
+
+        Returns:
+            Get3DModelBodiesOfElementsResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "elements": elements,
+            "includeSurfaces": include_surfaces,
+        }
+        validated_params = Get3DModelBodiesOfElementsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "Get3DModelBodiesOfElements",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = Get3DModelBodiesOfElementsResult.model_validate(response_dict)
+        return validated_response
+
     def get_3d_model_counts(self) -> list[ErrorItem | Model3DCount]:
         """
         Gets the number of components of each type (bodies, polygons, polygon edges, edges,
@@ -1648,6 +1707,7 @@ class ElementCommands:
         filter: ElementTypeFloorLayerFilter | None = None,
         additional_fields: None | list[ElementDetailsAdditionalField] = None,
         read_from_other_databases: None | bool = None,
+        filters: None | list[ElementFilter] = None,
     ) -> list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]:
         """
         Gets complete element details. When elements is omitted, all elements matching the
@@ -1659,7 +1719,9 @@ class ElementCommands:
         Args:
             elements (None | list[ElementIdArrayItem]): Optional list of elements to get details
                 for. When omitted, all elements in the current database (optionally filtered by
-                the filter parameter) are used; an empty list returns no details.
+                the filter and filters parameters) are used, without the objects that belong to
+                another element (see filters); an empty list returns no details. A listed
+                element is always returned, also a zone stamp.
             filter (ElementTypeFloorLayerFilter | None): Optional server-side filter. Without
                 elements, only the elements matching it are returned. A listed element that does
                 not match it gets an error entry in its place.
@@ -1676,6 +1738,11 @@ class ElementCommands:
                 (for example a worksheet whose window was never opened) still returns only its
                 header. Archicad 29 already reads such elements in full without this key (seen
                 on macOS), so it changes nothing there.
+            filters (None | list[ElementFilter]): Optional Archicad API element filter flags for
+                the query of a call without elements; an error together with elements. Objects
+                that belong to another element (zone stamps, the parts of stairs, railings and
+                curtain walls) are left out unless IncludeSubElemObjects is given, as in
+                GetElementsByType and GetAllElements.
 
         Returns:
             list[DetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]: One entry per
@@ -1694,6 +1761,7 @@ class ElementCommands:
             "filter": filter,
             "additionalFields": additional_fields,
             "readFromOtherDatabases": read_from_other_databases,
+            "filters": filters,
         }
         validated_params = GetDetailsOfElementsParameters(**params_dict)
         response_dict = self._core.post_tapir_command(
@@ -1710,6 +1778,7 @@ class ElementCommands:
         filter: ElementTypeFloorLayerFilter | None = None,
         additional_fields: None | list[ElementDetailsAdditionalField] = None,
         read_from_other_databases: None | bool = None,
+        filters: None | list[ElementFilter] = None,
     ) -> list[ProjectedDetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]:
         """
         Gets only the selected fields of element details, skipping computation of unselected
@@ -1722,7 +1791,9 @@ class ElementCommands:
         Args:
             elements (None | list[ElementIdArrayItem]): Optional list of elements to get details
                 for. When omitted, all elements in the current database (optionally filtered by
-                the filter parameter) are used; an empty list returns no details.
+                the filter and filters parameters) are used, without the objects that belong to
+                another element (see filters); an empty list returns no details. A listed
+                element is always returned, also a zone stamp.
             fields (list[ElementDetailsField]): Optional filter for the fields to return for
                 each element. When omitted, every field is returned. Fields not listed are not
                 computed at all, so listing only what you need skips in particular the
@@ -1745,6 +1816,11 @@ class ElementCommands:
                 (for example a worksheet whose window was never opened) still returns only its
                 header. Archicad 29 already reads such elements in full without this key (seen
                 on macOS), so it changes nothing there.
+            filters (None | list[ElementFilter]): Optional Archicad API element filter flags for
+                the query of a call without elements; an error together with elements. Objects
+                that belong to another element (zone stamps, the parts of stairs, railings and
+                curtain walls) are left out unless IncludeSubElemObjects is given, as in
+                GetElementsByType and GetAllElements.
 
         Returns:
             list[ProjectedDetailsOfElement | ElementHeaderFromOtherDatabase | ErrorItem]: One
@@ -1764,6 +1840,7 @@ class ElementCommands:
             "filter": filter,
             "additionalFields": additional_fields,
             "readFromOtherDatabases": read_from_other_databases,
+            "filters": filters,
         }
         validated_params = GetDetailsOfElementsParameters(**params_dict)
         require_projected_fields(validated_params)
@@ -1773,7 +1850,7 @@ class ElementCommands:
         )
         return parse_projected_element_details_response(response_dict)
 
-    def get_dimension_data(self, elements: list[Element]) -> list[DimensionData | ErrorItem]:
+    def get_dimension_data(self, elements: list[ElementIdArrayItem]) -> list[DimensionData | ErrorItem]:
         """
         Gets the data of existing dimension chains: the line pen, the marker type, pen and size,
         the text placement method and the default witness line, and per witness point the
@@ -1782,7 +1859,7 @@ class ElementCommands:
         was moved by hand.
 
         Args:
-            elements (list[Element]): The identifier of the dimension elements.
+            elements (list[ElementIdArrayItem]): The identifier of the dimension elements.
 
         Returns:
             list[DimensionData | ErrorItem]
@@ -1992,9 +2069,10 @@ class ElementCommands:
         Lists every field of an element type's struct in the Archicad API (e.g.
         API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and
         GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its
-        path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list
-        is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer
-        that it is not available.
+        path, JSON type, C++ kind, size and whether it is read-only, with the reason. The fields
+        of the element header (head.modiStamp, head.renovationFilterGuid ...) are listed too.
+        The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad
+        versions answer that it is not available.
 
         Args:
             element_type (ElementType): The element type whose fields are listed.
@@ -2024,7 +2102,10 @@ class ElementCommands:
         """
         Reads fields of elements by their path in the element's struct in the Archicad API (e.g.
         note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only
-        the given ones. Reaches the settings the other commands do not return.
+        the given ones. Reaches the settings the other commands do not return. The fields of the
+        element header (head.modiStamp, head.renovationFilterGuid, head.lockId ...) are returned
+        only when given by path, so that every field returned without a list can be written
+        back.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
@@ -2097,7 +2178,7 @@ class ElementCommands:
 
     def get_element_table(
         self,
-        columns: list[ElementTableFieldColumn | ElementTablePropertyColumn],
+        columns: list[ElementTableFieldColumn | PropertyIdArrayItem],
         elements: None | list[ElementIdArrayItem] = None,
         filters: None | list[ElementFilter] = None,
         databases: None | list[DatabaseIdArrayItem] = None,
@@ -2119,8 +2200,8 @@ class ElementCommands:
         GetElementTable with elements, a chunk of about 2000 at a time.
 
         Args:
-            columns (list[ElementTableFieldColumn | ElementTablePropertyColumn]): The columns of
-                the table after the element's guid, in this order, at most 50: a field of every
+            columns (list[ElementTableFieldColumn | PropertyIdArrayItem]): The columns of the
+                table after the element's guid, in this order, at most 50: a field of every
                 element, or a property.
             elements (None | list[ElementIdArrayItem]): The elements to list, for example the
                 selection, in this order. Without it the elements of the current database, or of
@@ -2430,7 +2511,7 @@ class ElementCommands:
         *,
         parameter_names: None | list[str] = None,
         include_possible_values: None | bool = None,
-    ) -> list[GDLParameterList]:
+    ) -> list[ErrorItem | GDLParameterList]:
         """
         Gets all the GDL parameters (name, type, value) of the given elements. parameterNames
         returns only the named parameters, and includePossibleValues false leaves out the value
@@ -2453,7 +2534,9 @@ class ElementCommands:
                 smaller.
 
         Returns:
-            list[GDLParameterList]: The GDL parameters of elements.
+            list[ErrorItem | GDLParameterList]: The GDL parameters of elements, one item for
+                each element of the input, in the same order; an error for an element whose
+                parameters cannot be read.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -3025,13 +3108,13 @@ class ElementCommands:
     ) -> list[ElementProfileValues | ErrorItem]:
         """
         Returns the custom profiles walls, beams and columns use, with the values the element
-        gives them: the width and height of the stretched profile and the value of each profile
-        modifier, measured on the stretched profile of the element, or on its original profile
-        when Archicad returns the stretched one without modifiers, or on the profile attribute
-        when Archicad returns no profile of a beam or column segment, or one without its profile
-        attribute and modifiers (one per Profile wall, one per Profile segment of a beam or
-        column). Read only: the Archicad API has no function that writes an element's modifier
-        values or stretch.
+        gives them: the width and height of the stretched profile, its nominal and stretch zone
+        sizes and the value of each profile modifier (one item per Profile wall, one per Profile
+        segment of a beam or column). They are read from the element's own properties, as the
+        element's settings in Archicad show them. A width or height Archicad has no property for
+        is measured on the stretched profile of the element, or, when Archicad returns no
+        profile of a beam or column segment, on the profile attribute
+        (measuredOnProfileAttribute). SetProfileValuesOfElements changes the values.
 
         Args:
             elements (list[ElementIdArrayItem])
@@ -3590,6 +3673,49 @@ class ElementCommands:
         validated_response = GetSplineMaxDistancesResult.model_validate(response_dict)
         return validated_response.results
 
+    def get_stair_symbol_parameters_of_defaults(
+        self,
+        view: None | StairSymbolViewType = None,
+        symbol: None | StairSymbolType = None,
+        parameter_names: None | list[str] = None,
+    ) -> list[StairSymbolParameters]:
+        """
+        Returns the symbols of the Stair tool defaults on the floor plan and on the reflected
+        ceiling plan (stair grid, break mark, walking line, numbering, up/down text,
+        description), each with its library part and GDL parameters: the settings of the Floor
+        Plan and Section pages of the Stair settings dialog. The Archicad API does not give the
+        symbols of a placed Stair.
+
+        Args:
+            view (None | StairSymbolViewType): Optional. Only the symbols of this view are
+                returned.
+            symbol (None | StairSymbolType): Optional. Only this symbol is returned.
+            parameter_names (None | list[str]): Optional. Only the parameters with these GDL
+                variable names are returned (case-insensitive). A name a symbol does not have is
+                left out.
+
+        Returns:
+            list[StairSymbolParameters]: The symbols of the Stair tool defaults. A symbol a view
+                does not have is left out.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "view": view,
+            "symbol": symbol,
+            "parameterNames": parameter_names,
+        }
+        validated_params = GetStairSymbolParametersOfDefaultsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "GetStairSymbolParametersOfDefaults",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = GetStairSymbolParametersOfDefaultsResult.model_validate(response_dict)
+        return validated_response.symbols
+
     def get_story_control_primitives(self, database_id: DatabaseId) -> list[DrawingPrimitive]:
         """
         Returns the 2D drawing primitives of the story levels (story lines and their markers)
@@ -3623,7 +3749,9 @@ class ElementCommands:
         validated_response = GetStoryControlPrimitivesResult.model_validate(response_dict)
         return validated_response.primitives
 
-    def get_subelements_of_hierarchical_elements(self, elements: list[ElementIdArrayItem]) -> list[Subelement]:
+    def get_subelements_of_hierarchical_elements(
+        self, elements: list[ElementIdArrayItem]
+    ) -> list[ErrorItem | Subelements]:
         """
         Gets the subelements of the given hierarchical elements. From Archicad 28 the
         subelements of external hierarchical elements (for example MEP elements or elements of
@@ -3633,7 +3761,7 @@ class ElementCommands:
             elements (list[ElementIdArrayItem]): A list of elements.
 
         Returns:
-            list[Subelement]
+            list[ErrorItem | Subelements]
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -3664,13 +3792,16 @@ class ElementCommands:
 
         Args:
             elements (list[ElementIdArrayItem]): The elements to get the surface quantities of.
+                An element without a 3D model (a Text, Label, Line, Dimension or other 2D
+                element) gets an error item.
             cover_elements (None | list[ElementIdArrayItem]): Optional covering elements: the
                 area where one of them overlaps a surface of an element is subtracted from that
                 surface, so for example a slab on a wall takes its footprint off the top surface
                 of the wall. When omitted, every Wall, Column, Beam, Slab, Roof, Shell, Morph,
                 Mesh, Stair and Curtain Wall of the project is a covering element. Pass an empty
                 array to get the whole surfaces with nothing subtracted. An element never covers
-                itself.
+                itself, and a covering element without a 3D model (a Text, Label, Line or other
+                2D element) covers nothing.
 
         Returns:
             list[ElementSurfaceQuantities | ErrorItem]: The surface quantities of the elements,
@@ -4163,8 +4294,8 @@ class ElementCommands:
         return validated_response.elements
 
     def recreate_angle_dimensions(
-        self, angle_dimensions: list[AngleDimensionRecreationData]
-    ) -> list[ErrorItem | RecreatedElement]:
+        self, angle_dimensions: list[AngleDimensionRecreationData], *, dry_run: None | bool = None
+    ) -> list[ErrorItem | RecreatePreview | RecreatedElement]:
         """
         Recreates Angle Dimension elements on new lines with a new arc position (firstLine,
         secondLine and arcPosition, as CreateAngleDimensions takes them), because Archicad does
@@ -4179,16 +4310,26 @@ class ElementCommands:
         automatic place on the new arc. The old angle dimension is then deleted. Each angle
         dimension is recreated in its own undo step, and when any step fails nothing is changed
         for it. The new angle dimension has a new GUID: the result maps the old GUID to the new
-        one and lists what could not be carried over (the group it was in).
+        one and lists what could not be carried over (the group it was in). With dryRun it
+        changes nothing and previews each angle dimension instead: what the new one would get,
+        what would be lost and what the preview cannot check.
 
         Args:
             angle_dimensions (list[AngleDimensionRecreationData]): The angle dimensions to
                 recreate on new lines, with a new arc position.
+            dry_run (None | bool): Optional, false by default. When true, nothing is created,
+                deleted, detached or changed: each item is checked and its element read as the
+                command does before it recreates it, and its result is a RecreatePreview, which
+                lists what the new element would get from the old one, what would be lost
+                (associative labels, dimensions of the database searched, the group), the
+                database searched for dimensions, and what the preview cannot check. The preview
+                does not try to create the new element, so Archicad may still refuse it when the
+                command runs; the new element always gets a new GUID.
 
         Returns:
-            list[ErrorItem | RecreatedElement]: One item per input angle dimension: the new
-                angle dimension, or an error. After an error nothing was changed for that angle
-                dimension. The old one leaves its group.
+            list[ErrorItem | RecreatePreview | RecreatedElement]: One item per input angle
+                dimension: the new angle dimension, or an error. After an error nothing was
+                changed for that angle dimension. The old one leaves its group.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -4196,6 +4337,7 @@ class ElementCommands:
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
         params_dict = {
+            "dryRun": dry_run,
             "angleDimensions": angle_dimensions,
         }
         validated_params = RecreateAngleDimensionsParameters(**params_dict)
@@ -4207,34 +4349,45 @@ class ElementCommands:
         return validated_response.results
 
     def recreate_curtain_walls(
-        self, curtain_walls: list[CurtainWallRecreationData]
-    ) -> list[ErrorItem | RecreatedElement]:
+        self, curtain_walls: list[CurtainWallRecreationData], *, dry_run: None | bool = None
+    ) -> list[ErrorItem | RecreatePreview | RecreatedElement]:
         """
         Recreates Curtain Wall elements on a new reference line with more or fewer segments, as
         CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of
         segments; or with a new height or slant angle, which Archicad does not apply to an
         existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29).
-        Without coordinates the old reference line is kept. The new curtain wall is created with
-        the old one as templateElementId, so it gets its frame and panel classes, pattern,
-        surfaces, boundary and corner frames, height, home story and base, layer and slant
-        angle, unless height or angle is given; it also gets its Element ID, renovation status,
-        classifications, element categories, property values, solid element operations and
-        trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its
-        own undo step, and when any step fails nothing is changed for that curtain wall. The
-        result lists what could not be carried over (labels, dimensions, group). Frames and
-        panels changed one by one on the old curtain wall are generated again from its classes
-        and pattern, as when it is drawn again in Archicad.
+        Without coordinates the old reference line is kept, with its curved segments unless arcs
+        is given. The new curtain wall is created with the old one as templateElementId, so it
+        gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height,
+        home story and base, layer and slant angle, unless height or angle is given; it also
+        gets its Element ID, renovation status, classifications, element categories, property
+        values, solid element operations and trims, and the old curtain wall is then deleted.
+        Each curtain wall is recreated in its own undo step, and when any step fails nothing is
+        changed for that curtain wall. The result lists what could not be carried over (labels,
+        dimensions, group). Frames and panels changed one by one on the old curtain wall are
+        generated again from its classes and pattern, as when it is drawn again in Archicad.
+        With dryRun it changes nothing and previews each curtain wall instead: what the new one
+        would get, what would be lost, the database searched for dimensions and what the preview
+        cannot check.
 
         Args:
             curtain_walls (list[CurtainWallRecreationData]): The curtain walls to recreate on a
                 new reference line, with a new height or with a new slant. Give at least one of
                 coordinates, height and angle.
+            dry_run (None | bool): Optional, false by default. When true, nothing is created,
+                deleted, detached or changed: each item is checked and its element read as the
+                command does before it recreates it, and its result is a RecreatePreview, which
+                lists what the new element would get from the old one, what would be lost
+                (associative labels, dimensions of the database searched, the group), the
+                database searched for dimensions, and what the preview cannot check. The preview
+                does not try to create the new element, so Archicad may still refuse it when the
+                command runs; the new element always gets a new GUID.
 
         Returns:
-            list[ErrorItem | RecreatedElement]: One item per input curtain wall: the new curtain
-                wall, or an error. After an error nothing was changed for that curtain wall. Its
-                labels are deleted with it, dimensions measuring it lose those witness points or
-                are deleted, and it leaves its group.
+            list[ErrorItem | RecreatePreview | RecreatedElement]: One item per input curtain
+                wall: the new curtain wall, or an error. After an error nothing was changed for
+                that curtain wall. Its labels are deleted with it, dimensions measuring it lose
+                those witness points or are deleted, and it leaves its group.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -4242,6 +4395,7 @@ class ElementCommands:
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
         params_dict = {
+            "dryRun": dry_run,
             "curtainWalls": curtain_walls,
         }
         validated_params = RecreateCurtainWallsParameters(**params_dict)
@@ -4252,7 +4406,9 @@ class ElementCommands:
         validated_response = RecreateCurtainWallsResult.model_validate(response_dict)
         return validated_response.results
 
-    def recreate_doors(self, doors: list[DoorRecreationData]) -> list[ErrorItem | RecreatedElement]:
+    def recreate_doors(
+        self, doors: list[WindowDoorRecreationData], *, dry_run: None | bool = None
+    ) -> list[ErrorItem | RecreatePreview | RecreatedElement]:
         """
         Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset
         along it), because Archicad does not move a door into another wall through
@@ -4266,16 +4422,26 @@ class ElementCommands:
         undo step, and when any step fails nothing is changed for that door. The new door has a
         new GUID: the result maps the old GUID to the new one and lists what could not be
         carried over (labels, dimensions of the current database that measured the old door,
-        group).
+        group). With dryRun it changes nothing and previews each door instead: its wall and the
+        new one, what the new door would get, what would be lost, the database searched for
+        dimensions and what the preview cannot check.
 
         Args:
-            doors (list[DoorRecreationData]): The doors to recreate in another wall.
+            doors (list[WindowDoorRecreationData]): The doors to recreate in another wall.
+            dry_run (None | bool): Optional, false by default. When true, nothing is created,
+                deleted, detached or changed: each item is checked and its element read as the
+                command does before it recreates it, and its result is a RecreatePreview, which
+                lists what the new element would get from the old one, what would be lost
+                (associative labels, dimensions of the database searched, the group), the
+                database searched for dimensions, and what the preview cannot check. The preview
+                does not try to create the new element, so Archicad may still refuse it when the
+                command runs; the new element always gets a new GUID.
 
         Returns:
-            list[ErrorItem | RecreatedElement]: One item per input door: the new door, or an
-                error. After an error nothing was changed for that door. Labels of the old door
-                are deleted with it, dimensions measuring it lose those witness points or are
-                deleted, and it leaves its group.
+            list[ErrorItem | RecreatePreview | RecreatedElement]: One item per input door: the
+                new door, or an error. After an error nothing was changed for that door. Labels
+                of the old door are deleted with it, dimensions measuring it lose those witness
+                points or are deleted, and it leaves its group.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -4283,6 +4449,7 @@ class ElementCommands:
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
         params_dict = {
+            "dryRun": dry_run,
             "doors": doors,
         }
         validated_params = RecreateDoorsParameters(**params_dict)
@@ -4293,7 +4460,9 @@ class ElementCommands:
         validated_response = RecreateDoorsResult.model_validate(response_dict)
         return validated_response.results
 
-    def recreate_railings(self, railings: list[RailingRecreationData]) -> list[ErrorItem | RecreatedElement]:
+    def recreate_railings(
+        self, railings: list[RailingRecreationData], *, dry_run: None | bool = None
+    ) -> list[ErrorItem | RecreatePreview | RecreatedElement]:
         """
         Recreates Railing elements on a new reference line - with more or fewer nodes and
         segments, in 2D as CreateRailings takes it or with an elevation per node and arcs as
@@ -4308,19 +4477,30 @@ class ElementCommands:
         the old railing is kept as it was and no new railing is left behind. The result lists
         what could not be carried over (labels, dimensions, group). Settings given to single
         segments, nodes or posts of the old railing are not carried over: the new ones are
-        generated from the railing's defaults, as when it is drawn again in Archicad.
+        generated from the railing's defaults, as when it is drawn again in Archicad. With
+        dryRun it changes nothing and previews each railing instead: what the new one would get,
+        what would be lost, the database searched for dimensions and what the preview cannot
+        check (among them the slab or stair the railing was placed on).
 
         Args:
             railings (list[RailingRecreationData]): The railings to recreate on a new reference
                 line.
+            dry_run (None | bool): Optional, false by default. When true, nothing is created,
+                deleted, detached or changed: each item is checked and its element read as the
+                command does before it recreates it, and its result is a RecreatePreview, which
+                lists what the new element would get from the old one, what would be lost
+                (associative labels, dimensions of the database searched, the group), the
+                database searched for dimensions, and what the preview cannot check. The preview
+                does not try to create the new element, so Archicad may still refuse it when the
+                command runs; the new element always gets a new GUID.
 
         Returns:
-            list[ErrorItem | RecreatedElement]: One item per input railing: the new railing, or
-                an error. After an error nothing was changed for that railing. Its labels are
-                deleted with it, dimensions measuring it lose those witness points or are
-                deleted, and it leaves its group. The link of a railing to the slab or stair it
-                was placed on cannot be read through the Archicad API, so it is not listed in
-                notCarriedOver: the new railing has none.
+            list[ErrorItem | RecreatePreview | RecreatedElement]: One item per input railing:
+                the new railing, or an error. After an error nothing was changed for that
+                railing. Its labels are deleted with it, dimensions measuring it lose those
+                witness points or are deleted, and it leaves its group. The link of a railing to
+                the slab or stair it was placed on cannot be read through the Archicad API, so
+                it is not listed in notCarriedOver: the new railing has none.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -4328,6 +4508,7 @@ class ElementCommands:
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
         params_dict = {
+            "dryRun": dry_run,
             "railings": railings,
         }
         validated_params = RecreateRailingsParameters(**params_dict)
@@ -4338,7 +4519,9 @@ class ElementCommands:
         validated_response = RecreateRailingsResult.model_validate(response_dict)
         return validated_response.results
 
-    def recreate_skylights(self, skylights: list[SkylightRecreationData]) -> list[ErrorItem | RecreatedElement]:
+    def recreate_skylights(
+        self, skylights: list[SkylightRecreationData], *, dry_run: None | bool = None
+    ) -> list[ErrorItem | RecreatePreview | RecreatedElement]:
         """
         Recreates Skylight elements on another roof or shell (ownerId, optionally at a new
         anchorPosition on it), because Archicad does not move a skylight onto another roof or
@@ -4352,17 +4535,28 @@ class ElementCommands:
         recreated in its own undo step, and when any step fails nothing is changed for that
         skylight. The new skylight has a new GUID: the result maps the old GUID to the new one
         and lists what could not be carried over (labels, dimensions of the current database
-        that measured the old skylight, group).
+        that measured the old skylight, group). With dryRun it changes nothing and previews each
+        skylight instead: its roof or shell and the new one, what the new skylight would get,
+        what would be lost, the database searched for dimensions and what the preview cannot
+        check.
 
         Args:
             skylights (list[SkylightRecreationData]): The skylights to recreate on another roof
                 or shell.
+            dry_run (None | bool): Optional, false by default. When true, nothing is created,
+                deleted, detached or changed: each item is checked and its element read as the
+                command does before it recreates it, and its result is a RecreatePreview, which
+                lists what the new element would get from the old one, what would be lost
+                (associative labels, dimensions of the database searched, the group), the
+                database searched for dimensions, and what the preview cannot check. The preview
+                does not try to create the new element, so Archicad may still refuse it when the
+                command runs; the new element always gets a new GUID.
 
         Returns:
-            list[ErrorItem | RecreatedElement]: One item per input skylight: the new skylight,
-                or an error. After an error nothing was changed for that skylight. Labels of the
-                old skylight are deleted with it, dimensions measuring it lose those witness
-                points or are deleted, and it leaves its group.
+            list[ErrorItem | RecreatePreview | RecreatedElement]: One item per input skylight:
+                the new skylight, or an error. After an error nothing was changed for that
+                skylight. Labels of the old skylight are deleted with it, dimensions measuring
+                it lose those witness points or are deleted, and it leaves its group.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -4370,6 +4564,7 @@ class ElementCommands:
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
         params_dict = {
+            "dryRun": dry_run,
             "skylights": skylights,
         }
         validated_params = RecreateSkylightsParameters(**params_dict)
@@ -4380,7 +4575,9 @@ class ElementCommands:
         validated_response = RecreateSkylightsResult.model_validate(response_dict)
         return validated_response.results
 
-    def recreate_stairs(self, stairs: list[StairRecreationData]) -> list[ErrorItem | RecreatedElement]:
+    def recreate_stairs(
+        self, stairs: list[StairRecreationData], *, dry_run: None | bool = None
+    ) -> list[ErrorItem | RecreatePreview | RecreatedElement]:
         """
         Recreates Stair elements on a new baseline (with its landings, winders and curved edges,
         as CreateStairs takes it), because the Archicad API cannot change the baseline of an
@@ -4396,16 +4593,26 @@ class ElementCommands:
         boundaries and the walking lines of the new stair again from its baseline and flight
         width, so boundaries or a walking line edited by hand on the old stair are not carried
         over; the API cannot write them, so an item that gives one is refused and the stair is
-        left as it was.
+        left as it was. With dryRun it changes nothing and previews each stair instead: what the
+        new one would get, what would be lost, the database searched for dimensions and what the
+        preview cannot check.
 
         Args:
             stairs (list[StairRecreationData]): The stairs to recreate on a new baseline.
+            dry_run (None | bool): Optional, false by default. When true, nothing is created,
+                deleted, detached or changed: each item is checked and its element read as the
+                command does before it recreates it, and its result is a RecreatePreview, which
+                lists what the new element would get from the old one, what would be lost
+                (associative labels, dimensions of the database searched, the group), the
+                database searched for dimensions, and what the preview cannot check. The preview
+                does not try to create the new element, so Archicad may still refuse it when the
+                command runs; the new element always gets a new GUID.
 
         Returns:
-            list[ErrorItem | RecreatedElement]: One item per input stair: the new stair, or an
-                error. After an error nothing was changed for that stair. Labels of the old
-                stair are deleted with it; dimensions measuring it lose those witness points or
-                are deleted.
+            list[ErrorItem | RecreatePreview | RecreatedElement]: One item per input stair: the
+                new stair, or an error. After an error nothing was changed for that stair.
+                Labels of the old stair are deleted with it; dimensions measuring it lose those
+                witness points or are deleted.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -4413,6 +4620,7 @@ class ElementCommands:
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
         params_dict = {
+            "dryRun": dry_run,
             "stairs": stairs,
         }
         validated_params = RecreateStairsParameters(**params_dict)
@@ -4423,7 +4631,9 @@ class ElementCommands:
         validated_response = RecreateStairsResult.model_validate(response_dict)
         return validated_response.results
 
-    def recreate_windows(self, windows: list[WindowRecreationData]) -> list[ErrorItem | RecreatedElement]:
+    def recreate_windows(
+        self, windows: list[WindowDoorRecreationData], *, dry_run: None | bool = None
+    ) -> list[ErrorItem | RecreatePreview | RecreatedElement]:
         """
         Recreates Window elements in another wall (ownerWallId, optionally at a new centerOffset
         along it), because Archicad does not move a window into another wall through
@@ -4437,16 +4647,26 @@ class ElementCommands:
         is recreated in its own undo step, and when any step fails nothing is changed for that
         window. The new window has a new GUID: the result maps the old GUID to the new one and
         lists what could not be carried over (labels, dimensions of the current database that
-        measured the old window, group).
+        measured the old window, group). With dryRun it changes nothing and previews each window
+        instead: its wall and the new one, what the new window would get, what would be lost,
+        the database searched for dimensions and what the preview cannot check.
 
         Args:
-            windows (list[WindowRecreationData]): The windows to recreate in another wall.
+            windows (list[WindowDoorRecreationData]): The windows to recreate in another wall.
+            dry_run (None | bool): Optional, false by default. When true, nothing is created,
+                deleted, detached or changed: each item is checked and its element read as the
+                command does before it recreates it, and its result is a RecreatePreview, which
+                lists what the new element would get from the old one, what would be lost
+                (associative labels, dimensions of the database searched, the group), the
+                database searched for dimensions, and what the preview cannot check. The preview
+                does not try to create the new element, so Archicad may still refuse it when the
+                command runs; the new element always gets a new GUID.
 
         Returns:
-            list[ErrorItem | RecreatedElement]: One item per input window: the new window, or an
-                error. After an error nothing was changed for that window. Labels of the old
-                window are deleted with it, dimensions measuring it lose those witness points or
-                are deleted, and it leaves its group.
+            list[ErrorItem | RecreatePreview | RecreatedElement]: One item per input window: the
+                new window, or an error. After an error nothing was changed for that window.
+                Labels of the old window are deleted with it, dimensions measuring it lose those
+                witness points or are deleted, and it leaves its group.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -4454,6 +4674,7 @@ class ElementCommands:
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
         params_dict = {
+            "dryRun": dry_run,
             "windows": windows,
         }
         validated_params = RecreateWindowsParameters(**params_dict)
@@ -4464,7 +4685,9 @@ class ElementCommands:
         validated_response = RecreateWindowsResult.model_validate(response_dict)
         return validated_response.results
 
-    def recreate_zones(self, zones: list[ZoneRecreationData]) -> list[ErrorItem | RecreatedElement]:
+    def recreate_zones(
+        self, zones: list[ZoneRecreationData], *, dry_run: None | bool = None
+    ) -> list[ErrorItem | RecreatePreview | RecreatedElement]:
         """
         Recreates automatic Zone elements as manual zones (makeManual), because Archicad does
         not turn an automatic zone into a manual one through ACAPI_Element_Change (seen in
@@ -4479,16 +4702,26 @@ class ElementCommands:
         recreated in its own undo step, and when any step fails nothing is changed for that
         zone. The new zone has a new GUID: the result maps the old GUID to the new one and lists
         what could not be carried over (labels, dimensions of the current database that measured
-        the old zone, group).
+        the old zone, group). With dryRun it changes nothing and previews each zone instead:
+        what the new zone would get, what would be lost, the database searched for dimensions
+        and what the preview cannot check.
 
         Args:
             zones (list[ZoneRecreationData]): The zones to recreate as manual zones.
+            dry_run (None | bool): Optional, false by default. When true, nothing is created,
+                deleted, detached or changed: each item is checked and its element read as the
+                command does before it recreates it, and its result is a RecreatePreview, which
+                lists what the new element would get from the old one, what would be lost
+                (associative labels, dimensions of the database searched, the group), the
+                database searched for dimensions, and what the preview cannot check. The preview
+                does not try to create the new element, so Archicad may still refuse it when the
+                command runs; the new element always gets a new GUID.
 
         Returns:
-            list[ErrorItem | RecreatedElement]: One item per input zone: the new manual zone, or
-                an error. After an error nothing was changed for that zone. Labels of the old
-                zone are deleted with it, dimensions measuring it lose those witness points or
-                are deleted, and it leaves its group.
+            list[ErrorItem | RecreatePreview | RecreatedElement]: One item per input zone: the
+                new manual zone, or an error. After an error nothing was changed for that zone.
+                Labels of the old zone are deleted with it, dimensions measuring it lose those
+                witness points or are deleted, and it leaves its group.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -4496,6 +4729,7 @@ class ElementCommands:
             pydantic.ValidationError: If the parameters, or the API Response fail validation.
         """
         params_dict = {
+            "dryRun": dry_run,
             "zones": zones,
         }
         validated_params = RecreateZonesParameters(**params_dict)
@@ -4780,7 +5014,14 @@ class ElementCommands:
         return validated_response.executionResults
 
     def scale_elements(
-        self, elements: list[ElementIdArrayItem], center: Coordinate2D, factor: float, factor_y: None | float = None
+        self,
+        elements: list[ElementIdArrayItem],
+        center: Coordinate2D,
+        factor: float,
+        factor_y: None | float = None,
+        *,
+        factor_z: None | float = None,
+        center_z: None | float = None,
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Scales elements on the floor plan or in the current 2D view by a factor around a center
@@ -4788,15 +5029,18 @@ class ElementCommands:
         ratio, so factorY, if given, must equal factor. Elevations are kept: a beam, whose
         absolute elevation Resize would scale too, gets its story and level back after the
         resize. Supported types: Wall, Column, Beam, Slab, Roof, Mesh, Zone, Line, PolyLine,
-        Arc, Circle, Spline, Hatch and Hotspot. An element of another type (library parts such
-        as objects, lamps, doors and windows, stairs, railings, curtain walls, shells, morphs,
-        texts, subelements, dimensions, labels, ...) or one that cannot be edited gets a failed
+        Arc, Circle, Spline, Hatch, Hotspot and Morph. A Morph is scaled in 3D by its
+        transformation: by factor in X and Y and by factorZ (default 1) in Z around centerZ
+        (default its bottom), so a morph can be made lower or higher without sending its body;
+        only morphs take a factorZ other than 1. An element of another type (library parts such
+        as objects, lamps, doors and windows, stairs, railings, curtain walls, shells, texts,
+        subelements, dimensions, labels, ...) or one that cannot be edited gets a failed
         execution result naming the reason, and the other elements are still scaled.
 
         Args:
             elements (list[ElementIdArrayItem]): The elements to scale: Wall, Column, Beam,
-                Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch or Hotspot,
-                in the current database.
+                Slab, Roof, Mesh, Zone, Line, PolyLine, Arc, Circle, Spline, Hatch, Hotspot or
+                Morph, in the current database.
             center (Coordinate2D): The fixed point of the scaling on the floor plan; every point
                 of the elements moves away from it (factor > 1) or towards it (factor < 1).
             factor (float): The scale factor, greater than 0: 2 doubles the distances from the
@@ -4804,6 +5048,14 @@ class ElementCommands:
             factor_y (None | float): Optional scale factor in Y. Archicad's Resize scales X and
                 Y by one ratio, so it must be the same as factor (or left out); a different
                 value is refused.
+            factor_z (None | float): Optional scale factor in Z, default 1 (heights kept). Only
+                a Morph is scaled in Z: its vertical distances from centerZ are multiplied by
+                factorZ, so factor 1 with factorZ 0.9 makes a morph 10% lower and keeps its
+                plan. An element of another type gets a failed execution result when factorZ is
+                not 1.
+            center_z (None | float): Optional height of the fixed point of factorZ, from the
+                project zero. Default: the bottom of each morph's 3D bounding box, so a morph
+                keeps its base and its top moves.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -4819,6 +5071,8 @@ class ElementCommands:
             "center": center,
             "factor": factor,
             "factorY": factor_y,
+            "factorZ": factor_z,
+            "centerZ": center_z,
         }
         validated_params = ScaleElementsParameters(**params_dict)
         response_dict = self._core.post_tapir_command(
@@ -5034,7 +5288,9 @@ class ElementCommands:
         the value Archicad kept. A refusal or a value not kept also names the known condition
         behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size
         or pen Archicad does not take, linked arrowheads, or a railing component Archicad
-        generates from its node or segment.
+        generates from its node or segment. Of the element header only head.renovationFilterGuid
+        (the setting Show on Renovation Filter) is written; Archicad keeps it for most element
+        types, but not for stairs, railings, sections and elevations.
 
         Args:
             elements_with_fields (list[ElementFieldsUpdate]): The elements to change and the
@@ -5118,12 +5374,16 @@ class ElementCommands:
         notify_on_property_definition_changes: None | bool = None,
         notify_on_marquee_change: None | bool = None,
         notify_on_3d_settings_changes: None | bool = None,
+        client_id: None | str = None,
     ) -> SuccessfulExecutionResult:
         """
         Sets up a new notification client to receive element events.
 
         Args:
-            port (int): The port number of the notification client.
+            port (int): The port number of the notification client. The messages are sent in the
+                background, so Archicad does not wait for the client. When the client cannot be
+                reached, the message is lost and no other one is tried for 10 seconds, or until
+                the client is registered again; it stays registered.
             host (None | str): The host address of the notification client. If not provided,
                 localhost is used.
             notify_on_new_element (None | bool): Notify on creation of a new element. Optional
@@ -5307,6 +5567,12 @@ class ElementCommands:
                 commands of the 3D window. The changes made while navigating in 3D are not
                 notified. Available from Archicad 30: setting it to true in an earlier version
                 fails. Optional parameter, by default false.
+            client_id (None | str): An id of your choice that Tapir sends back unchanged as
+                clientId, next to the event, in every message to this client: {"projectEvent":
+                ..., "clientId": ...}. With a different id in each Archicad, one client can tell
+                which Archicad a message comes from. Registering the same client again replaces
+                its id, or removes it when no clientId is given. Optional parameter, by default
+                the messages have no clientId.
 
         Returns:
             SuccessfulExecutionResult
@@ -5319,6 +5585,7 @@ class ElementCommands:
         params_dict = {
             "host": host,
             "port": port,
+            "clientId": client_id,
             "notifyOnNewElement": notify_on_new_element,
             "notifyOnModificationOfAnElement": notify_on_modification_of_an_element,
             "elementTypesToObserve": element_types_to_observe,
@@ -5357,7 +5624,8 @@ class ElementCommands:
         Each value is read back afterwards: one Archicad did not keep is reported as a failure
         that names the field and the value Archicad kept. A change Archicad refuses can still
         have written some of the given fields (seen with libInd, the library part, which
-        Archicad refuses in the tool defaults): the failure names them.
+        Archicad refuses in the tool defaults): the failure names them. Of the element header
+        only head.renovationFilterGuid is accepted, and it is read back like the others.
 
         Args:
             fields_of_element_defaults (list[ToolDefaultFieldsUpdate]): The element types whose
@@ -5389,8 +5657,8 @@ class ElementCommands:
         return validated_response
 
     def set_gdl_parameters_of_elements(
-        self, elements_with_gdl_parameters: list[ElementsWithGDLParameter]
-    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+        self, elements_with_gdl_parameters: list[ElementsWithGDLParameter], *, read_back: None | bool = None
+    ) -> list[FailedGDLParameterUpdate | SuccessfulGDLParameterUpdate]:
         """
         Sets the given GDL parameters of the given elements. An element Archicad does not let
         the user edit (its layer locked, the element locked, or not reserved by the user in
@@ -5403,24 +5671,39 @@ class ElementCommands:
         from the element's own settings, like AC_TextSize_1 of a label, or one the object's
         Parameter Script sets back) gives a failed execution result naming it: each given value
         (a whole array too, but not A, B or a single array item) is compared with the value read
-        back. With dryRun true no element is changed and no undo step is created: the parameters
-        are written to the element's parameter list and its Parameter Script runs as in a real
-        run, the response has dryRun set to true, and each element that passes the checks made
-        before changing it gets wouldChange, listing the parameters a real run would change (the
-        given ones and the ones the Parameter Script changes with them) with their old and new
-        values. The railing components GetSubelementsOfHierarchicalElements lists (posts, rails,
-        balusters, panels ...) have no parameter session in the Archicad API: their parameters
-        are written to the component itself, no Parameter Script runs (a dry run lists only the
-        given parameters), array parameters are not supported, and a value Archicad does not
-        keep (one the railing's settings set) gives a failed execution result naming it.
+        back. With readBack true, the result of every changed element also lists each given
+        parameter, A, B and single array items included, with the value requested, the value
+        read back, the tolerance of a real value and its outcome (kept, changed or
+        unverifiable), without changing which results succeed. With dryRun true no element is
+        changed and no undo step is created: the parameters are written to the element's
+        parameter list and its Parameter Script runs as in a real run, the response has dryRun
+        set to true, and each element that passes the checks made before changing it gets
+        wouldChange, listing the parameters a real run would change (the given ones and the ones
+        the Parameter Script changes with them) with their old and new values. The railing
+        components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels
+        ...) have no parameter session in the Archicad API: their parameters are written to the
+        component itself, no Parameter Script runs (a dry run lists only the given parameters),
+        array parameters are not supported, and a value Archicad does not keep (one the
+        railing's settings set) gives a failed execution result naming it. The markers of
+        Sections, Elevations and Interior Elevations are changed with the marker's own id:
+        middleMarkerElementId (on the floor plan) and storyHandleMarkerElementId of
+        GetSectionsAndElevationsDetails, and commonMarkerGuid of an Interior Elevation in
+        GetDetailsOfElements. A parameter Archicad sets from the owner's settings, like the
+        marker and text size of an Interior Elevation, is not kept.
 
         Args:
             elements_with_gdl_parameters (list[ElementsWithGDLParameter]): The elements with GDL
                 parameters dictionary pairs.
+            read_back (None | bool): Optional. When true, the result of every element that was
+                changed lists each given parameter in readBack: the value requested, the value
+                read back after the change and whether it was kept, also for A, B and single
+                array items, which the default comparison leaves out. It does not change which
+                results succeed. Not given on a dry run, whose wouldChange is a prediction, nor
+                for railing components. Default is false.
 
         Returns:
-            list[FailedExecutionResult | SuccessfulExecutionResult]: One result for each item of
-                elementsWithGDLParameters, in the order of the input. On a dry run the
+            list[FailedGDLParameterUpdate | SuccessfulGDLParameterUpdate]: One result for each
+                item of elementsWithGDLParameters, in the order of the input. On a dry run the
                 parameters are written to the element's parameter list and its Parameter Script
                 runs as in a real run, but the element is not changed. An element that passes
                 every check made before changing it (the element and its parameters exist, every
@@ -5428,7 +5711,8 @@ class ElementCommands:
                 oldValue and newValue list the parameters a real run would change - the ones
                 given and the ones the Parameter Script changes with them - before and after,
                 each with name, index, type and value as GetGDLParametersOfElements gives them.
-                Archicad can still refuse an element that passes them.
+                Archicad can still refuse an element that passes them. With readBack true, the
+                result of an element that was changed, successful or not, carries readBack.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -5437,16 +5721,19 @@ class ElementCommands:
         """
         params_dict = {
             "elementsWithGDLParameters": elements_with_gdl_parameters,
+            "readBack": read_back,
         }
         validated_params = SetGDLParametersOfElementsParameters(**params_dict)
         response_dict = self._core.post_tapir_command(
             "SetGDLParametersOfElements",
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
-        return TypeAdapter(list[ExecutionResult]).validate_python(response_dict.get("executionResults"))
+        return TypeAdapter(list[FailedGDLParameterUpdate | SuccessfulGDLParameterUpdate]).validate_python(
+            response_dict.get("executionResults")
+        )
 
     def set_gdl_parameters_of_elements_dry_run(
-        self, elements_with_gdl_parameters: list[ElementsWithGDLParameter]
+        self, elements_with_gdl_parameters: list[ElementsWithGDLParameter], *, read_back: None | bool = None
     ) -> SetGDLParametersOfElementsResult:
         """
         Preview this command without applying its changes. Sets the given GDL parameters of the
@@ -5460,21 +5747,35 @@ class ElementCommands:
         Archicad did not keep (e.g. one it sets from the element's own settings, like
         AC_TextSize_1 of a label, or one the object's Parameter Script sets back) gives a failed
         execution result naming it: each given value (a whole array too, but not A, B or a
-        single array item) is compared with the value read back. With dryRun true no element is
-        changed and no undo step is created: the parameters are written to the element's
-        parameter list and its Parameter Script runs as in a real run, the response has dryRun
-        set to true, and each element that passes the checks made before changing it gets
-        wouldChange, listing the parameters a real run would change (the given ones and the ones
-        the Parameter Script changes with them) with their old and new values. The railing
-        components GetSubelementsOfHierarchicalElements lists (posts, rails, balusters, panels
-        ...) have no parameter session in the Archicad API: their parameters are written to the
-        component itself, no Parameter Script runs (a dry run lists only the given parameters),
-        array parameters are not supported, and a value Archicad does not keep (one the
-        railing's settings set) gives a failed execution result naming it.
+        single array item) is compared with the value read back. With readBack true, the result
+        of every changed element also lists each given parameter, A, B and single array items
+        included, with the value requested, the value read back, the tolerance of a real value
+        and its outcome (kept, changed or unverifiable), without changing which results succeed.
+        With dryRun true no element is changed and no undo step is created: the parameters are
+        written to the element's parameter list and its Parameter Script runs as in a real run,
+        the response has dryRun set to true, and each element that passes the checks made before
+        changing it gets wouldChange, listing the parameters a real run would change (the given
+        ones and the ones the Parameter Script changes with them) with their old and new values.
+        The railing components GetSubelementsOfHierarchicalElements lists (posts, rails,
+        balusters, panels ...) have no parameter session in the Archicad API: their parameters
+        are written to the component itself, no Parameter Script runs (a dry run lists only the
+        given parameters), array parameters are not supported, and a value Archicad does not
+        keep (one the railing's settings set) gives a failed execution result naming it. The
+        markers of Sections, Elevations and Interior Elevations are changed with the marker's
+        own id: middleMarkerElementId (on the floor plan) and storyHandleMarkerElementId of
+        GetSectionsAndElevationsDetails, and commonMarkerGuid of an Interior Elevation in
+        GetDetailsOfElements. A parameter Archicad sets from the owner's settings, like the
+        marker and text size of an Interior Elevation, is not kept.
 
         Args:
             elements_with_gdl_parameters (list[ElementsWithGDLParameter]): The elements with GDL
                 parameters dictionary pairs.
+            read_back (None | bool): Optional. When true, the result of every element that was
+                changed lists each given parameter in readBack: the value requested, the value
+                read back after the change and whether it was kept, also for A, B and single
+                array items, which the default comparison leaves out. It does not change which
+                results succeed. Not given on a dry run, whose wouldChange is a prediction, nor
+                for railing components. Default is false.
 
         Returns:
             SetGDLParametersOfElementsResult
@@ -5487,6 +5788,7 @@ class ElementCommands:
         params_dict = {
             "elementsWithGDLParameters": elements_with_gdl_parameters,
             "dryRun": True,
+            "readBack": read_back,
         }
         validated_params = SetGDLParametersOfElementsParameters(**params_dict)
         response_dict = self._core.post_tapir_command(
@@ -5540,19 +5842,30 @@ class ElementCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes which library part the marker of the given Window, Door and Skylight elements
-        uses, given by its name (find the available ones with GetAvailableLibraryParts); only a
-        marker library part for the opening's type is accepted. A Window, Door or Skylight
-        without a marker gets one, with this library part and the other marker settings of the
-        tool's defaults; an error is returned when Archicad does not add it or the marker read
-        back does not use the library part. The marker gets the new library part's default
-        parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own
-        settings are left as they are. An element from a hotlinked module is refused: its marker
-        can only be changed in the module's source file.
+        uses, and the marker, story handle marker and common marker of Sections, Elevations,
+        Interior Elevations (per segment), Details and Worksheets (marker and segmentIndex),
+        given by its name (find the available ones with GetAvailableLibraryParts); only a marker
+        library part for the element's type, or of the subtype of the marker's present library
+        part, is accepted. The markers of Sections, Elevations, Interior Elevations, Details and
+        Worksheets are read back: when they do not use the new library part, or the element's
+        marker settings (marker size, pens, the common marker of an Interior Elevation) changed
+        with them, the item fails and the element is put back as it was; a marker the element
+        does not show is not added. A Window or Door without a marker gets one, with this
+        library part and the other marker settings of the tool's defaults; Archicad adds none to
+        a placed Skylight without a marker, which is an error (create it with
+        markerLibraryPartName of CreateSkylights). An error is also returned when Archicad does
+        not add it or the marker read back does not use the library part. The marker gets the
+        new library part's default parameters, which SetMarkerParametersOfElements can change
+        afterwards; the opening's own settings are left as they are. An element from a hotlinked
+        module is refused: its marker can only be changed in the module's source file.
 
         Args:
             elements_with_marker_library_part (list[ElementsWithMarkerLibraryPartItem]): The
-                elements with the library part their marker should use. A Window, Door or
-                Skylight without a marker gets one with this library part.
+                elements with the library part their marker should use: Windows, Doors,
+                Skylights, Sections, Elevations, Interior Elevations, Details and Worksheets. A
+                Window, Door or Skylight without a marker gets one with this library part; a
+                Section, Elevation or Interior Elevation that shows no marker of the kind given
+                gets none.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -5787,8 +6100,46 @@ class ElementCommands:
         validated_response = SetOpeningSymbolParametersResult.model_validate(response_dict)
         return validated_response.executionResults
 
+    def set_profile_values_of_elements(
+        self, elements_with_profile_values: list[ElementProfileValuesUpdate]
+    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+        """
+        Sets the values walls, beams and columns give their custom profile: the values of the
+        profile modifiers, and the total, nominal or stretch zone width and height, for one
+        Profile wall or one Profile segment of a beam or column per item. Only that element or
+        segment changes, not the profile attribute or the other elements that use it. A modifier
+        can be reset to the value of the profile. The height of a Profile wall is the height of
+        its profile. Every value is read back: when Archicad does not keep one, such as a width
+        the profile cannot be stretched to, the item is a failed execution result and the
+        element gets its earlier values back. GetProfileValuesOfElements reads the values.
+
+        Args:
+            elements_with_profile_values (list[ElementProfileValuesUpdate])
+
+        Returns:
+            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
+                results.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "elementsWithProfileValues": elements_with_profile_values,
+        }
+        validated_params = SetProfileValuesOfElementsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "SetProfileValuesOfElements",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = SetProfileValuesOfElementsResult.model_validate(response_dict)
+        return validated_response.executionResults
+
     def set_renovation_status_of_elements(
-        self, elements_with_renovation_status: list[ElementWithRenovationStatus], dry_run: None | bool = None
+        self,
+        elements_with_renovation_status: list[ElementRenovationStatusModificationData],
+        dry_run: None | bool = None,
     ) -> SetRenovationStatusOfElementsResult:
         """
         Sets the renovation status (Existing, New, Demolished) of the given elements, in a
@@ -5806,8 +6157,8 @@ class ElementCommands:
         run would set (newValue).
 
         Args:
-            elements_with_renovation_status (list[ElementWithRenovationStatus]): The elements
-                and the renovation status each gets.
+            elements_with_renovation_status (list[ElementRenovationStatusModificationData]): The
+                elements and the renovation status each gets.
             dry_run (None | bool): If true, the command makes all the checks of a real run and
                 resolves the same targets, with the same errors, but changes nothing in the
                 project and creates no undo step. The response is that of a real run with
@@ -5833,6 +6184,40 @@ class ElementCommands:
         )
         validated_response = SetRenovationStatusOfElementsResult.model_validate(response_dict)
         return validated_response
+
+    def set_stair_symbol_parameters_of_defaults(
+        self, symbols: list[StairSymbolParametersUpdate]
+    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+        """
+        Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in
+        the Stair tool defaults, which every new Stair starts from (CreateStairs,
+        RecreateStairs). Only the given parameters are changed. They are read back: when
+        Archicad does not keep one, the symbol is put back as it was and the failed execution
+        result names the parameter. Placed Stairs do not change.
+
+        Args:
+            symbols (list[StairSymbolParametersUpdate]): The symbols to change, with their
+                parameters.
+
+        Returns:
+            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
+                results.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "symbols": symbols,
+        }
+        validated_params = SetStairSymbolParametersOfDefaultsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "SetStairSymbolParametersOfDefaults",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = SetStairSymbolParametersOfDefaultsResult.model_validate(response_dict)
+        return validated_response.executionResults
 
     def set_url_references_of_elements(
         self, elements_with_url_references: list[ElementURLReferenceUpdate]

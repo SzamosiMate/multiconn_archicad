@@ -6,7 +6,7 @@ import re
 import sys
 import textwrap
 import inspect
-from typing import Any, Dict, Set, get_origin, Union
+from typing import Any, Dict, Set, get_args, get_origin, Union
 from types import UnionType
 from multiconn_archicad.models.union import union_variants
 
@@ -16,7 +16,7 @@ from multiconn_archicad.models.official import commands as official_commands, ty
 from code_generation.shared.utils import bound_graphic_override_criteria, camel_to_snake, serialize_test_schema
 from code_generation.tapir.paths import tapir_paths
 from code_generation.official.paths import official_paths
-from code_generation.unified.api_generator.response_contract import reachable_response_schema
+from code_generation.unified.api_generator.response_contract import ordinary_execution_result, reachable_response_schema
 
 MODEL_MAP = {
     "tapir": {"commands": tapir_commands, "types": tapir_types},
@@ -177,6 +177,11 @@ class TestGenerator:
                 execution_result = {"$ref": "#/$defs/ExecutionResult"}
                 response_override = execution_result
                 if alias_prop:
+                    item = ordinary_execution_result(self._get_model_object(result_model_name, source))
+                    if item != tapir_types.ExecutionResult:
+                        execution_result = {
+                            "oneOf": [{"$ref": f"#/$defs/{branch.__name__}"} for branch in get_args(item)]
+                        }
                     response_override = {
                         "type": "object",
                         "properties": {alias_prop: {"type": "array", "items": execution_result}},

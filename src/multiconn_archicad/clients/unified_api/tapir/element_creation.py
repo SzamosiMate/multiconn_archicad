@@ -70,6 +70,8 @@ from multiconn_archicad.models.tapir.commands import (
     CreateStairsResult,
     CreateTextsParameters,
     CreateTextsResult,
+    CreateWallEndsParameters,
+    CreateWallEndsResult,
     CreateWallThicknessDimensionsParameters,
     CreateWallThicknessDimensionsResult,
     CreateWallsParameters,
@@ -80,45 +82,45 @@ from multiconn_archicad.models.tapir.commands import (
     CreateZonesResult,
 )
 from multiconn_archicad.models.tapir.types import (
-    AngleDimensionData,
-    ArcData,
-    AssociativeDimensionData,
-    AssociativeDimensionOnSectionData,
-    BeamData,
-    CircleData,
-    ColumnData,
-    CurtainWallData,
+    AngleDimensionCreationData,
+    ArcCreationData,
+    AssociativeDimensionCreationData,
+    AssociativeDimensionOnSectionCreationData,
+    BeamCreationData,
+    CircleCreationData,
+    ColumnCreationData,
+    CurtainWallCreationData,
     DatabaseId,
-    DoorData,
     ElementIdArrayItem,
     ErrorItem,
-    GridElementData,
-    HatchData,
-    HotspotData,
-    LabelData,
-    LampData,
-    LevelDimensionData,
-    LineElementData,
-    MeshData,
-    MorphData,
-    ObjectData,
-    OpeningData,
-    PictureData,
-    PolylineData,
-    RadialDimensionData,
-    RailingData,
-    RailingFromPolylineData,
-    RoofData,
-    ShellData,
-    SkylightData,
-    SlabData,
-    SplineData,
-    StairData,
-    TextData,
-    WallData,
-    WallThicknessDimensionData,
-    WindowData,
-    ZoneData,
+    GridElementCreationData,
+    HatchCreationData,
+    HotspotCreationData,
+    LabelCreationData,
+    LampCreationData,
+    LevelDimensionCreationData,
+    LineElementCreationData,
+    MeshCreationData,
+    MorphCreationData,
+    ObjectCreationData,
+    OpeningCreationData,
+    PictureCreationData,
+    PolylineCreationData,
+    RadialDimensionCreationData,
+    RailingCreationData,
+    RailingFromPolylineCreationData,
+    RoofCreationData,
+    ShellCreationData,
+    SkylightCreationData,
+    SlabCreationData,
+    SplineCreationData,
+    StairCreationData,
+    TextCreationData,
+    WallCreationData,
+    WallEndCreationData,
+    WallThicknessDimensionCreationData,
+    WindowDoorCreationData,
+    ZoneCreationData,
 )
 
 if TYPE_CHECKING:
@@ -130,7 +132,7 @@ class ElementCreationCommands:
         self._core = core
 
     def create_angle_dimensions(
-        self, angle_dimensions_data: list[AngleDimensionData], database_id: DatabaseId | None = None
+        self, angle_dimensions_data: list[AngleDimensionCreationData], database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Angle Dimension elements (the Angle Dimension tool) measuring the angle between
@@ -145,16 +147,16 @@ class ElementCreationCommands:
         GetDetailsOfElements returns their lines, arc, measured angle and settings.
 
         Args:
-            angle_dimensions_data (list[AngleDimensionData]): Array of data to create Angle
-                Dimensions (the Angle Dimension tool). They are created in the current database
-                (the floor plan, or the section, elevation, interior elevation, worksheet or
-                detail whose window is active), or in the one given by databaseId.
+            angle_dimensions_data (list[AngleDimensionCreationData]): Array of data to create
+                Angle Dimensions (the Angle Dimension tool). They are created in the current
+                database (the floor plan, or the section, elevation, interior elevation,
+                worksheet or detail whose window is active), or in the one given by databaseId.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 section, an elevation, a worksheet or a detail (see GetDatabases). The front
                 window stays as it is: a worksheet or detail whose window was never opened is
-                opened once on Archicad 27 and later, and the front window is brought back.
-                Without it the elements are created in the current database. If Archicad cannot
-                switch to it, nothing is created and the call fails.
+                opened once, and the front window is brought back. Without it the elements are
+                created in the current database. If Archicad cannot switch to it, nothing is
+                created and the call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -177,20 +179,20 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_arcs(
-        self, arcs_data: list[ArcData], *, database_id: DatabaseId | None = None
+        self, arcs_data: list[ArcCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Arc elements based on the given parameters.
 
         Args:
-            arcs_data (list[ArcData]): Array of data to create Arcs.
+            arcs_data (list[ArcCreationData]): Array of data to create Arcs.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -213,7 +215,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_associative_dimensions(
-        self, dimensions_data: list[AssociativeDimensionData]
+        self, dimensions_data: list[AssociativeDimensionCreationData]
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates associative dimensions from explicit witness point references: linear by
@@ -227,7 +229,7 @@ class ElementCreationCommands:
         named and is deleted again.
 
         Args:
-            dimensions_data (list[AssociativeDimensionData])
+            dimensions_data (list[AssociativeDimensionCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -249,7 +251,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_associative_dimensions_on_section(
-        self, dimensions_data: list[AssociativeDimensionOnSectionData]
+        self, dimensions_data: list[AssociativeDimensionOnSectionCreationData]
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates associative dimensions on section elements using common wall, slab, beam,
@@ -263,7 +265,7 @@ class ElementCreationCommands:
         OpeningEdges preset places fixed points at their edges instead.
 
         Args:
-            dimensions_data (list[AssociativeDimensionOnSectionData])
+            dimensions_data (list[AssociativeDimensionOnSectionCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -284,7 +286,7 @@ class ElementCreationCommands:
         validated_response = CreateAssociativeDimensionsOnSectionResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_beams(self, beams_data: list[BeamData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_beams(self, beams_data: list[BeamCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Beam elements based on the given parameters. Takes the same cut fill pens, cover
         fill and holes as ModifyBeams, besides the position, shape, slant and cross section;
@@ -295,7 +297,7 @@ class ElementCreationCommands:
         command: the cut fill pens before Archicad 27.
 
         Args:
-            beams_data (list[BeamData])
+            beams_data (list[BeamCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -317,20 +319,20 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_circles(
-        self, circles_data: list[CircleData], *, database_id: DatabaseId | None = None
+        self, circles_data: list[CircleCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Circle elements based on the given parameters.
 
         Args:
-            circles_data (list[CircleData]): Array of data to create Circles.
+            circles_data (list[CircleCreationData]): Array of data to create Circles.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -352,7 +354,7 @@ class ElementCreationCommands:
         validated_response = CreateCirclesResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_columns(self, columns_data: list[ColumnData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_columns(self, columns_data: list[ColumnCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Column elements based on the given parameters. Takes the same cut fill pens and
         cover fill as ModifyColumns, besides the position, size, top link (relativeTopStory,
@@ -363,7 +365,7 @@ class ElementCreationCommands:
         written by either command: the cut fill pens before Archicad 27.
 
         Args:
-            columns_data (list[ColumnData]): Array of data to create Columns.
+            columns_data (list[ColumnCreationData]): Array of data to create Columns.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -384,14 +386,18 @@ class ElementCreationCommands:
         validated_response = CreateColumnsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_curtain_walls(self, curtain_walls_data: list[CurtainWallData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_curtain_walls(
+        self, curtain_walls_data: list[CurtainWallCreationData]
+    ) -> list[ElementIdArrayItem | ErrorItem]:
         """
-        Creates Curtain Wall elements along a reference polyline with a column (primary) and row
-        (secondary) pattern. The frame and panel classes come from the favorite or from the
-        Curtain Wall tool defaults; the pattern cells can assign them to the grid.
+        Creates Curtain Wall elements along a reference polyline of straight and curved (arcs)
+        segments with a column (primary) and row (secondary) pattern. The frame and panel
+        classes come from the favorite or from the Curtain Wall tool defaults; the pattern cells
+        can assign them to the grid.
 
         Args:
-            curtain_walls_data (list[CurtainWallData]): Array of data to create Curtain Walls.
+            curtain_walls_data (list[CurtainWallCreationData]): Array of data to create Curtain
+                Walls.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -412,12 +418,12 @@ class ElementCreationCommands:
         validated_response = CreateCurtainWallsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_doors(self, doors_data: list[DoorData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_doors(self, doors_data: list[WindowDoorCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Door elements in host walls based on the given parameters.
 
         Args:
-            doors_data (list[DoorData])
+            doors_data (list[WindowDoorCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -438,13 +444,13 @@ class ElementCreationCommands:
         validated_response = CreateDoorsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_grid_elements(self, grid_elements: list[GridElementData]) -> CreateGridElementsResult:
+    def create_grid_elements(self, grid_elements: list[GridElementCreationData]) -> CreateGridElementsResult:
         """
         Creates grid elements, the elements the Grid Tool places, from begin and end
         coordinates, with optional story, layer and GDL parameters. Needs Archicad 26 or later.
 
         Args:
-            grid_elements (list[GridElementData])
+            grid_elements (list[GridElementCreationData])
 
         Returns:
             CreateGridElementsResult
@@ -466,7 +472,7 @@ class ElementCreationCommands:
         return validated_response
 
     def create_hatches(
-        self, hatches_data: list[HatchData], *, database_id: DatabaseId | None = None
+        self, hatches_data: list[HatchCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Hatch elements based on the given parameters. A hatch can have holes, in the
@@ -476,16 +482,16 @@ class ElementCreationCommands:
         in the same call.
 
         Args:
-            hatches_data (list[HatchData]): Array of data to create Hatches. The settings left
-                out come from the Fill tool defaults, or from the favorite given by
-                favoriteName.
+            hatches_data (list[HatchCreationData]): Array of data to create Hatches. The
+                settings left out come from the Fill tool defaults, or from the favorite given
+                by favoriteName.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -508,20 +514,20 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_hotspots(
-        self, hotspots_data: list[HotspotData], *, database_id: DatabaseId | None = None
+        self, hotspots_data: list[HotspotCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Hotspot elements based on the given parameters.
 
         Args:
-            hotspots_data (list[HotspotData]): Array of data to create Hotspots.
+            hotspots_data (list[HotspotCreationData]): Array of data to create Hotspots.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -544,7 +550,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_labels(
-        self, labels_data: list[LabelData], *, database_id: DatabaseId | None = None
+        self, labels_data: list[LabelCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Label elements based on the given parameters, optionally on a given layer. A
@@ -557,14 +563,14 @@ class ElementCreationCommands:
         position.
 
         Args:
-            labels_data (list[LabelData]): Array of data to create Labels.
+            labels_data (list[LabelCreationData]): Array of data to create Labels.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -587,7 +593,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_lamps(
-        self, lamps_data: list[LampData], *, database_id: DatabaseId | None = None
+        self, lamps_data: list[LampCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Lamp elements based on the given parameters. A library part named in
@@ -597,15 +603,15 @@ class ElementCreationCommands:
         lamps are placed in that database, e.g. a worksheet, instead of the current one.
 
         Args:
-            lamps_data (list[LampData]): Array of data to create Lamps.
+            lamps_data (list[LampCreationData]): Array of data to create Lamps.
             database_id (DatabaseId | None): Optional database to place the elements in, e.g. a
                 worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and
                 CreateDetails return), for a legend of symbols. The front window stays as it is:
-                a worksheet or detail whose window was never opened is opened once on Archicad
-                27 and later, and the front window is brought back. Without it the elements are
-                placed in the current database, or on the floor plan when the current database
-                is a section, an elevation, an interior elevation or a 3D Document. If Archicad
-                cannot switch to it, nothing is created and the call fails.
+                a worksheet or detail whose window was never opened is opened once, and the
+                front window is brought back. Without it the elements are placed in the current
+                database, or on the floor plan when the current database is a section, an
+                elevation, an interior elevation or a 3D Document. If Archicad cannot switch to
+                it, nothing is created and the call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -628,7 +634,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_level_dimensions(
-        self, level_dimensions_data: list[LevelDimensionData], *, database_id: DatabaseId | None = None
+        self, level_dimensions_data: list[LevelDimensionCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Level Dimension elements (the Level Dimension tool) based on the given
@@ -642,21 +648,21 @@ class ElementCreationCommands:
         settings named and is deleted again.
 
         Args:
-            level_dimensions_data (list[LevelDimensionData]): Array of data to create Level
-                Dimensions (the Level Dimension tool). They are created in the current database
-                (the floor plan, or the worksheet or detail whose window is active; from the 3D
-                window on the floor plan), or in the one given by databaseId. Archicad has no
-                Level Dimensions in sections, elevations, interior elevations, 3D Documents and
-                layouts: with one of those current or given, nothing is created and the call
-                fails.
+            level_dimensions_data (list[LevelDimensionCreationData]): Array of data to create
+                Level Dimensions (the Level Dimension tool). They are created in the current
+                database (the floor plan, or the worksheet or detail whose window is active;
+                from the 3D window on the floor plan), or in the one given by databaseId.
+                Archicad has no Level Dimensions in sections, elevations, interior elevations,
+                3D Documents and layouts: with one of those current or given, nothing is created
+                and the call fails.
             database_id (DatabaseId | None): Optional database to create the elements in: the
                 floor plan, a worksheet or a detail (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, or it is a
-                database without Level Dimensions (a section, an elevation, a 3D Document, a
-                layout), nothing is created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, or it is a database without Level
+                Dimensions (a section, an elevation, a 3D Document, a layout), nothing is
+                created and the call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -679,20 +685,20 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_line_elements(
-        self, lines_data: list[LineElementData], *, database_id: DatabaseId | None = None
+        self, lines_data: list[LineElementCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Line elements based on the given parameters.
 
         Args:
-            lines_data (list[LineElementData]): Array of data to create Lines.
+            lines_data (list[LineElementCreationData]): Array of data to create Lines.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -714,12 +720,12 @@ class ElementCreationCommands:
         validated_response = CreateLineElementsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_meshes(self, meshes_data: list[MeshData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_meshes(self, meshes_data: list[MeshCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Mesh elements based on the given parameters.
 
         Args:
-            meshes_data (list[MeshData]): Array of data to create Meshes.
+            meshes_data (list[MeshCreationData]): Array of data to create Meshes.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -740,14 +746,14 @@ class ElementCreationCommands:
         validated_response = CreateMeshesResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_morphs(self, morphs_data: list[MorphData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_morphs(self, morphs_data: list[MorphCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Morph elements from simple box definitions or arbitrary bodies. Each item may
         name a favorite (favoriteName) to start from, a layer (layerIndex) and an Element ID
         (id); the given geometry and floor are kept.
 
         Args:
-            morphs_data (list[MorphData])
+            morphs_data (list[MorphCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -769,7 +775,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_objects(
-        self, objects_data: list[ObjectData], *, database_id: DatabaseId | None = None
+        self, objects_data: list[ObjectCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Object elements based on the given parameters. A library part named in
@@ -779,15 +785,15 @@ class ElementCreationCommands:
         objects are placed in that database, e.g. a worksheet, instead of the current one.
 
         Args:
-            objects_data (list[ObjectData]): Array of data to create Objects.
+            objects_data (list[ObjectCreationData]): Array of data to create Objects.
             database_id (DatabaseId | None): Optional database to place the elements in, e.g. a
                 worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and
                 CreateDetails return), for a legend of symbols. The front window stays as it is:
-                a worksheet or detail whose window was never opened is opened once on Archicad
-                27 and later, and the front window is brought back. Without it the elements are
-                placed in the current database, or on the floor plan when the current database
-                is a section, an elevation, an interior elevation or a 3D Document. If Archicad
-                cannot switch to it, nothing is created and the call fails.
+                a worksheet or detail whose window was never opened is opened once, and the
+                front window is brought back. Without it the elements are placed in the current
+                database, or on the floor plan when the current database is a section, an
+                elevation, an interior elevation or a 3D Document. If Archicad cannot switch to
+                it, nothing is created and the call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -809,12 +815,12 @@ class ElementCreationCommands:
         validated_response = CreateObjectsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_openings(self, openings_data: list[OpeningData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_openings(self, openings_data: list[OpeningCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Opening elements in the given host elements.
 
         Args:
-            openings_data (list[OpeningData])
+            openings_data (list[OpeningCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -836,7 +842,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_pictures(
-        self, pictures_data: list[PictureData], database_id: DatabaseId | None = None
+        self, pictures_data: list[PictureCreationData], database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Picture elements from PNG, JPEG, GIF, TIFF or BMP images, given as a file path
@@ -848,14 +854,14 @@ class ElementCreationCommands:
         picture.
 
         Args:
-            pictures_data (list[PictureData]): Array of data to create Pictures.
+            pictures_data (list[PictureCreationData]): Array of data to create Pictures.
             database_id (DatabaseId | None): Optional database to create the pictures in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the pictures are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the pictures are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -878,22 +884,22 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_polylines(
-        self, polylines_data: list[PolylineData], *, database_id: DatabaseId | None = None
+        self, polylines_data: list[PolylineCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Polyline elements based on the given parameters.
 
         Args:
-            polylines_data (list[PolylineData]): Array of data to create Polylines. The settings
-                left out come from the Polyline tool defaults, or from the favorite given by
-                favoriteName.
+            polylines_data (list[PolylineCreationData]): Array of data to create Polylines. The
+                settings left out come from the Polyline tool defaults, or from the favorite
+                given by favoriteName.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -916,7 +922,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_radial_dimensions(
-        self, radial_dimensions_data: list[RadialDimensionData], database_id: DatabaseId | None = None
+        self, radial_dimensions_data: list[RadialDimensionCreationData], database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an
@@ -938,17 +944,17 @@ class ElementCreationCommands:
         base point, owner element and settings.
 
         Args:
-            radial_dimensions_data (list[RadialDimensionData]): Array of data to create Radial
-                Dimensions (the Radial Dimension tool), each measuring the radius of an arc, a
-                circle or a curved wall. They are created in the current database (the floor
-                plan, or the worksheet or detail whose window is active), or in the one given by
-                databaseId, which must hold the measured element.
+            radial_dimensions_data (list[RadialDimensionCreationData]): Array of data to create
+                Radial Dimensions (the Radial Dimension tool), each measuring the radius of an
+                arc, a circle or a curved wall. They are created in the current database (the
+                floor plan, or the worksheet or detail whose window is active), or in the one
+                given by databaseId, which must hold the measured element.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet or a detail (see GetDatabases), which must hold the measured elements.
                 The front window stays as it is: a worksheet or detail whose window was never
-                opened is opened once on Archicad 27 and later, and the front window is brought
-                back. Without it the elements are created in the current database. If Archicad
-                cannot switch to it, nothing is created and the call fails.
+                opened is opened once, and the front window is brought back. Without it the
+                elements are created in the current database. If Archicad cannot switch to it,
+                nothing is created and the call fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -970,7 +976,7 @@ class ElementCreationCommands:
         validated_response = CreateRadialDimensionsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_railings(self, railings_data: list[RailingData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_railings(self, railings_data: list[RailingCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Railing elements along a reference polyline. Posts, rails, handrails, toprails,
         panels and balusters come from the favorite, from an existing railing
@@ -978,7 +984,7 @@ class ElementCreationCommands:
         vertex and one segment per pair of consecutive vertices.
 
         Args:
-            railings_data (list[RailingData]): Array of data to create Railings.
+            railings_data (list[RailingCreationData]): Array of data to create Railings.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1000,7 +1006,7 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_railings_from_polyline(
-        self, railings_data: list[RailingFromPolylineData]
+        self, railings_data: list[RailingFromPolylineCreationData]
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Railing elements along a 3D reference polyline: each node has its own elevation
@@ -1008,7 +1014,8 @@ class ElementCreationCommands:
         from the favorite or from the Railing tool defaults.
 
         Args:
-            railings_data (list[RailingFromPolylineData]): Array of data to create Railings.
+            railings_data (list[RailingFromPolylineCreationData]): Array of data to create
+                Railings.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1029,7 +1036,7 @@ class ElementCreationCommands:
         validated_response = CreateRailingsFromPolylineResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_roofs(self, roofs_data: list[RoofData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_roofs(self, roofs_data: list[RoofCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Roof elements based on footprint, level and roof profile data. Creates a multi-
         plane roof by default; pass 'pivotLine' (and optionally 'angle') to create a single-
@@ -1038,7 +1045,7 @@ class ElementCreationCommands:
         takes them.
 
         Args:
-            roofs_data (list[RoofData])
+            roofs_data (list[RoofCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1059,13 +1066,13 @@ class ElementCreationCommands:
         validated_response = CreateRoofsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_shells(self, shells_data: list[ShellData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_shells(self, shells_data: list[ShellCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates extruded, revolved and ruled Shell elements from profile polylines, with
         thickness, structure, an optional clipping contour and holes.
 
         Args:
-            shells_data (list[ShellData]): Array of data to create Shells.
+            shells_data (list[ShellCreationData]): Array of data to create Shells.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1086,7 +1093,7 @@ class ElementCreationCommands:
         validated_response = CreateShellsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_skylights(self, skylights_data: list[SkylightData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_skylights(self, skylights_data: list[SkylightCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Skylight elements with a roof or shell owner and a floor plan anchor position.
         It takes the same settings as ModifySkylights (anchor point, fix mode, width, height,
@@ -1096,7 +1103,7 @@ class ElementCreationCommands:
         handled by Archicad and has not yet been verified for this command.
 
         Args:
-            skylights_data (list[SkylightData]): Array of data to create Skylights.
+            skylights_data (list[SkylightCreationData]): Array of data to create Skylights.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1117,7 +1124,7 @@ class ElementCreationCommands:
         validated_response = CreateSkylightsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_slabs(self, slabs_data: list[SlabData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_slabs(self, slabs_data: list[SlabCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Slab elements based on the given parameters. Takes the same surfaces (top, side,
         bottom), cut fill pens, floor fill and floor plan and section display (contour, section
@@ -1130,7 +1137,7 @@ class ElementCreationCommands:
         the type through the API.
 
         Args:
-            slabs_data (list[SlabData]): Array of data to create Slabs.
+            slabs_data (list[SlabCreationData]): Array of data to create Slabs.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1152,22 +1159,22 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_splines(
-        self, splines_data: list[SplineData], *, database_id: DatabaseId | None = None
+        self, splines_data: list[SplineCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Spline elements based on the given parameters.
 
         Args:
-            splines_data (list[SplineData]): Array of data to create Splines. Only auto-smoothed
-                curves are supported (bezier handle positions are calculated automatically by
-                Archicad from the point positions).
+            splines_data (list[SplineCreationData]): Array of data to create Splines. A spline
+                given bezierHandles keeps those handles at its points; without them Archicad
+                smooths the curve itself from the point positions.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1189,7 +1196,7 @@ class ElementCreationCommands:
         validated_response = CreateSplinesResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_stairs(self, stairs_data: list[StairData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_stairs(self, stairs_data: list[StairCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Stair elements based on the given baseline and parameters, optionally with the
         segment type of each baseline edge and the turn at each baseline point (landings and
@@ -1211,7 +1218,7 @@ class ElementCreationCommands:
         that says so.
 
         Args:
-            stairs_data (list[StairData]): Array of data to create Stair elements.
+            stairs_data (list[StairCreationData]): Array of data to create Stair elements.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1233,20 +1240,20 @@ class ElementCreationCommands:
         return validated_response.elements
 
     def create_texts(
-        self, texts_data: list[TextData], *, database_id: DatabaseId | None = None
+        self, texts_data: list[TextCreationData], *, database_id: DatabaseId | None = None
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates standalone Text elements based on the given parameters.
 
         Args:
-            texts_data (list[TextData]): Array of data to create Texts.
+            texts_data (list[TextCreationData]): Array of data to create Texts.
             database_id (DatabaseId | None): Optional database to create the elements in, e.g. a
                 worksheet, a detail or a layout (see GetDatabases, or the databaseId
                 CreateWorksheets and CreateDetails return). The front window stays as it is: a
-                worksheet or detail whose window was never opened is opened once on Archicad 27
-                and later, and the front window is brought back. Without it the elements are
-                created in the current database. If Archicad cannot switch to it, nothing is
-                created and the call fails.
+                worksheet or detail whose window was never opened is opened once, and the front
+                window is brought back. Without it the elements are created in the current
+                database. If Archicad cannot switch to it, nothing is created and the call
+                fails.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1268,14 +1275,45 @@ class ElementCreationCommands:
         validated_response = CreateTextsResult.model_validate(response_dict)
         return validated_response.elements
 
+    def create_wall_ends(self, wall_ends_data: list[WallEndCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
+        """
+        Places wall ends at the beginning or the end of straight walls: with the settings of the
+        Wall End tool, or with the library part and the GDL parameters given. A wall end is as
+        high as its wall, whatever height the tool has, and is on the layer of its wall. Curved
+        and polygonal walls, and an end that has a wall end already, are refused. Wall ends are
+        Window elements: GetConnectedElements lists them for a wall, ChangeLibraryPartOfElements
+        and SetGDLParametersOfElements change them.
+
+        Args:
+            wall_ends_data (list[WallEndCreationData]): The wall ends to place.
+
+        Returns:
+            list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "wallEndsData": wall_ends_data,
+        }
+        validated_params = CreateWallEndsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "CreateWallEnds",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = CreateWallEndsResult.model_validate(response_dict)
+        return validated_response.elements
+
     def create_wall_thickness_dimensions(
-        self, dimensions_data: list[WallThicknessDimensionData]
+        self, dimensions_data: list[WallThicknessDimensionCreationData]
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates associative wall thickness dimensions for the given walls.
 
         Args:
-            dimensions_data (list[WallThicknessDimensionData])
+            dimensions_data (list[WallThicknessDimensionCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1296,7 +1334,7 @@ class ElementCreationCommands:
         validated_response = CreateWallThicknessDimensionsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_walls(self, walls_data: list[WallData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_walls(self, walls_data: list[WallCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Wall elements based on the given parameters. Takes the same wall settings as
         ModifyWalls, applied by the same code, including geometryType (Straight or Trapezoid,
@@ -1310,7 +1348,7 @@ class ElementCreationCommands:
         'Home story only' and 'All relevant stories'.
 
         Args:
-            walls_data (list[WallData])
+            walls_data (list[WallCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1331,12 +1369,12 @@ class ElementCreationCommands:
         validated_response = CreateWallsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_windows(self, windows_data: list[WindowData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_windows(self, windows_data: list[WindowDoorCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Window elements in host walls based on the given parameters.
 
         Args:
-            windows_data (list[WindowData])
+            windows_data (list[WindowDoorCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -1357,7 +1395,7 @@ class ElementCreationCommands:
         validated_response = CreateWindowsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_zones(self, zones_data: list[ZoneData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_zones(self, zones_data: list[ZoneCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Zone elements based on the given parameters. Takes the same zone settings as
         ModifyZones (name, number, category, zone stamp, stamp pen, levels, letter size
@@ -1369,7 +1407,7 @@ class ElementCreationCommands:
         true.
 
         Args:
-            zones_data (list[ZoneData]): Array of data to create Zones.
+            zones_data (list[ZoneCreationData]): Array of data to create Zones.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.

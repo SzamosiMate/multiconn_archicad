@@ -149,6 +149,7 @@ from multiconn_archicad.models.tapir.commands import (
     ShowElementsIn3DParameters,
     StoreViewSettingsParameters,
     UpdateDrawingsParameters,
+    UpdateDrawingsResult,
     ZoomToElementsParameters,
 )
 from multiconn_archicad.models.tapir.types import (
@@ -157,17 +158,17 @@ from multiconn_archicad.models.tapir.types import (
     ActiveGraphicalOverrideCombinationByName,
     ActiveRenovationFilterById,
     ActiveRenovationFilterByName,
-    AddOnViewpointData,
+    AddOnViewpointCreationData,
     AddOnViewpointDetails,
     AddOnViewpointId,
     AddOnViewpointIdArrayItem,
     AddOnViewpointModificationData,
     AttributeId,
     AxonometricProjectionSettings,
-    CameraData,
+    CameraCreationData,
     CameraModificationData,
     CameraSet,
-    CameraSetData,
+    CameraSetCreationData,
     CameraSetIdArrayItem,
     CameraSetModificationData,
     ChangedLayoutSubset,
@@ -180,31 +181,32 @@ from multiconn_archicad.models.tapir.types import (
     DatabaseId,
     DatabaseIdArrayItem,
     DatabaseType,
-    DetailData,
-    DetailMarkerData,
     DetailMarkersWithDetail,
+    DetailWorksheetCreationData,
+    DetailWorksheetMarkerCreationData,
     Document3DAttributeOptions,
     Document3DBoundaryDisplay,
-    Document3DData,
+    Document3DCreationData,
     Document3DPlanConnection,
     Document3DSettings,
     DrawingContentBox,
-    DrawingData,
+    DrawingCreationData,
     DrawingNumberingGridLine,
     DrawingsWithNewLink,
     ElementIdArrayItem,
     ElementType,
-    ElevationData,
+    ElevationCreationData,
     ErrorItem,
     FailedExecutionResult,
     Filter3DSettings,
     GridSettings,
     InteriorElevationData,
     InteriorElevationWithDetails,
-    LayoutData,
+    LayoutCreationData,
     LayoutDatabaseId,
-    LayoutSetting,
-    LayoutSettingsData,
+    LayoutSettings,
+    LayoutSettingsModificationData,
+    LayoutSubsetCreationData,
     LayoutSubsetSettings,
     LayoutSubsetSettingsChange,
     ModelViewOption,
@@ -223,20 +225,18 @@ from multiconn_archicad.models.tapir.types import (
     PerspectiveProjectionSettings,
     PublisherSet,
     ScheduleSummary,
-    SectionData,
+    SectionCreationData,
     SectionElevationDetails,
     SectionOrElevationDetailsUpdate,
     SectionsWithDetail,
     Style3DDetails,
-    SubsetData,
     SuccessfulExecutionResult,
     ViewCloneData,
-    ViewData,
+    ViewCreationData,
     ViewOptionsUpdate,
     ViewSettings,
     ViewTransformations,
-    WorksheetData,
-    WorksheetMarkerData,
+    WouldDeleteExecutionResult,
     Zoom,
 )
 
@@ -352,11 +352,12 @@ class NavigatorCommands:
         """
         Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style,
         start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value.
-        The Archicad API can neither change the settings of a subset nor delete one, so a new
-        subset is created with the changed settings right after the old one, and the old one's
-        layouts and subsets are moved into it in their order; when a move fails, the ones moved
-        before are moved back. The old subset is left empty, and its id is returned with the new
-        one's: delete it in Archicad. These navigator functions are not undoable.
+        The Archicad API cannot change the settings of a subset, so a new subset is created with
+        the changed settings right after the old one, and the old one's layouts and subsets are
+        moved into it in their order; when a move fails, the ones moved before are moved back.
+        The old subset is left empty, and its id is returned with the new one's: delete it with
+        DeleteNavigatorItems (from Archicad 29 on) or in Archicad. These navigator functions are
+        not undoable.
 
         Args:
             subsets (list[LayoutSubsetSettingsChange]): The Layout Book subsets to change, each
@@ -412,7 +413,7 @@ class NavigatorCommands:
         validated_response = CloneProjectMapItemToViewMapResult.model_validate(response_dict)
         return validated_response.navigatorItems
 
-    def create_3d_documents(self, documents_data: list[Document3DData]) -> list[CreatedDatabase | ErrorItem]:
+    def create_3d_documents(self, documents_data: list[Document3DCreationData]) -> list[CreatedDatabase | ErrorItem]:
         """
         Creates 3D Documents with the given names and reference IDs, in the Project Map's 3D
         Documents folder. Archicad gives each its starting settings; Get3DDocumentSettings reads
@@ -420,7 +421,7 @@ class NavigatorCommands:
         and the Project Map navigatorItemId of each new 3D Document.
 
         Args:
-            documents_data (list[Document3DData]): One item per new 3D Document.
+            documents_data (list[Document3DCreationData]): One item per new 3D Document.
 
         Returns:
             list[CreatedDatabase | ErrorItem]: One item per input item, in the same order.
@@ -471,7 +472,7 @@ class NavigatorCommands:
         return validated_response.executionResults
 
     def create_add_on_viewpoints(
-        self, viewpoints: list[AddOnViewpointData]
+        self, viewpoints: list[AddOnViewpointCreationData]
     ) -> list[AddOnViewpointIdArrayItem | ErrorItem]:
         """
         Creates add-on viewpoint roots, groups and leaf nodes in the Project Map, with their ID,
@@ -481,9 +482,9 @@ class NavigatorCommands:
         be created in a Teamwork project. Available from Archicad 27.
 
         Args:
-            viewpoints (list[AddOnViewpointData]): The add-on viewpoint items to create. The
-                identifier of a new root or group is only known from the response, so create the
-                parents in an earlier call.
+            viewpoints (list[AddOnViewpointCreationData]): The add-on viewpoint items to create.
+                The identifier of a new root or group is only known from the response, so create
+                the parents in an earlier call.
 
         Returns:
             list[AddOnViewpointIdArrayItem | ErrorItem]: The identifier of each created item, in
@@ -505,15 +506,15 @@ class NavigatorCommands:
         validated_response = CreateAddOnViewpointsResult.model_validate(response_dict)
         return validated_response.viewpoints
 
-    def create_camera_sets(self, camera_sets: list[CameraSetData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_camera_sets(self, camera_sets: list[CameraSetCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates empty Camera Sets (camera paths) with the given names, and makes one the active
         Camera Set when isActive is true. Returns their element ids, which GetCameras lists as
         cameraSetElementId. Delete them with DeleteElements.
 
         Args:
-            camera_sets (list[CameraSetData]): The Camera Sets (camera paths) to create, each
-                empty: cameras are added to them later.
+            camera_sets (list[CameraSetCreationData]): The Camera Sets (camera paths) to create,
+                each empty: cameras are added to them later.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: The element ids of the new Camera Sets, in the
@@ -536,7 +537,7 @@ class NavigatorCommands:
         validated_response = CreateCameraSetsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_cameras(self, cameras: list[CameraData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_cameras(self, cameras: list[CameraCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates perspective cameras, each added at the end of the path of the given Camera Set,
         from the camera and target positions (with their heights) and optionally the view cone,
@@ -547,9 +548,9 @@ class NavigatorCommands:
         DeleteElements.
 
         Args:
-            cameras (list[CameraData]): The perspective cameras to create. Each is added at the
-                end of the path of its Camera Set, in the order of this list. The values not
-                given come from the Camera tool defaults.
+            cameras (list[CameraCreationData]): The perspective cameras to create. Each is added
+                at the end of the path of its Camera Set, in the order of this list. The values
+                not given come from the Camera tool defaults.
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: The element ids of the new cameras, in the
@@ -573,7 +574,7 @@ class NavigatorCommands:
         return validated_response.elements
 
     def create_detail_markers(
-        self, detail_markers_data: list[DetailMarkerData]
+        self, detail_markers_data: list[DetailWorksheetMarkerCreationData]
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Places Detail markers with their clip polygon in the current floor plan, section or
@@ -581,7 +582,7 @@ class NavigatorCommands:
         reads them back.
 
         Args:
-            detail_markers_data (list[DetailMarkerData])
+            detail_markers_data (list[DetailWorksheetMarkerCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -602,13 +603,13 @@ class NavigatorCommands:
         validated_response = CreateDetailMarkersResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_details(self, details_data: list[DetailData]) -> list[CreatedDatabase | ErrorItem]:
+    def create_details(self, details_data: list[DetailWorksheetCreationData]) -> list[CreatedDatabase | ErrorItem]:
         """
         Creates independent Detail databases. Returns the databaseId and the Project Map
         navigatorItemId of each new detail.
 
         Args:
-            details_data (list[DetailData])
+            details_data (list[DetailWorksheetCreationData])
 
         Returns:
             list[CreatedDatabase | ErrorItem]: One item per input item, in the same order.
@@ -629,12 +630,14 @@ class NavigatorCommands:
         validated_response = CreateDetailsResult.model_validate(response_dict)
         return validated_response.databases
 
-    def create_drawings(self, drawings_data: list[DrawingData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_drawings(self, drawings_data: list[DrawingCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
-        Creates Drawing elements on the specified or active layout from navigator items.
+        Creates Drawing elements on the specified or active layout from navigator items. A
+        layout given by layoutDatabaseId need not be opened first, and the front window stays as
+        it was. The Drawings of each layout are one undo step.
 
         Args:
-            drawings_data (list[DrawingData])
+            drawings_data (list[DrawingCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -655,13 +658,13 @@ class NavigatorCommands:
         validated_response = CreateDrawingsResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_elevations(self, elevations_data: list[ElevationData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_elevations(self, elevations_data: list[ElevationCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Elevation elements on the floor plan. The floor plan must be the active window:
         creation fails while a Section or Elevation window is active.
 
         Args:
-            elevations_data (list[ElevationData])
+            elevations_data (list[ElevationCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -717,7 +720,7 @@ class NavigatorCommands:
         return validated_response.elements
 
     def create_layout(
-        self, layouts_data: list[LayoutData]
+        self, layouts_data: list[LayoutCreationData]
     ) -> list[CreatedLayoutWithPlacementError | DatabaseIdArrayItem | ErrorItem]:
         """
         Creates Layouts and their backing master layouts. Archicad inserts a new layout at the
@@ -728,7 +731,7 @@ class NavigatorCommands:
         be placed is returned with both its databaseId and the error.
 
         Args:
-            layouts_data (list[LayoutData])
+            layouts_data (list[LayoutCreationData])
 
         Returns:
             list[CreatedLayoutWithPlacementError | DatabaseIdArrayItem | ErrorItem]
@@ -749,12 +752,14 @@ class NavigatorCommands:
         validated_response = CreateLayoutResult.model_validate(response_dict)
         return validated_response.databases
 
-    def create_layout_subset(self, subsets_data: list[SubsetData]) -> list[ErrorItem | NavigatorItemIdArrayItem]:
+    def create_layout_subset(
+        self, subsets_data: list[LayoutSubsetCreationData]
+    ) -> list[ErrorItem | NavigatorItemIdArrayItem]:
         """
         Creates Layout Book subsets.
 
         Args:
-            subsets_data (list[SubsetData])
+            subsets_data (list[LayoutSubsetCreationData])
 
         Returns:
             list[ErrorItem | NavigatorItemIdArrayItem]
@@ -775,7 +780,7 @@ class NavigatorCommands:
         validated_response = CreateLayoutSubsetResult.model_validate(response_dict)
         return validated_response.navigatorItems
 
-    def create_sections(self, sections_data: list[SectionData]) -> list[ElementIdArrayItem | ErrorItem]:
+    def create_sections(self, sections_data: list[SectionCreationData]) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Section elements on the floor plan, from any window. A section line is straight
         (startCoordinate, endCoordinate) or staggered (mainCoordinates, an even number of
@@ -784,7 +789,7 @@ class NavigatorCommands:
         geometry of existing sections back.
 
         Args:
-            sections_data (list[SectionData])
+            sections_data (list[SectionCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -836,14 +841,16 @@ class NavigatorCommands:
         validated_response = CreateViewMapFolderResult.model_validate(response_dict)
         return validated_response.navigatorItemId
 
-    def create_views_in_view_map(self, views_data: list[ViewData]) -> list[ErrorItem | NavigatorItemIdArrayItem]:
+    def create_views_in_view_map(
+        self, views_data: list[ViewCreationData]
+    ) -> list[ErrorItem | NavigatorItemIdArrayItem]:
         """
         Creates independent (non-clone) navigator views in a specified View Map folder, by
         copying database and settings from source items.
 
         Args:
-            views_data (list[ViewData]): Array of views to create as independent (non-clone)
-                items in the View Map.
+            views_data (list[ViewCreationData]): Array of views to create as independent (non-
+                clone) items in the View Map.
 
         Returns:
             list[ErrorItem | NavigatorItemIdArrayItem]
@@ -865,7 +872,7 @@ class NavigatorCommands:
         return validated_response.navigatorItems
 
     def create_worksheet_markers(
-        self, worksheet_markers_data: list[WorksheetMarkerData]
+        self, worksheet_markers_data: list[DetailWorksheetMarkerCreationData]
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Places Worksheet markers with their clip polygon in the current floor plan, section or
@@ -873,7 +880,7 @@ class NavigatorCommands:
         GetDetailsOfElements reads them back.
 
         Args:
-            worksheet_markers_data (list[WorksheetMarkerData])
+            worksheet_markers_data (list[DetailWorksheetMarkerCreationData])
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -894,13 +901,15 @@ class NavigatorCommands:
         validated_response = CreateWorksheetMarkersResult.model_validate(response_dict)
         return validated_response.elements
 
-    def create_worksheets(self, worksheets_data: list[WorksheetData]) -> list[CreatedDatabase | ErrorItem]:
+    def create_worksheets(
+        self, worksheets_data: list[DetailWorksheetCreationData]
+    ) -> list[CreatedDatabase | ErrorItem]:
         """
         Creates independent Worksheet databases. Returns the databaseId and the Project Map
         navigatorItemId of each new worksheet.
 
         Args:
-            worksheets_data (list[WorksheetData])
+            worksheets_data (list[DetailWorksheetCreationData])
 
         Returns:
             list[CreatedDatabase | ErrorItem]: One item per input item, in the same order.
@@ -922,33 +931,47 @@ class NavigatorCommands:
         return validated_response.databases
 
     def delete_navigator_items(
-        self, navigator_item_ids: list[NavigatorItemIdArrayItem], *, dry_run: None | bool = None
-    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+        self,
+        navigator_item_ids: list[NavigatorItemIdArrayItem],
+        *,
+        dry_run: None | bool = None,
+        delete_subset_contents: None | bool = None,
+    ) -> list[FailedExecutionResult | SuccessfulExecutionResult | WouldDeleteExecutionResult]:
         """
         Deletes navigator items from the navigator tree: views and folders of the View Map,
-        layouts and master layouts of the Layout Book, and independent worksheets and details of
-        the Project Map. Layout subsets, View Map folders that are not empty, the other Project
-        Map items and marker-linked worksheets and details cannot be deleted; the failed
-        execution result says which case applies. An item that Archicad refuses to delete (in a
-        Teamwork project: it is not reserved or the user has no right to delete it) is reported
-        as a failed execution result. dryRun reports the result of the checks made before
-        deleting (item not found, layout subset, View Map folder that is not empty) without
-        deleting anything.
+        layouts, master layouts and subsets of the Layout Book, and independent worksheets and
+        details of the Project Map. A layout subset is deleted from Archicad 29 on, and only
+        when it is empty, unless deleteSubsetContents is true: then all the layouts and subsets
+        in it are deleted too. View Map folders that are not empty, the other Project Map items
+        and marker-linked worksheets and details cannot be deleted; the failed execution result
+        says which case applies. An item that Archicad refuses to delete (in a Teamwork project:
+        it is not reserved or the user has no right to delete it) is reported as a failed
+        execution result. When the layout to delete is the one in the front window, the floor
+        plan is opened first. dryRun reports the result of the checks made before deleting (item
+        not found, layout subset that is not empty, View Map folder that is not empty) without
+        deleting anything. Returns only executionResults. Use delete_navigator_items_result
+        instead for the complete response.
 
         Args:
             navigator_item_ids (list[NavigatorItemIdArrayItem]): A list of navigator item
                 identifiers.
-            dry_run (None | bool): If true, nothing is deleted: each execution result says what
-                the deletion would do for that item, from the checks made before deleting
-                (corrupt id, item not found, layout subset, View Map folder that is not empty).
-                Archicad can still refuse an item that passes them: a Project Map item other
-                than an independent worksheet, detail or viewpoint created by the Tapir Add-On,
-                a marker-linked worksheet or detail, or in a Teamwork project an item that is
-                not reserved. Default is false.
+            dry_run (None | bool): The checks are the ones made before deleting (corrupt id,
+                item not found, layout subset that is not empty while deleteSubsetContents is
+                false, View Map folder that is not empty). Archicad can still refuse an item
+                that passes them: a Project Map item other than an independent worksheet, detail
+                or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail,
+                or in a Teamwork project an item that is not reserved.
+            delete_subset_contents (None | bool): If true, a Layout Book subset that is not
+                empty is deleted together with all the layouts and subsets in it. If false, only
+                an empty subset is deleted, and one that is not empty gives a failed result that
+                says how many layouts and subsets it holds. Items of other types ignore it.
+                Default is false.
 
         Returns:
-            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
-                results.
+            list[FailedExecutionResult | SuccessfulExecutionResult |
+                WouldDeleteExecutionResult]: One result for each input navigator item, in the
+                order of the input. On a dry run an item that passes the checks made before
+                deleting gets wouldDelete.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -957,6 +980,7 @@ class NavigatorCommands:
         """
         params_dict = {
             "navigatorItemIds": navigator_item_ids,
+            "deleteSubsetContents": delete_subset_contents,
             "dryRun": dry_run,
         }
         validated_params = DeleteNavigatorItemsParameters(**params_dict)
@@ -966,6 +990,63 @@ class NavigatorCommands:
         )
         validated_response = DeleteNavigatorItemsResult.model_validate(response_dict)
         return validated_response.executionResults
+
+    def delete_navigator_items_result(
+        self,
+        navigator_item_ids: list[NavigatorItemIdArrayItem],
+        *,
+        dry_run: None | bool = None,
+        delete_subset_contents: None | bool = None,
+    ) -> DeleteNavigatorItemsResult:
+        """
+        Deletes navigator items from the navigator tree: views and folders of the View Map,
+        layouts, master layouts and subsets of the Layout Book, and independent worksheets and
+        details of the Project Map. A layout subset is deleted from Archicad 29 on, and only
+        when it is empty, unless deleteSubsetContents is true: then all the layouts and subsets
+        in it are deleted too. View Map folders that are not empty, the other Project Map items
+        and marker-linked worksheets and details cannot be deleted; the failed execution result
+        says which case applies. An item that Archicad refuses to delete (in a Teamwork project:
+        it is not reserved or the user has no right to delete it) is reported as a failed
+        execution result. When the layout to delete is the one in the front window, the floor
+        plan is opened first. dryRun reports the result of the checks made before deleting (item
+        not found, layout subset that is not empty, View Map folder that is not empty) without
+        deleting anything.
+
+        Args:
+            navigator_item_ids (list[NavigatorItemIdArrayItem]): A list of navigator item
+                identifiers.
+            dry_run (None | bool): The checks are the ones made before deleting (corrupt id,
+                item not found, layout subset that is not empty while deleteSubsetContents is
+                false, View Map folder that is not empty). Archicad can still refuse an item
+                that passes them: a Project Map item other than an independent worksheet, detail
+                or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail,
+                or in a Teamwork project an item that is not reserved.
+            delete_subset_contents (None | bool): If true, a Layout Book subset that is not
+                empty is deleted together with all the layouts and subsets in it. If false, only
+                an empty subset is deleted, and one that is not empty gives a failed result that
+                says how many layouts and subsets it holds. Items of other types ignore it.
+                Default is false.
+
+        Returns:
+            DeleteNavigatorItemsResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "navigatorItemIds": navigator_item_ids,
+            "deleteSubsetContents": delete_subset_contents,
+            "dryRun": dry_run,
+        }
+        validated_params = DeleteNavigatorItemsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "DeleteNavigatorItems",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = DeleteNavigatorItemsResult.model_validate(response_dict)
+        return validated_response
 
     def find_model_view_option(
         self, parameters: ModelViewOptionById | ModelViewOptionByName
@@ -1300,7 +1381,7 @@ class NavigatorCommands:
 
     def get_database_id_from_navigator_item_id(
         self, navigator_item_ids: list[NavigatorItemIdArrayItem]
-    ) -> list[DatabaseIdArrayItem]:
+    ) -> list[DatabaseIdArrayItem | ErrorItem]:
         """
         Gets the ID of the database associated with the supplied navigator item id
 
@@ -1309,7 +1390,9 @@ class NavigatorCommands:
                 identifiers.
 
         Returns:
-            list[DatabaseIdArrayItem]: A list of Archicad databases.
+            list[DatabaseIdArrayItem | ErrorItem]: The database of each navigator item of the
+                input, in the same order; an error for an item that is not found or has no
+                database.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -1470,7 +1553,7 @@ class NavigatorCommands:
         validated_response = GetLayoutCustomSchemeResult.model_validate(response_dict)
         return validated_response.customScheme
 
-    def get_layout_settings(self, layout_database_ids: list[LayoutDatabaseId]) -> list[LayoutSetting]:
+    def get_layout_settings(self, layout_database_ids: list[LayoutDatabaseId]) -> list[ErrorItem | LayoutSettings]:
         """
         Gets settings of layouts, including their master layout and Layout Info Panel custom
         data fields.
@@ -1479,7 +1562,7 @@ class NavigatorCommands:
             layout_database_ids (list[LayoutDatabaseId])
 
         Returns:
-            list[LayoutSetting]
+            list[ErrorItem | LayoutSettings]
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -2410,9 +2493,13 @@ class NavigatorCommands:
     ) -> SuccessfulExecutionResult:
         """
         Applies a graphic override combination, given by id or by name, to the current window.
-        The current window must be a model window (floor plan, section, elevation, 3D, ...). To
-        remove the overrides, apply the project's 'No Overrides' combination. The saved view is
-        not changed (see SetViewSettings for that). Available from Archicad 30.
+        The current window must be a model window (floor plan, section, elevation, 3D, ...). A
+        layout, and a section, elevation, interior elevation or 3D document that is not set to
+        Auto-rebuild Model, are refused, because Archicad would ask about it in a dialog a JSON
+        command cannot answer. The combination is read back, and the call fails when Archicad
+        did not apply it. To remove the overrides, apply the project's 'No Overrides'
+        combination. The saved view is not changed (see SetViewSettings for that). Available
+        from Archicad 30.
 
         Args:
             parameters (ActiveGraphicalOverrideCombinationById |
@@ -2680,7 +2767,7 @@ class NavigatorCommands:
         return validated_response.executionResults
 
     def set_layout_settings(
-        self, layouts_data: list[LayoutSettingsData]
+        self, layouts_data: list[LayoutSettingsModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Sets settings of layouts, including their master layout and Layout Info Panel custom
@@ -2689,7 +2776,7 @@ class NavigatorCommands:
         ReserveElements does not. GetTeamworkOwnersOfDatabases shows who holds a layout.
 
         Args:
-            layouts_data (list[LayoutSettingsData])
+            layouts_data (list[LayoutSettingsModificationData])
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -2749,7 +2836,9 @@ class NavigatorCommands:
         (markerReference: makes a marker unlinked, links an unlinked or a linked one to a
         viewpoint of the Project Map or a view of the View Map, and whether it refers to the
         drawing; a link to a drawing is refused, and a change Archicad does not keep fails the
-        item). The name and the reference ID are changed with ModifySections.
+        item). showLineAtBeginning, showLineAtMiddle and showLineAtEnd can be changed only when
+        the line is segmented: give continuous false before or in the same item, otherwise the
+        item fails. The name and the reference ID are changed with ModifySections.
 
         Args:
             elements_with_details (list[SectionOrElevationDetailsUpdate])
@@ -2880,7 +2969,9 @@ class NavigatorCommands:
         self, navigator_item_ids_with_view_settings: list[NavigatorItemIdsWithViewSetting]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
-        Sets the view settings of navigator items
+        Sets the view settings of navigator items. Each view is read back: when Archicad did not
+        keep a setting given, its item fails and names the setting with what the view still has;
+        the other settings given are written.
 
         Args:
             navigator_item_ids_with_view_settings (list[NavigatorItemIdsWithViewSetting])
@@ -2997,15 +3088,18 @@ class NavigatorCommands:
         validated_response = TypeAdapter(SuccessfulExecutionResult).validate_python(response_dict)
         return validated_response
 
-    def update_drawings(self, elements: list[ElementIdArrayItem]) -> SuccessfulExecutionResult:
+    def update_drawings(self, elements: list[ElementIdArrayItem]) -> UpdateDrawingsResult:
         """
-        Performs a drawing update on the given elements.
+        Updates the given Drawings from their sources. executionResults has one result per
+        Drawing: it fails when the Drawing is not up to date afterwards, for example because
+        Archicad cannot reach its source; success is true only when all were updated. Available
+        from Archicad 27.
 
         Args:
             elements (list[ElementIdArrayItem]): A list of elements.
 
         Returns:
-            SuccessfulExecutionResult
+            UpdateDrawingsResult
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -3020,7 +3114,7 @@ class NavigatorCommands:
             "UpdateDrawings",
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
-        validated_response = TypeAdapter(SuccessfulExecutionResult).validate_python(response_dict)
+        validated_response = UpdateDrawingsResult.model_validate(response_dict)
         return validated_response
 
     def zoom_to_elements(

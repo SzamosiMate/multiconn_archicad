@@ -164,7 +164,7 @@ from multiconn_archicad.models.tapir.types import (
     ProjectInfoFieldMove,
     ProjectInfoFieldRename,
     ProjectInfoGroup,
-    ProjectInfoGroupData,
+    ProjectInfoGroupCreationData,
     ProjectInfoGroupIdArrayItem,
     ProjectInfoGroupMove,
     ProjectInfoGroupRename,
@@ -338,7 +338,7 @@ class ProjectCommands:
     def close_project(self) -> SuccessfulExecutionResult:
         """
         Closes the currently opened project. Fails, instead of answering success, when Archicad
-        leaves the project open, as it does with its last open project.
+        leaves the project open, as Archicad 26 does with its last open project.
 
         Returns:
             SuccessfulExecutionResult
@@ -475,15 +475,15 @@ class ProjectCommands:
         return validated_response.fields
 
     def create_project_info_groups(
-        self, project_info_groups: list[ProjectInfoGroupData]
+        self, project_info_groups: list[ProjectInfoGroupCreationData]
     ) -> list[ErrorItem | ProjectInfoGroupIdArrayItem]:
         """
         Creates Project Info groups with the given names, at the end of the group list.
         Available from Archicad 30.
 
         Args:
-            project_info_groups (list[ProjectInfoGroupData]): The Project Info groups to create,
-                in order. Each is added to the end of the group list.
+            project_info_groups (list[ProjectInfoGroupCreationData]): The Project Info groups to
+                create, in order. Each is added to the end of the group list.
 
         Returns:
             list[ErrorItem | ProjectInfoGroupIdArrayItem]: A list of Project Info group
@@ -1643,12 +1643,14 @@ class ProjectCommands:
         """
         Opens the given project. The unsaved changes of the open project are discarded without
         asking: Archicad has no query for them, so call SaveProject first when they must be
-        kept.
+        kept. An archive (.pla) is opened with the library parts inside it, in Archicad 30 on
+        Windows without a dialog.
 
         Args:
-            project_file_path (str): The target project file to open, a .pln or a .pla. Opening
-                a .pla shows Archicad's dialog for the archive's library parts, which someone
-                has to answer.
+            project_file_path (str): The target project file to open, a .pln or a .pla. A .pla
+                is opened with the library parts inside the archive. While it opens, Archicad's
+                dialogs are closed with their default button, as with SetDialogAutoClose, so
+                nobody has to answer them. Tested in Archicad 30 on Windows.
 
         Returns:
             SuccessfulExecutionResult
@@ -1958,12 +1960,21 @@ class ProjectCommands:
         entire_drawing: None | bool = None,
         *,
         overwrite: None | bool = None,
+        width: None | int = None,
+        height: None | int = None,
+        resolution: None | int = None,
     ) -> SaveCurrentWindowAsImageResult:
         """
         Saves what the current window shows as an image file (png, jpg, bmp, tiff or gif), as
-        File > Save as does with a picture format. Master layout windows are not supported: save
-        a layout that uses the master layout instead. With overwrite false it refuses to replace
-        an existing file.
+        File > Save as does with a picture format. The image has the size of the window on
+        screen, unless a size is given: for a 2D window one of width, height and resolution, for
+        the 3D window width and height. An image of a 2D window with a given size shows the
+        entire drawing with a margin around it, not only the part the window shows, in the
+        proportions of the window and with at most 4000 pixels on its longer side. The zoom of
+        the window, or the size of the 3D window, is put back afterwards (Archicad fits the zoom
+        of a resized 3D window again). Returns the size of the written image. Master layout
+        windows are not supported: save a layout that uses the master layout instead. With
+        overwrite false it refuses to replace an existing file.
 
         Args:
             image_file_path (str): Absolute path of the image file to write. An existing file is
@@ -1975,9 +1986,21 @@ class ProjectCommands:
                 when its color depth drops colors.
             entire_drawing (None | bool): Optional, false by default. Whether the image covers
                 the entire drawing of a 2D window instead of its current zoom, as the Entire
-                Drawing option of the Save as picture dialog does.
+                Drawing option of the Save as picture dialog does. With width, height or
+                resolution the image of a 2D window always covers the entire drawing, so false
+                is refused with them.
             overwrite (None | bool): Optional, true by default. false refuses to save when a
                 file already exists at imageFilePath, and writes nothing.
+            width (None | int): Optional. The width of the image in pixels. For a 2D window give
+                one of width, height and resolution: the image shows the entire drawing with a
+                margin around it, in the proportions of the window, so the other side follows.
+                For the 3D window give width and height together. A 2D window gives at most 4000
+                pixels on the longer side, the 3D window at most 100 million pixels.
+            height (None | int): Optional. The height of the image in pixels, see width.
+            resolution (None | int): Optional, 2D windows only. The resolution of the image in
+                dots per inch on paper, at the drawing scale of the window: at 100, the 420 mm
+                of an A3 layout are 1654 pixels, and the margin comes on top. The longer side of
+                the image cannot be more than 4000 pixels.
 
         Returns:
             SaveCurrentWindowAsImageResult
@@ -1994,6 +2017,9 @@ class ProjectCommands:
             "colorDepth": color_depth,
             "dithered": dithered,
             "entireDrawing": entire_drawing,
+            "width": width,
+            "height": height,
+            "resolution": resolution,
         }
         validated_params = SaveCurrentWindowAsImageParameters(**params_dict)
         response_dict = self._core.post_tapir_command(

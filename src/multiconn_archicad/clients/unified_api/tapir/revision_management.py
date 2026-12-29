@@ -22,8 +22,8 @@ from multiconn_archicad.models.tapir.commands import (
     ModifyRevisionIssuesResult,
 )
 from multiconn_archicad.models.tapir.types import (
-    ChangeMarkerData,
-    ChangeMarkerWithDetails,
+    ChangeMarkerCreationData,
+    ChangeMarkerModificationData,
     DatabaseIdArrayItem,
     DocumentRevision,
     ElementIdArrayItem,
@@ -45,7 +45,7 @@ class RevisionManagementCommands:
         self._core = core
 
     def create_change_markers(
-        self, change_markers_data: list[ChangeMarkerData]
+        self, change_markers_data: list[ChangeMarkerCreationData]
     ) -> list[ElementIdArrayItem | ErrorItem]:
         """
         Creates Change Markers (revision clouds) in the database of the active window, each with
@@ -57,9 +57,9 @@ class RevisionManagementCommands:
         same settings. GetDetailsOfElements reads the markers back.
 
         Args:
-            change_markers_data (list[ChangeMarkerData]): The Change Markers to create, in the
-                database of the active window (the floor plan story, a section, a detail, a
-                worksheet or a layout).
+            change_markers_data (list[ChangeMarkerCreationData]): The Change Markers to create,
+                in the database of the active window (the floor plan story, a section, a detail,
+                a worksheet or a layout).
 
         Returns:
             list[ElementIdArrayItem | ErrorItem]: A list of element identifiers or errors.
@@ -208,7 +208,7 @@ class RevisionManagementCommands:
         return validated_response
 
     def modify_change_markers(
-        self, change_markers_with_details: list[ChangeMarkerWithDetails]
+        self, change_markers_with_details: list[ChangeMarkerModificationData]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Changes existing Change Markers (revision clouds) with the keys CreateChangeMarkers
@@ -221,13 +221,13 @@ class RevisionManagementCommands:
         The marker is read back, so a value Archicad did not keep is reported as a failure.
 
         Args:
-            change_markers_with_details (list[ChangeMarkerWithDetails]): The Change Markers to
-                change, in the database of the active window, each with the settings to change.
-                Only the given settings are changed; the keys are those CreateChangeMarkers
-                takes and GetDetailsOfElements returns. The cloud polygon cannot be changed:
-                besides the settings, ACAPI_Element_Change only changes the position of a marker
-                without a polygon, so delete the marker and create it again with
-                CreateChangeMarkers for a new polygon.
+            change_markers_with_details (list[ChangeMarkerModificationData]): The Change Markers
+                to change, in the database of the active window, each with the settings to
+                change. Only the given settings are changed; the keys are those
+                CreateChangeMarkers takes and GetDetailsOfElements returns. The cloud polygon
+                cannot be changed: besides the settings, ACAPI_Element_Change only changes the
+                position of a marker without a polygon, so delete the marker and create it again
+                with CreateChangeMarkers for a new polygon.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution

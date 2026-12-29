@@ -27,6 +27,8 @@ from multiconn_archicad.models.tapir.commands import (
     PickZoneStampOrLabelFileResult,
     ShowIFCExportSettingsParameters,
     ShowIFCExportSettingsResult,
+    ShowQuickPickParameters,
+    ShowQuickPickResult,
     ShowScriptProgressParameters,
     ShowScriptProgressResult,
     ShowScriptUIParameters,
@@ -39,6 +41,7 @@ from multiconn_archicad.models.tapir.types import (
     NavigatorItemId,
     ObjectType,
     PickableAttributeType,
+    QuickPickItem,
     ScriptUIShown,
 )
 
@@ -404,6 +407,67 @@ class ScriptUiCommands:
             validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
         )
         validated_response = ShowIFCExportSettingsResult.model_validate(response_dict)
+        return validated_response
+
+    def show_quick_pick(
+        self,
+        items: list[QuickPickItem],
+        title: None | str = None,
+        placeholder: None | str = None,
+        value: None | str = None,
+        selected_ids: None | list[str] = None,
+        multi_select: None | bool = None,
+        allow_custom_text: None | bool = None,
+    ) -> ShowQuickPickResult:
+        """
+        Asks the user to choose one of the script's items (or several, with multiSelect) in a
+        dialog of Tapir's: a search field over the list of the items, with their label and an
+        optional detail. Typing filters the list in the add-on (every word typed must be in the
+        label or the detail), Up and Down move the selection, Enter or a double click chooses
+        and Esc cancels. The command waits for the user and returns the id of the item chosen
+        (ids with multiSelect), the text typed when allowCustomText is on and no item is chosen,
+        or cancelled. With the dialog auto close on, it answers at once with the item selected
+        when the dialog opens: the first one value and selectedIds leave in the list.
+
+        Args:
+            items (list[QuickPickItem]): The items to choose from, listed in this order.
+            title (None | str): The title of the dialog. Quick Pick by default.
+            placeholder (None | str): The text above the search field, e.g. what to choose. Type
+                to filter: by default.
+            value (None | str): The text the search field starts with, which filters the list at
+                once.
+            selected_ids (None | list[str]): The ids of the items selected when the dialog
+                opens. Without multiSelect the first of them the filter lists is selected;
+                without any, the first item listed is.
+            multi_select (None | bool): Lets the user choose several items (Ctrl, Command on a
+                Mac, or Shift click); the answer gives their ids. False by default.
+            allow_custom_text (None | bool): Lets the user choose the text typed in the search
+                field when no item is chosen, e.g. when the filter lists none; the answer gives
+                the text. False by default.
+
+        Returns:
+            ShowQuickPickResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "items": items,
+            "title": title,
+            "placeholder": placeholder,
+            "value": value,
+            "selectedIds": selected_ids,
+            "multiSelect": multi_select,
+            "allowCustomText": allow_custom_text,
+        }
+        validated_params = ShowQuickPickParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "ShowQuickPick",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = ShowQuickPickResult.model_validate(response_dict)
         return validated_response
 
     def show_script_progress(

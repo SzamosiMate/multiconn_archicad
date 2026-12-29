@@ -6,6 +6,23 @@ cleaner = importlib.import_module("code_generation.tapir.model_generators.03_mod
 pytestmark = pytest.mark.unit
 
 
+def test_public_list_restoration_is_idempotent_and_rejects_bounds(tmp_path, monkeypatch):
+    import json
+
+    path = tmp_path / "schema.json"
+    monkeypatch.setattr(cleaner.tapir_paths, "MASTER_SCHEMA_OUTPUT", path)
+    array = {"type": "array", "items": {"$ref": "#/$defs/Item"}}
+    schema = {"$defs": {"DatabaseIdsOrErrors": array, "GDLParameterReadBackList": array}}
+    path.write_text(json.dumps(schema))
+    result = cleaner.restore_public_lists("class Item: pass\n")
+    assert "DatabaseIdsOrErrors: TypeAlias = list[Item]" in result
+    assert cleaner.restore_public_lists(result) == result
+    array["minItems"] = 1
+    path.write_text(json.dumps(schema))
+    with pytest.raises(ValueError, match="DatabaseIdsOrErrors"):
+        cleaner.restore_public_lists(result)
+
+
 @pytest.mark.parametrize("union_key", ["oneOf", "anyOf"])
 def test_named_object_unions_are_restored_without_losing_sibling_constraints(tmp_path, monkeypatch, union_key):
     import json

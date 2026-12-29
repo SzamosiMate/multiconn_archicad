@@ -11,6 +11,7 @@ from multiconn_archicad.models.tapir.types import (
     DetailsOfElement,
     ElementDetailsAdditionalField,
     ElementDetailsField,
+    ElementFilter,
     ElementHeaderFromOtherDatabase,
     ElementIdArrayItem,
     ElementTypeFloorLayerFilter,
@@ -35,6 +36,17 @@ def command(rows):
     core = MagicMock()
     core.post_tapir_command.return_value = {"detailsOfElements": rows}
     return (ElementCommands(core), core)
+
+
+def test_filters_reach_full_and_projected_queries_without_explicit_elements():
+    api, core = command([])
+    filters = [ElementFilter.IS_EDITABLE]
+    api.get_details_of_elements(filters=filters)
+    core.post_tapir_command.assert_called_with("GetDetailsOfElements", {"filters": ["IsEditable"]})
+    api.get_projected_details_of_elements(fields=[ElementDetailsField.LAYER_INDEX], filters=filters)
+    core.post_tapir_command.assert_called_with(
+        "GetDetailsOfElements", {"fields": ["layerIndex"], "filters": ["IsEditable"]}
+    )
 
 
 def test_selected_layer_validates_and_preserves_omission():

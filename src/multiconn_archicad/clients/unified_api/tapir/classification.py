@@ -33,6 +33,8 @@ from multiconn_archicad.models.tapir.commands import (
     GetElementsByClassificationResult,
     ImportClassificationsXmlParameters,
     ImportClassificationsXmlResult,
+    MoveClassificationItemsParameters,
+    MoveClassificationItemsResult,
     SetClassificationsOfAttributesParameters,
     SetClassificationsOfAttributesResult,
     SetClassificationsOfElementDefaultsParameters,
@@ -52,6 +54,7 @@ from multiconn_archicad.models.tapir.types import (
     ClassificationItemConflictPolicy,
     ClassificationItemElements,
     ClassificationItemIdArrayItem,
+    ClassificationItemMove,
     ClassificationItemParent,
     ClassificationItemUpdate,
     ClassificationItemVisibilities,
@@ -602,6 +605,43 @@ class ClassificationCommands:
         validated_response = ImportClassificationsXmlResult.model_validate(response_dict)
         return validated_response
 
+    def move_classification_items(
+        self, classification_items_to_move: list[ClassificationItemMove]
+    ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
+        """
+        Moves Classification Items within their Classification System: right before or after
+        another item, or to the first or last place in a parent item or on the top level. The
+        items below a moved item go with it. Items keep their guid, id, name and description,
+        and the elements classified with them stay classified. Archicad has no call that moves
+        an item, so the whole system is written again in the new order by an import; it is read
+        back, and if anything but the order is different the whole call is taken back and
+        nothing is moved.
+
+        Args:
+            classification_items_to_move (list[ClassificationItemMove]): The items to move, one
+                after the other. An item moves with the items below it, and only within its
+                classification system.
+
+        Returns:
+            list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
+                results.
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "classificationItemsToMove": classification_items_to_move,
+        }
+        validated_params = MoveClassificationItemsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "MoveClassificationItems",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = MoveClassificationItemsResult.model_validate(response_dict)
+        return validated_response.executionResults
+
     def set_classifications_of_attributes(
         self, attribute_classifications: list[AttributeClassification]
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
@@ -755,8 +795,8 @@ class ClassificationCommands:
     ) -> list[FailedExecutionResult | SuccessfulExecutionResult]:
         """
         Updates the id (code), name and/or description of existing Classification Items, keeping
-        their guid and so the elements classified with them. Items cannot be moved to another
-        parent.
+        their guid and so the elements classified with them. MoveClassificationItems moves items
+        to another place or parent.
 
         Args:
             classification_items (list[ClassificationItemUpdate]): The classification items to

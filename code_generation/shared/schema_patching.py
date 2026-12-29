@@ -229,148 +229,6 @@ def rename_definition(defs: dict[str, Any], old_name: str, new_name: str):
     update(defs)
 
 
-def apply_permanent_patches(master_defs: dict[str, Any]):
-    """
-    Established creation/modification item naming is Permanent.
-    Permanent required-only variant naming runs after Temporary producers.
-    """
-    print("Applying permanent schema patches...")
-
-    # --- 1. Fix array element names (e.g., ZonesDatum -> ZoneData) ---
-    creation_data_types = {
-        "Create3DDocumentsParameters": ("documentsData", "Document3DData"),
-        "CreateAngleDimensionsParameters": ("angleDimensionsData", "AngleDimensionData"),
-        "CreateCameraSetsParameters": ("cameraSets", "CameraSetData"),
-        "CreateCamerasParameters": ("cameras", "CameraData"),
-        "CreateChangeMarkersParameters": ("changeMarkersData", "ChangeMarkerData"),
-        "CreatePicturesParameters": ("picturesData", "PictureData"),
-        "CreateRadialDimensionsParameters": ("radialDimensionsData", "RadialDimensionData"),
-        "CreateColumnsParameters": ("columnsData", "ColumnData"),
-        "CreateSlabsParameters": ("slabsData", "SlabData"),
-        "CreatePolylinesParameters": ("polylinesData", "PolylineData"),
-        "CreateObjectsParameters": ("objectsData", "ObjectData"),
-        "CreateMeshesParameters": ("meshesData", "MeshData"),
-        "CreateZonesParameters": ("zonesData", "ZoneData"),
-        "CreateBeamsParameters": ("beamsData", "BeamData"),
-        "CreateWallsParameters": ("wallsData", "WallData"),
-        "CreateLabelsParameters": ("labelsData", "LabelData"),
-        "CreateDetailsParameters": ("detailsData", "DetailData"),
-        "CreateWorksheetsParameters": ("worksheetsData", "WorksheetData"),
-        "CreateLayoutParameters": ("layoutsData", "LayoutData"),
-        "CreateLayoutSubsetParameters": ("subsetsData", "SubsetData"),
-        "CreateDrawingsParameters": ("drawingsData", "DrawingData"),
-        "CreateWindowsParameters": ("windowsData", "WindowData"),
-        "CreateDoorsParameters": ("doorsData", "DoorData"),
-        "CreateMorphsParameters": ("morphsData", "MorphData"),
-        "CreateRoofsParameters": ("roofsData", "RoofData"),
-        "CreateOpeningsParameters": ("openingsData", "OpeningData"),
-        "CreateAssociativeDimensionsParameters": ("dimensionsData", "AssociativeDimensionData"),
-        "CreateAssociativeDimensionsOnSectionParameters": ("dimensionsData", "AssociativeDimensionOnSectionData"),
-        "CreateWallThicknessDimensionsParameters": ("dimensionsData", "WallThicknessDimensionData"),
-        "CreateSectionsParameters": ("sectionsData", "SectionData"),
-        "CreateStairsParameters": ("stairsData", "StairData"),
-        "CreateLampsParameters": ("lampsData", "LampData"),
-        "CreateTextsParameters": ("textsData", "TextData"),
-        "SetLayoutSettingsParameters": ("layoutsData", "LayoutSettingsData"),
-        "CloneProjectMapItemToViewMapParameters": ("viewsData", "ViewCloneData"),
-        "CreateViewsInViewMapParameters": ("viewsData", "ViewData"),
-        "CreateMEPSystemsParameters": ("mepSystemDataArray", "MEPSystemData"),
-        "CreateArcsParameters": ("arcsData", "ArcData"),
-        "CreateCirclesParameters": ("circlesData", "CircleData"),
-        "CreateHatchesParameters": ("hatchesData", "HatchData"),
-        "CreateHotspotsParameters": ("hotspotsData", "HotspotData"),
-        "CreateLineElementsParameters": ("linesData", "LineElementData"),
-        "CreateSplinesParameters": ("splinesData", "SplineData"),
-        "CreateKeynoteFoldersParameters": ("foldersData", "KeynoteFolderData"),
-        "CreateKeynoteItemsParameters": ("itemsData", "KeynoteItemData"),
-        "CreateKeynoteLabelsParameters": ("labelsData", "KeynoteLabelData"),
-        "CreateLinesParameters": ("lineDataArray", "LineData"),
-        "CreateFillsParameters": ("fillDataArray", "FillData"),
-        "CreateZoneCategoriesParameters": ("zoneCategoryDataArray", "ZoneCategoryData"),
-        "CreatePenTablesParameters": ("penTableDataArray", "PenTableData"),
-        "CreateProfilesParameters": ("profileDataArray", "ProfileData"),
-        "CreateCompositesParameters": ("compositeDataArray", "CompositeData"),
-        "CreateSurfacesParameters": ("surfaceDataArray", "SurfaceData"),
-        "CreateLayersParameters": ("layerDataArray", "LayerData"),
-        "CreateBuildingMaterialsParameters": ("buildingMaterialDataArray", "BuildingMaterialData"),
-        "CreateCurtainWallsParameters": ("curtainWallsData", "CurtainWallData"),
-        "CreateLevelDimensionsParameters": ("levelDimensionsData", "LevelDimensionData"),
-        "CreateGraphicOverrideCombinationsParameters": (
-            "graphicOverrideCombinations",
-            "GraphicOverrideCombinationData",
-        ),
-        "CreateGraphicOverrideRulesParameters": ("graphicOverrideRules", "GraphicOverrideRuleData"),
-        "CreateGridElementsParameters": ("gridElements", "GridElementData"),
-        "CreateAddOnViewpointsParameters": ("viewpoints", "AddOnViewpointData"),
-        "CreateElementSetsParameters": ("elementSets", "ElementSetData"),
-        "CreateMEPPreferenceTablesParameters": ("tables", "MEPPreferenceTableData"),
-        "CreateProjectInfoGroupsParameters": ("projectInfoGroups", "ProjectInfoGroupData"),
-        "CreateRailingsParameters": ("railingsData", "RailingData"),
-        "CreateSolidOperationsParameters": ("operations", "SolidOperationData"),
-        "PlaceOpeningsParameters": ("openingsData", "OpeningPlacementData"),
-        "CreateDetailMarkersParameters": ("detailMarkersData", "DetailMarkerData"),
-        "CreateElevationsParameters": ("elevationsData", "ElevationData"),
-        "CreateRailingsFromPolylineParameters": ("railingsData", "RailingFromPolylineData"),
-        "CreateShellsParameters": ("shellsData", "ShellData"),
-        "CreateSkylightsParameters": ("skylightsData", "SkylightData"),
-        "CreateWorksheetMarkersParameters": ("worksheetMarkersData", "WorksheetMarkerData"),
-    }
-
-    for parent_model, (field_name, new_model_name) in creation_data_types.items():
-        extract_inline_schema(master_defs, parent_model, [field_name, "items"], new_model_name)
-
-    element_modification_datatypes = {
-        "ModifyAngleDimensionsParameters": ("angleDimensionsWithDetails", "AngleDimensionWithDetails"),
-        "ModifyCameraSetsParameters": ("cameraSets", "CameraSetModificationData"),
-        "ModifyCamerasParameters": ("cameras", "CameraModificationData"),
-        "ModifyChangeMarkersParameters": ("changeMarkersWithDetails", "ChangeMarkerWithDetails"),
-        "ModifyCurtainWallPanelsParameters": ("panelsWithDetails", "CurtainWallPanelWithDetails"),
-        "ModifyHatchesParameters": ("hatchesWithDetails", "HatchWithDetails"),
-        "ModifyLayersParameters": ("layers", "LayerModificationData"),
-        "ModifyPicturesParameters": ("picturesWithDetails", "PictureWithDetails"),
-        "ModifyRadialDimensionsParameters": ("radialDimensionsWithDetails", "RadialDimensionWithDetails"),
-        "ModifyPolylinesParameters": ("polylinesWithDetails", "PolylineWithDetails"),
-        "RecreateAngleDimensionsParameters": ("angleDimensions", "AngleDimensionRecreationData"),
-        "RecreateCurtainWallsParameters": ("curtainWalls", "CurtainWallRecreationData"),
-        "RecreateDoorsParameters": ("doors", "DoorRecreationData"),
-        "RecreateRailingsParameters": ("railings", "RailingRecreationData"),
-        "RecreateSkylightsParameters": ("skylights", "SkylightRecreationData"),
-        "RecreateStairsParameters": ("stairs", "StairRecreationData"),
-        "RecreateWindowsParameters": ("windows", "WindowRecreationData"),
-        "RecreateZonesParameters": ("zones", "ZoneRecreationData"),
-        "ModifyWallsParameters": ("wallsWithDetails", "WallWithDetails"),
-        "ModifyBeamsParameters": ("beamsWithDetails", "BeamWithDetails"),
-        "ModifySlabsParameters": ("slabsWithDetails", "SlabWithDetails"),
-        "ModifyColumnsParameters": ("columnsWithDetails", "ColumnWithDetails"),
-        "ModifyWindowsParameters": ("windowsWithDetails", "WindowWithDetails"),
-        "ModifyDoorsParameters": ("doorsWithDetails", "DoorWithDetails"),
-        "ModifyMorphsParameters": ("morphsWithDetails", "MorphWithDetails"),
-        "ModifyRoofsParameters": ("roofsWithDetails", "RoofWithDetails"),
-        "ModifyObjectsParameters": ("objectsWithDetails", "ObjectWithDetails"),
-        "ModifyLampsParameters": ("lampsWithDetails", "LampWithDetails"),
-        "ModifyMeshesParameters": ("meshesData", "MeshWithDetails"),
-        "ModifyKeynoteFoldersParameters": ("foldersData", "KeynoteFolderModificationData"),
-        "ModifyKeynoteItemsParameters": ("itemsData", "KeynoteItemModificationData"),
-        "ModifyGraphicOverrideRulesParameters": ("graphicOverrideRules", "GraphicOverrideRuleModificationData"),
-        "ModifyCurtainWallsParameters": ("curtainWallsWithDetails", "CurtainWallWithDetails"),
-        "ModifyGraphicOverrideCombinationsParameters": (
-            "graphicOverrideCombinations",
-            "GraphicOverrideCombinationModificationData",
-        ),
-        "ModifyRevisionIssuesParameters": ("revisionIssues", "RevisionIssueModificationData"),
-        "ModifyShellsParameters": ("shellsWithDetails", "ShellWithDetails"),
-        "ModifyZonesParameters": ("zonesWithDetails", "ZoneWithDetails"),
-        "ModifyStairsParameters": ("stairsWithDetails", "StairWithDetails"),
-        "ModifyAssociativeDimensionsParameters": ("dimensionsWithDetails", "AssociativeDimensionWithDetails"),
-        "ModifyCurtainWallFramesParameters": ("framesWithDetails", "CurtainWallFrameWithDetails"),
-        "ModifyCurtainWallClassesParameters": ("curtainWallsWithClasses", "CurtainWallClassModificationData"),
-        "SetRenovationStatusOfElementsParameters": ("elementsWithRenovationStatus", "ElementWithRenovationStatus"),
-    }
-
-    for parent_model, (field_name, new_model_name) in element_modification_datatypes.items():
-        extract_inline_schema(master_defs, parent_model, [field_name, "items"], new_model_name)
-
-
 def apply_permanent_variant_patches(master_defs: dict[str, Any]):
     """Keep stable client names for required-only union alternatives.
 
@@ -388,7 +246,7 @@ def apply_permanent_variant_patches(master_defs: dict[str, Any]):
     master_defs["DatabaseById"]["description"] = "Selects a database by ID; a window type may also be supplied."
     name_required_variants(master_defs, "SetActiveGraphicalOverrideCombinationParameters", [], ["ActiveGraphicalOverrideCombinationById", "ActiveGraphicalOverrideCombinationByName"])  # fmt: skip
     name_required_variants(master_defs, "Hole2D", [], ["Hole2DWithOutline", "Hole2DWithLegacyCoordinates"])
-    name_required_variants(master_defs, "TextData", [], ["TextDataWithText", "TextDataWithRuns"])
+    name_required_variants(master_defs, "TextCreationData", [], ["TextDataWithText", "TextDataWithRuns"])
     name_required_variants(master_defs, "FindModelViewOptionParameters", [], ["ModelViewOptionById", "ModelViewOptionByName"])  # fmt: skip
     name_required_variants(master_defs, "SetActiveRenovationFilterParameters", [], ["ActiveRenovationFilterById", "ActiveRenovationFilterByName"])  # fmt: skip
     name_required_variants(master_defs, "LibraryPartScriptsUpdate", [], ["LibraryPartScriptDataWithScripts", "LibraryPartScriptDataWithDeletions"])  # fmt: skip
@@ -413,127 +271,38 @@ def apply_breaking_permanent_patches(master_defs: dict[str, Any]):
     print("Applying breaking permanent schema patches (none assigned)...")
 
 
-def require_object_type(defs: dict[str, Any], parent_name: str, path: list[str], *, variant: int | None = None):
-    """Make an explicitly closed record reject non-object JSON values."""
-    _, target, _ = _require_target(defs, parent_name, path)
-    if variant is not None:
-        target = target["oneOf"][variant]
-    if (
-        target.keys() - {"properties", "required", "additionalProperties", "description"}
-        or target.get("additionalProperties") is not False
-        or not target.get("properties")
-        or not target.get("required")
-    ):
-        raise ValueError(f"Expected a closed record with no type at {parent_name!r} / {path}, variant {variant}.")
-    target["type"] = "object"
-
-
 def apply_breaking_source_review_patches(master_defs: dict[str, Any]):
     """Shape-changing wire corrections retained until their upstream release."""
-    print("Applying breaking schema patches pending upstream release...")
-
-    # The released records omit type, so JSON Schema applies their fields only to object instances.
-    require_object_type(master_defs, "ElementClassificationItemArray", [])
-    require_object_type(master_defs, "LibPartDetails", [])
-    require_object_type(master_defs, "PropertyValuesArrayItem", [])
-    require_object_type(master_defs, "HotlinkDesignOptionsByNode", [])
-    require_object_type(master_defs, "HotlinkDesignOptionsByElement", [])
-    require_object_type(master_defs, "LibraryPartTypeDetails", [])
-    require_object_type(master_defs, "LibraryPartSubtypeCheck", [])
-
-    # ColorRGB rejects out-of-range components that Tapir currently clamps.
-    replace_inline_schema_with_ref(master_defs, "CreateGraphicalOverrideRuleParameters", ["surfaceRGB"], "ColorRGB", preserve_description=True)  # fmt: skip
+    print("Applying breaking schema patches pending upstream release (none assigned)...")
 
 
 def apply_temporary_patches(master_defs: dict[str, Any]):
     """Named extractions and shared contracts pending released upstream adoption."""
-    print("Applying temporary schema patches (pending upstream named definitions and sharing)...")
+    # Name creation and modification items until Tapir publishes equivalent references.
+    extract_inline_schema(master_defs, "CreateWallEndsParameters", ["wallEndsData", "items"], "WallEndCreationData")
+    extract_inline_schema(master_defs, "SetProfileValuesOfElementsParameters", ["elementsWithProfileValues", "items"], "ElementProfileValuesUpdate")  # fmt: skip
 
-    # Keep curtain-wall and section enums distinct from existing element types.
-    extract_inline_schema(master_defs, "CurtainWallDetails", ["segmentDefaults"], "CurtainWallSegmentDefaults")
-    extract_inline_enum(master_defs, "CurtainWallSegmentDefaults", ["segmentType"], "CurtainWallSegmentType")
-    extract_inline_enum(master_defs, "CurtainWallMemberInfo", ["category"], "CurtainWallMemberCategory")
-    extract_inline_enum(master_defs, "SectionMarkerReference", ["markerType"], "SectionMarkerType")
-    extract_inline_enum(master_defs, "SectionMarkerReference", ["referringLevel"], "SectionMarkerReferringLevel")
-    extract_inline_enum(master_defs, "TestProgressRingResult", ["cancelledBy"], "ProgressRingCancellationSource")
-
-    # Distinguish selectors and partial edits from read models.
-    extract_inline_schema(master_defs, "GetCamerasParameters", ["cameraSets", "items"], "CameraSetIdArrayItem")
-    extract_inline_schema(master_defs, "CurtainWallWithDetails", ["segment"], "CurtainWallSegmentUpdate")
-    extract_inline_schema(master_defs, "HatchWithDetails", ["areaTextLeaderPoints"], "HatchAreaTextLeaderPoints")
-
-    # Share equivalent read and write fields without generating competing Python types.
-    replace_inline_schema_with_ref(master_defs, "CurtainWallSegmentDetails", ["segmentType"], "CurtainWallSegmentType", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "CurtainWallSegmentSettings", ["segmentType"], "CurtainWallSegmentType", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "CurtainWallMemberType", ["category"], "CurtainWallMemberCategory", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "ZoneWithDetails", ["boundaryMethod"], "ZoneBoundaryMethod", preserve_description=True)  # fmt: skip
-    extract_inline_enum(master_defs, "SectionElevationDetails", ["distantAreaUncutSurfaceFillType"], "DistantAreaUncutSurfaceFillType")  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "SectionElevationSettableDetails", ["distantAreaUncutSurfaceFillType"], "DistantAreaUncutSurfaceFillType", preserve_description=True)  # fmt: skip
-    extract_inline_schema(master_defs, "ModelViewOptionGDLOption", ["supersetGuid"], "SupersetGuid")
-    replace_inline_schema_with_ref(master_defs, "ModelViewOptionGDLOptionUpdate", ["supersetGuid"], "SupersetGuid", preserve_description=True)  # fmt: skip
-
-    # Default and placed nodes share post models, with separate read and update contracts.
-    extract_inline_schema(master_defs, "RailingNodeDetails", ["post"], "RailingNodePost")
-    replace_inline_schema_with_ref(master_defs, "RailingDefaultNode", ["post"], "RailingNodePost", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "RailingDefaultNodeChange", ["post"], "RailingNodePostUpdate", preserve_description=True)  # fmt: skip
-
-    # Reuse the read enums for equivalent connection and end settings.
-    replace_inline_schema_with_ref(master_defs, "RailingRailConnectionChange", ["connectionType"], "RailingRailConnectionType", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "RailingRailConnectionChange", ["baseConnection"], "RailingRailConnectionBase", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "RailingRailEndChange", ["endType"], "RailingRailEndType", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "RailingRailEndChange", ["baseConnection"], "RailingRailConnectionBase", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "RailingRailEndChange", ["fixtureConnection"], "RailingRailEndFixtureConnection", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "RailingRailEndChange", ["arcAngleMode"], "RailingRailEndArcAngleMode", preserve_description=True)  # fmt: skip
-    replace_inline_schema_with_ref(master_defs, "RailingRailEndChange", ["secondExtrusionMode"], "RailingRailEndSecondExtrusionMode", preserve_description=True)  # fmt: skip
-
-    # Preserve the existing three-value client enum beside the new drawing/readback contract.
+    # Preserve the published three-value enum and the four-value read contract.
     rename_definition(master_defs, "RenovationStatus", "RenovationStatusOrUndefined")
+    rename_definition(master_defs, "RenovationStatusWrite", "RenovationStatus")
 
-    # Name distinct selector branches without weakening their unions.
-    extract_union_variant(master_defs, "NavigatorItemIdOrDatabaseIdAndWindowType", [], 0, "WindowByNavigatorItem")
-    replace_union_variant_with_ref(master_defs, "GetClassificationItemVisibilityParameters", ["targets", "items"], 0, "ElementIdArrayItem")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "GetClassificationItemVisibilityParameters", ["targets", "items"], 1, "ClassificationVisibilityToolDefault")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "GetClassificationItemVisibilityParameters", ["targets", "items"], 2, "AttributeIdArrayItem")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "GetHotlinkDesignOptionTablesParameters", ["hotlinks", "items"], 0, "HotlinkDesignOptionsByNode")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "GetHotlinkDesignOptionTablesParameters", ["hotlinks", "items"], 1, "HotlinkDesignOptionsByElement")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "GetLibraryPartScriptsParameters", ["libraryParts", "items"], 0, "LibraryPartScriptQueryByName")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "GetLibraryPartScriptsParameters", ["libraryParts", "items"], 1, "LibraryPartScriptQueryByElement")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "GetLinkedPropertyObjectsOfElementsParameters", ["elements", "items"], 0, "ElementIdArrayItem")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "GetLinkedPropertyObjectsOfElementsParameters", ["elements", "items"], 1, "PropertyObjectToolDefault")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "SetLinkedPropertyObjectsOfElementsParameters", ["elementsWithLinkedPropertyObjects", "items"], 0, "LinkedPropertyObjectsByElement")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "SetLinkedPropertyObjectsOfElementsParameters", ["elementsWithLinkedPropertyObjects", "items"], 1, "LinkedPropertyObjectsByToolDefault")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "CreateAnalyticalLoadsParameters", ["loads", "items"], 0, "AnalyticalPointLoadData")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "CreateAnalyticalLoadsParameters", ["loads", "items"], 1, "AnalyticalEdgeLoadData")  # fmt: skip
-    replace_union_variant_with_ref(master_defs, "CreateAnalyticalLoadsParameters", ["loads", "items"], 2, "AnalyticalSurfaceLoadData")  # fmt: skip
+    # Give generic item, position and endpoint names their command context.
+    extract_inline_schema(master_defs, "ShowQuickPickParameters", ["items", "items"], "QuickPickItem")
+    extract_inline_enum(master_defs, "WallEndCreationData", ["end"], "WallEndPosition")
+    extract_inline_schema(master_defs, "MoveClassificationItemsParameters", ["classificationItemsToMove", "items"], "ClassificationItemMove")  # fmt: skip
+    extract_inline_enum(master_defs, "ClassificationItemMove", ["position"], "ClassificationItemMovePosition")
+    extract_inline_schema(master_defs, "ElementProfileValuesUpdate", ["profileModifiers", "items"], "ProfileModifierUpdate")  # fmt: skip
 
-    # Name the field and property alternatives for element tables.
-    extract_union_variant(master_defs, "GetElementTableParameters", ["columns", "items"], 0, "ElementTableFieldColumn")  # fmt: skip
-    extract_union_variant(master_defs, "GetElementTableParameters", ["columns", "items"], 1, "ElementTablePropertyColumn")  # fmt: skip
-    extract_inline_enum(master_defs, "ElementTableFieldColumn", ["field"], "ElementTableField")
+    # Disambiguate readback, model visibility and marker enums.
+    extract_inline_enum(master_defs, "GDLParameterReadBack", ["outcome"], "GDLParameterReadBackOutcome")
+    extract_inline_enum(master_defs, "Model3DElementBodies", ["status"], "Model3DElementStatus")
+    extract_inline_enum(master_defs, "Model3DElementBodies", ["absenceReasons", "items"], "Model3DAbsenceReason")
+    extract_inline_enum(master_defs, "RecreateCarriedOver", ["relation"], "RecreateCarriedOverRelation")
+    extract_inline_enum(master_defs, "SetMarkerLibraryPartOfElementsParameters", ["elementsWithMarkerLibraryPart", "items", "marker"], "LibraryPartMarker")  # fmt: skip
+    extract_inline_enum(master_defs, "DrawingDetails", ["linkContentType"], "DrawingLinkContentType")
 
-    # Class updates retain optional fields and nonnegative bounds.
-    extract_inline_schema(master_defs, "CurtainWallClassModificationData", ["frameClasses", "items"], "CurtainWallFrameClassUpdate")  # fmt: skip
-    extract_inline_schema(master_defs, "CurtainWallClassModificationData", ["panelClasses", "items"], "CurtainWallPanelClassUpdate")  # fmt: skip
-    extract_inline_schema(master_defs, "CurtainWallFrameClassUpdate", ["frameContour"], "CurtainWallClassFrameContourUpdate")  # fmt: skip
-
-    # Retain the three-value renovation status.
-    extract_inline_enum(master_defs, "RenovationStatusName", ["status"], "RenovationStatus")
-    replace_inline_schema_with_ref(master_defs, "ElementWithRenovationStatus", ["renovationStatus"], "RenovationStatus", preserve_description=True)  # fmt: skip
-
-
-def apply_ref_validation_gated_patches(master_defs: dict[str, Any]):
-    """Client refinements withheld upstream until Tapir PR #2520 is merged.
-
-    These alternatives originate in an inline input oneOf/anyOf, before local
-    enclosing-record extractions. Bare references there are the pattern reverted
-    by the Archicad crash workaround in #3211. Ordinary definition extractions and
-    unions inside existing shared definitions are not gated by this category.
-
-    Keep applying this stage locally: the client uses resolved #/$defs references.
-    Run after Temporary producers and before Permanent variant naming. Revisit
-    upstream eligibility after #2520 merges; patch retirement still requires
-    equivalent released definitions and consumer references.
-    """
-    print("Applying client schema patches gated upstream on Tapir PR #2520...")
-    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 0, "MarkerParameterUpdateByName")
-    extract_union_variant(master_defs, "MarkerParameterUpdate", [], 1, "MarkerParameterUpdateByIndex")
+    # Name distinct result branches without losing readback or added class identifiers.
+    extract_union_variant(master_defs, "SetGDLParametersOfElementsResult", ["executionResults", "items"], 0, "SuccessfulGDLParameterUpdate")  # fmt: skip
+    extract_union_variant(master_defs, "SetGDLParametersOfElementsResult", ["executionResults", "items"], 2, "FailedGDLParameterUpdate")  # fmt: skip
+    extract_union_variant(master_defs, "CurtainWallClassModificationResult", [], 0, "SuccessfulCurtainWallClassModification")  # fmt: skip
+    extract_inline_schema(master_defs, "SuccessfulCurtainWallClassModification", ["addedPanelClasses", "items"], "AddedCurtainWallPanelClass")  # fmt: skip

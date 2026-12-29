@@ -187,7 +187,8 @@ class PropertyCommands:
         self, property_definitions: list[PropertyDefinitionArrayItem]
     ) -> list[ErrorItem | PropertyIdArrayItem]:
         """
-        Creates Custom Property Definitions based on the given parameters.
+        Creates Custom Property Definitions based on the given parameters. Returns only
+        propertyIds. Use create_property_definitions_result instead for the complete response.
 
         Args:
             property_definitions (list[PropertyDefinitionArrayItem]): The parameters of the new
@@ -212,7 +213,38 @@ class PropertyCommands:
         validated_response = CreatePropertyDefinitionsResult.model_validate(response_dict)
         return validated_response.propertyIds
 
-    def create_property_groups(self, property_groups: list[PropertyGroupArrayItem]) -> list[PropertyGroupIdArrayItem]:
+    def create_property_definitions_result(
+        self, property_definitions: list[PropertyDefinitionArrayItem]
+    ) -> CreatePropertyDefinitionsResult:
+        """
+        Creates Custom Property Definitions based on the given parameters.
+
+        Args:
+            property_definitions (list[PropertyDefinitionArrayItem]): The parameters of the new
+                properties.
+
+        Returns:
+            CreatePropertyDefinitionsResult
+
+        Raises:
+            ArchicadAPIError: If the API returns an error response.
+            RequestError: If there is a network or connection error.
+            pydantic.ValidationError: If the parameters, or the API Response fail validation.
+        """
+        params_dict = {
+            "propertyDefinitions": property_definitions,
+        }
+        validated_params = CreatePropertyDefinitionsParameters(**params_dict)
+        response_dict = self._core.post_tapir_command(
+            "CreatePropertyDefinitions",
+            validated_params.model_dump(mode="json", by_alias=True, exclude_none=True, exclude_defaults=True),
+        )
+        validated_response = CreatePropertyDefinitionsResult.model_validate(response_dict)
+        return validated_response
+
+    def create_property_groups(
+        self, property_groups: list[PropertyGroupArrayItem]
+    ) -> list[ErrorItem | PropertyGroupIdArrayItem]:
         """
         Creates Property Groups based on the given parameters.
 
@@ -221,7 +253,9 @@ class PropertyCommands:
                 groups.
 
         Returns:
-            list[PropertyGroupIdArrayItem]: The identifiers of the created property groups.
+            list[ErrorItem | PropertyGroupIdArrayItem]: The identifiers of the created property
+                groups, one item for each group of the input, in the same order; an error for a
+                group that was not created.
 
         Raises:
             ArchicadAPIError: If the API returns an error response.
@@ -1192,8 +1226,9 @@ class PropertyCommands:
         Sets the property values of attributes.
 
         Args:
-            attribute_property_values (list[AttributePropertyValue]): A list of attribute
-                property values.
+            attribute_property_values (list[AttributePropertyValue]): When a property is given
+                more than once for the same attribute, the values are written in the order they
+                are given, so the last one that can be written is kept.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: A list of execution
@@ -1267,7 +1302,9 @@ class PropertyCommands:
                 last one is the decimal separator, a separator that appears more than once
                 groups thousands, and a single separator is the decimal one. Unitless real and
                 integer lists accept semicolon-separated numbers; an empty string sets an empty
-                list. Invalid items reject the entire property write.
+                list. Invalid items reject the entire property write. When a property is given
+                more than once for the same element, the values are written in the order they
+                are given, so the last one that can be written is kept.
 
         Returns:
             list[FailedExecutionResult | SuccessfulExecutionResult]: One result for each item of
@@ -1314,7 +1351,9 @@ class PropertyCommands:
                 last one is the decimal separator, a separator that appears more than once
                 groups thousands, and a single separator is the decimal one. Unitless real and
                 integer lists accept semicolon-separated numbers; an empty string sets an empty
-                list. Invalid items reject the entire property write.
+                list. Invalid items reject the entire property write. When a property is given
+                more than once for the same element, the values are written in the order they
+                are given, so the last one that can be written is kept.
 
         Returns:
             SetPropertyValuesOfElementsResult
