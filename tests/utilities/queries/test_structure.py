@@ -220,6 +220,8 @@ def test_json_schema_exposes_recursive_nodes_and_typed_operator_choices():
         "element_type",
         "property",
         "classification",
+        "classification_name",
+        "classification_code",
         "layer",
         "layer_name",
         "layer_combination",

@@ -90,6 +90,10 @@ class FieldCatalogue(ABC, Generic[FieldT, IdT]):
             and needle in field.qualified_name.casefold()
         )
 
+    def query_fields(self) -> Iterator[FieldInfo[Any]]:
+        """Return these fields and any others that test the same metadata, in browsing order."""
+        return iter(self)
+
     def describe(self) -> dict[str, Any]:
         return {"fields": [field.describe() for field in self]}
 
@@ -118,6 +122,8 @@ def _reference_key(reference: Mapping[str, object]) -> tuple[str, UUID | None] |
 _CHANGE_KIND_BY_FIELD_KIND = {
     "property": ChangeKind.PROPERTIES,
     "classification": ChangeKind.CLASSIFICATIONS,
+    "classification_name": ChangeKind.CLASSIFICATIONS,
+    "classification_code": ChangeKind.CLASSIFICATIONS,
     "layer": ChangeKind.ATTRIBUTES,
     "layer_name": ChangeKind.ATTRIBUTES,
     "layer_combination": ChangeKind.ATTRIBUTES,
@@ -142,7 +148,11 @@ class QueryFieldCatalogue:
                 raise ValueError(f"Multiple catalogues for field kind {catalogue.kind!r}")
             by_kind[catalogue.kind] = catalogue
         self.catalogues = MappingProxyType(by_kind)
-        self._fields = {_reference_key(field.reference): field for field in fields}
+        self._fields = {
+            key: field
+            for field in chain(fields, chain.from_iterable(catalogue.query_fields() for catalogue in by_kind.values()))
+            if (key := _reference_key(field.reference)) is not None
+        }
         self._browse_ids_by_kind = {kind: frozenset(ids) for kind, ids in (browse_ids_by_kind or {}).items()}
         self._retired_ids = frozenset(retired_ids)
 
@@ -151,28 +161,20 @@ class QueryFieldCatalogue:
         if ChangeKind.PROJECT in kinds:
             return True
         sources = {_CHANGE_KIND_BY_FIELD_KIND.get(kind) for kind in self.catalogues}
-        sources |= {_CHANGE_KIND_BY_FIELD_KIND.get(field.reference["kind"]) for field in self._fields.values()}
+        sources |= {_CHANGE_KIND_BY_FIELD_KIND.get(kind) for kind, _ in self._fields}
         return not sources.isdisjoint(kinds)
 
     def resolve(self, reference: Mapping[str, object]) -> FieldInfo[Any] | None:
         key = _reference_key(reference)
-        if key is None:
-            return None
-        kind, field_id = key
-        catalogue = self.catalogues.get(kind)
-        if catalogue is not None and field_id is not None:
-            return catalogue.get_field(field_id)
-        return self._fields.get(key)
+        return self._fields.get(key) if key is not None else None
 
     def browse_fields(
         self, *, include_retired: bool = False, include_unsupported: bool = False
     ) -> Iterator[QueryFieldEntry]:
         """Offer fields for a picker. ``resolve()`` also finds the ones left out here."""
-        for field in chain(self._fields.values(), chain.from_iterable(self.catalogues.values())):
-            key = _reference_key(field.reference)
-            if key is None or not (field.supported or include_unsupported):
+        for (kind, field_id), field in self._fields.items():
+            if not (field.supported or include_unsupported):
                 continue
-            kind, field_id = key
             if field_id in self._retired_ids and not include_retired:
                 continue
             offered_ids = self._browse_ids_by_kind.get(kind)

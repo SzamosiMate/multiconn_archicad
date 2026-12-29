@@ -106,6 +106,35 @@ extra fields and malformed UUIDs fail Pydantic validation. A UUID outside the
 selected system raises `InvalidClassificationTestError`. Empty systems still
 support presence tests, but have no valid item operands.
 
+### Match the item's name or ID
+
+Each system also has two text fields. They use `TextTest`, as layer and database names do:
+
+| Field | Predicate | Tests |
+| --- | --- | --- |
+| *System* Name | `ClassificationNamePredicate` | `item.name` |
+| *System* ID | `ClassificationCodePredicate` | `item.code`, which Archicad shows as the ID |
+
+```python
+from multiconn_archicad.utilities.queries import ClassificationCodePredicate, Query, TextOperator, TextTest
+
+query = Query(
+    where=ClassificationCodePredicate(
+        field_id=system_id,
+        test=TextTest(operator=TextOperator.STARTS_WITH, value="Wall"),
+    )
+)
+```
+
+Only the assigned item is tested, not the items above it. Use `is in branch of` for a whole
+branch. An unclassified element is tested as empty text, so it matches negative tests.
+Many systems leave the names empty and fill in only the IDs. The test `is ""` then also
+matches classified elements. To find unclassified elements, use `has no value`.
+
+The references are `{"kind": "classification_name", "field_id": system_id}` and
+`{"kind": "classification_code", "field_id": system_id}`. The combined field catalogue offers
+both after their system. Iterating a `ClassificationCatalogue` returns only the systems.
+
 ## Query execution and validation
 
 ```python
@@ -162,7 +191,7 @@ systems produce `unknown_field`; missing item operands produce `invalid_test`.
 Command/discovery failures raise. Each execution discovers trees only for the
 classification systems referenced by the query.
 
-The classification predicate's `prepare()` retains the validated metadata in the
+The `prepare()` of the classification predicates retains the validated metadata in the
 ContextBuilder through
 `CLASSIFICATION_FIELDS`, avoiding a second discovery. `CLASSIFICATION_VALUES`
 reads all distinct requested system GUIDs in one assignment batch. Both property
@@ -235,12 +264,14 @@ Classification support uses the same query modules and abstractions as propertie
 
 - `models.py`: `ClassificationTest` shares immutable configuration and operator
   discovery through `TestModel`, also used by property test families.
-- `fields.py`: `ClassificationInfo` and its immutable item records. `FieldInfo`
+- `fields.py`: `ClassificationInfo` and its immutable item records, and
+  `ClassificationNameInfo` and `ClassificationCodeInfo`, which wrap it. `FieldInfo`
   implements test construction, operator discovery and default schema generation;
   concrete descriptors supply metadata validation and operand choices.
 - `discovery.py`: `ClassificationCatalogue` and `PropertyCatalogue` extend
   `FieldCatalogue`, sharing ordered storage, duplicate checking, lookup, search,
   support filtering and descriptions. Each source normalizes its own identifiers.
+  `query_fields()` adds the name and ID fields to the combined catalogue.
 
 See the [utility namespace source](../../src/multiconn_archicad/utilities/namespaces/)
 for the maintained implementation patterns.

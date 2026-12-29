@@ -25,7 +25,9 @@ from multiconn_archicad.utilities.server_versions import read_archicad_major
 
 from .catalogue import FieldCatalogue, QueryFieldCatalogue, _reference_key
 from .fields import (
+    ClassificationCodeInfo,
     ClassificationInfo,
+    ClassificationNameInfo,
     DatabaseInfo,
     DatabaseNameInfo,
     DatabaseReferenceIdInfo,
@@ -50,6 +52,7 @@ if TYPE_CHECKING:
 DiscoveredProperty: TypeAlias = PropertyInfo | UnsupportedPropertyInfo
 
 BUILTIN_QUERY_FIELDS: tuple[FieldInfo[Any], ...] = (ElementTypeInfo(),)
+CLASSIFICATION_FIELD_KINDS = ("classification", "classification_name", "classification_code")
 LAYER_FIELD_KINDS = frozenset({"layer", "layer_name", "layer_combination", "layer_combination_name"})
 DATABASE_FIELD_KINDS = frozenset({"database", "database_name", "database_reference_id"})
 
@@ -96,6 +99,11 @@ class ClassificationCatalogue(FieldCatalogue[ClassificationInfo, ClassificationS
 
     def __init__(self, fields: Iterable[ClassificationInfo]):
         super().__init__((field.system_id, field) for field in fields)
+
+    def query_fields(self) -> Iterator[FieldInfo[Any]]:
+        """Follow each system with the text fields for the names and IDs of its items."""
+        for field in self:
+            yield from (field, ClassificationNameInfo(field), ClassificationCodeInfo(field))
 
     @staticmethod
     def _normalize_id(identifier: ClassificationSystemIdLike) -> UUID:
@@ -169,8 +177,8 @@ def discover_referenced_catalogue(
     catalogues: list[FieldCatalogue[Any, Any]] = []
     if property_ids := tuple(ids_by_kind.get("property", ())):
         catalogues.append(api.utilities.property.discover_query_fields(property_ids=property_ids))
-    if classification_ids := tuple(ids_by_kind.get("classification", ())):
-        catalogues.append(api.utilities.classification.discover_query_fields(classification_ids))
+    if system_ids := [guid for kind in CLASSIFICATION_FIELD_KINDS for guid in ids_by_kind.get(kind, ())]:
+        catalogues.append(api.utilities.classification.discover_query_fields(system_ids))
     return QueryFieldCatalogue(
         catalogues,
         fields=[
