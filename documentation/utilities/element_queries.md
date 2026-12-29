@@ -283,6 +283,7 @@ matches = api.utilities.element.find_elements(query)
 
 Classification predicates use the **system GUID** as `field_id` and an item GUID
 as the operand when required. See [classification operators and examples](classifications.md#query-execution-and-validation).
+To match by text instead, use the item's [name or ID](classifications.md#match-the-items-name-or-id).
 
 ## Use element-type presets
 

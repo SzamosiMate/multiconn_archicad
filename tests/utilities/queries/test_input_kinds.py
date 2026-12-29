@@ -11,7 +11,9 @@ import pytest
 from multiconn_archicad.models.official import types as official
 from multiconn_archicad.utilities.queries import (
     ChoiceInput,
+    ClassificationCodeInfo,
     ClassificationInfo,
+    ClassificationNameInfo,
     DatabaseInfo,
     DatabaseItemInfo,
     DatabaseNameInfo,
@@ -78,6 +80,8 @@ PROPERTY_FIELDS = {
 }
 BUILTIN_FIELDS = [
     (ElementTypeInfo(), "choice", None),
+    (ClassificationNameInfo(ClassificationInfo(system(), [])), "text", "A"),
+    (ClassificationCodeInfo(ClassificationInfo(system(), [])), "text", "A"),
     (LayerInfo(LAYERS), "choice", None),
     (LayerNameInfo(LAYERS), "text", "A"),
     (LayerCombinationInfo(LAYERS), "choice", None),

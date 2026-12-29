@@ -32,6 +32,8 @@ Import executable models from `multiconn_archicad.utilities.queries`.
 | `Query` | `where` | Versioned executable expression |
 | `PropertyPredicate` | `field_id`, `test` | Property GUID and a compatible property test |
 | `ClassificationPredicate` | `field_id`, `test` | Classification system GUID and classification test |
+| `ClassificationNamePredicate` | `field_id`, `test` | Name of the item assigned in that system passes a text test |
+| `ClassificationCodePredicate` | `field_id`, `test` | ID shown before that name passes a text test |
 | `ElementTypePredicate` | `test` | Membership in the test's concrete type tuple |
 | `LayerPredicate` | `test` | Assignment to a selected layer GUID |
 | `LayerNamePredicate` | `test` | Assignment to a layer whose name passes a text test |
@@ -194,7 +196,8 @@ operators such as an availability test are not currently implemented.
 A successfully unclassified assignment has different semantics: it matches
 negative classification comparisons and `has no value`. An assignment read
 error remains an error. Branch matching includes the chosen item; direct-child
-matching excludes it. See [classification semantics](classifications.md).
+matching excludes it. Name and ID tests read an unclassified element as empty text.
+See [classification semantics](classifications.md).
 
 ## Layers and saved layer combinations
 

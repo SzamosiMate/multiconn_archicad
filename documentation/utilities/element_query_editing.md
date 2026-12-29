@@ -19,8 +19,8 @@ for entry in fields.browse_fields():
 ```
 
 The combined `QueryFieldCatalogue` contains built-in element types, properties,
-classification systems, the four fields in the Layer group, and the three in the
-Database group.
+three fields for each classification system, the four fields in the Layer group, and the
+three in the Database group.
 `resolve(reference)` returns a descriptor or `None`.
 Use the descriptor's JSON-friendly `reference`, not its label, for identity.
 Display grouping is separate from resolution.

@@ -681,3 +681,53 @@ class ClassificationInfo(FieldInfo[ClassificationTest]):
                 for item in self._items.values()
             ],
         }
+
+
+class _ClassificationTextInfo(FieldInfo[TextTest]):
+    """Describe text matching against the items of one captured system."""
+
+    _kind: str
+    _label: str
+
+    def __init__(self, classification: ClassificationInfo):
+        self._classification = classification
+
+    @property
+    def classification(self) -> ClassificationInfo:
+        """Return the system whose items this field reads."""
+        return self._classification
+
+    @property
+    def name(self) -> str:
+        return f"{self._classification.name} {self._label}"
+
+    @property
+    def group(self) -> str:
+        return self._classification.group
+
+    @property
+    def reference(self) -> dict[str, str]:
+        return {"kind": self._kind, "field_id": str(self._classification.system_id)}
+
+    @property
+    def test_model(self) -> type[TextTest]:
+        return TextTest
+
+    def validate(self, test: TextTest) -> None:
+        if not isinstance(test, TextTest):
+            raise InvalidClassificationTestError(f"{self.qualified_name} requires TextTest")
+
+    def operand_inputs(self) -> tuple[TestInput, ...]:
+        return (TextInput(name="value", label="Value"),)
+
+
+class ClassificationNameInfo(_ClassificationTextInfo):
+    """Describe text matching against the names of classification items."""
+
+    _kind, _label = "classification_name", "Name"
+
+
+class ClassificationCodeInfo(_ClassificationTextInfo):
+    """Describe text matching against the IDs shown before those names."""
+
+    _kind, _label = "classification_code", "ID"

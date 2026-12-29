@@ -18,8 +18,10 @@ from .errors import (
 )
 from .context import ContextBuilder, ContextSource, EvaluationContext
 from .fields import (
+    ClassificationCodeInfo,
     ClassificationInfo,
     ClassificationItemInfo,
+    ClassificationNameInfo,
     DatabaseInfo,
     DatabaseNameInfo,
     DatabaseReferenceIdInfo,
@@ -54,6 +56,8 @@ from .models import (
     AnyOf,
     BooleanTest,
     ClassificationTest,
+    ClassificationCodePredicate,
+    ClassificationNamePredicate,
     ClassificationPredicate,
     DatabaseNamePredicate,
     DatabasePredicate,
@@ -114,8 +118,12 @@ __all__ = [
     "BooleanOperator",
     "ChoiceInput",
     "ClassificationCatalogue",
+    "ClassificationCodeInfo",
+    "ClassificationCodePredicate",
     "ClassificationInfo",
     "ClassificationItemInfo",
+    "ClassificationNameInfo",
+    "ClassificationNamePredicate",
     "ClassificationOperator",
     "ClassificationTest",
     "ClassificationPredicate",

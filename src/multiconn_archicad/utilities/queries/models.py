@@ -74,7 +74,7 @@ from .versioning import QUERY_SCHEMA_VERSION
 
 if TYPE_CHECKING:
     from .catalogue import QueryFieldCatalogue
-    from .fields import ClassificationInfo, _DatabaseFieldInfo, _LayerFieldInfo
+    from .fields import ClassificationInfo, ClassificationItemInfo, _DatabaseFieldInfo, _LayerFieldInfo
 
 
 class _QueryModel(BaseModel):
@@ -101,6 +101,10 @@ class TestModel(_QueryModel, ABC):
         fields = {name: field for name, field in cls.model_fields.items() if name != "kind"}
         required = frozenset(name for name, field in fields.items() if field.is_required())
         return InputAvailability(tuple(fields), required)
+
+
+def _missing_assignment(assignment: UUID | None, field: ClassificationInfo) -> BatchSlot[bool]:
+    return BatchSlot.failure(f"Classification assignment {assignment} is absent from system {field.system_id}")
 
 
 class ClassificationTest(TestModel):
@@ -172,7 +176,7 @@ class ClassificationTest(TestModel):
                 case _:
                     assert_never(self.operator)
         except KeyError:
-            return BatchSlot.failure(f"Classification assignment {assignment} is absent from system {field.system_id}")
+            return _missing_assignment(assignment, field)
 
         negative = self.operator in (
             ClassificationOperator.IS_NOT,
@@ -781,12 +785,15 @@ class PropertyPredicate(_FieldPredicate):
         return result
 
 
-class ClassificationPredicate(_FieldPredicate):
-    """Test an element's assignment in one classification system."""
+class _ClassificationPredicate(_FieldPredicate, ABC):
+    """Find an element's assignment in one system; concrete predicates test that assignment."""
 
-    kind: Literal["classification"] = "classification"
+    kind: str
     field_id: UUID
-    test: ClassificationTest
+    test: TestModel
+
+    @abstractmethod
+    def _evaluate_assignment(self, assignment: UUID | None, field: ClassificationInfo) -> BatchSlot[bool]: ...
 
     def validate_fields(
         self, context: QueryValidationContext, location: tuple[str | int, ...] = ("where",)
@@ -807,7 +814,7 @@ class ClassificationPredicate(_FieldPredicate):
         builder.require(CLASSIFICATION_FIELDS, self.field_id)
         builder.require(CLASSIFICATION_VALUES, self.field_id)
         if fields is not None:
-            field = fields.resolve({"kind": self.kind, "field_id": self.field_id})
+            field = fields.resolve({"kind": "classification", "field_id": self.field_id})
             if field is None:
                 raise ValueError(f"Expected validated classification metadata for system {self.field_id}")
             builder.provide(CLASSIFICATION_FIELDS, self.field_id, cast("ClassificationInfo", field))
@@ -815,7 +822,7 @@ class ClassificationPredicate(_FieldPredicate):
     def evaluate(self, context: EvaluationContext, element_id: UUID, *, path: str = "where") -> BatchSlot[bool]:
         field = context.data(CLASSIFICATION_FIELDS)[self.field_id]
         value = context.data(CLASSIFICATION_VALUES)[self.field_id].value(element_id)
-        result = BatchSlot.failure(value.error) if value.is_error else self.test.evaluate(value.value, field)
+        result = BatchSlot.failure(value.error) if value.is_error else self._evaluate_assignment(value.value, field)
         if result.is_error:
             return BatchSlot.failure(
                 BatchError.aggregate(
@@ -824,6 +831,53 @@ class ClassificationPredicate(_FieldPredicate):
                 )
             )
         return result
+
+
+class ClassificationPredicate(_ClassificationPredicate):
+    """Compare the assigned item with a selected item or branch."""
+
+    kind: Literal["classification"] = "classification"
+    test: ClassificationTest
+
+    def _evaluate_assignment(self, assignment: UUID | None, field: ClassificationInfo) -> BatchSlot[bool]:
+        return self.test.evaluate(assignment, field)
+
+
+class _ClassificationTextPredicate(_ClassificationPredicate):
+    """Apply a text test to the assigned item, not to the items above it."""
+
+    test: TextTest
+
+    @abstractmethod
+    def _text(self, item: ClassificationItemInfo) -> str: ...
+
+    def _evaluate_assignment(self, assignment: UUID | None, field: ClassificationInfo) -> BatchSlot[bool]:
+        """Test an unclassified element as empty text."""
+        if assignment is None:
+            return self.test.evaluate("")
+        try:
+            item = field.item(assignment)
+        except KeyError:
+            return _missing_assignment(assignment, field)
+        return self.test.evaluate(self._text(item))
+
+
+class ClassificationNamePredicate(_ClassificationTextPredicate):
+    """Test the name of the assigned item, which many systems leave empty."""
+
+    kind: Literal["classification_name"] = "classification_name"
+
+    def _text(self, item: ClassificationItemInfo) -> str:
+        return item.name
+
+
+class ClassificationCodePredicate(_ClassificationTextPredicate):
+    """Test the ID that Archicad shows before that name."""
+
+    kind: Literal["classification_code"] = "classification_code"
+
+    def _text(self, item: ClassificationItemInfo) -> str:
+        return item.code
 
 
 class ElementTypeTest(TestModel):
@@ -1182,6 +1236,8 @@ class AnyOf(_QueryModel):
 Predicate: TypeAlias = Annotated[
     PropertyPredicate
     | ClassificationPredicate
+    | ClassificationNamePredicate
+    | ClassificationCodePredicate
     | ElementTypePredicate
     | LayerPredicate
     | LayerNamePredicate

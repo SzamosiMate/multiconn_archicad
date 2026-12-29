@@ -15,19 +15,25 @@ from multiconn_archicad.utilities.queries import (
     AnyOf,
     BooleanTest,
     ClassificationCatalogue,
+    ClassificationCodePredicate,
     ClassificationInfo,
+    ClassificationNameInfo,
+    ClassificationNamePredicate,
     ClassificationOperator,
     ClassificationPredicate,
     ClassificationTest,
     ContextBuilder,
     ElementTypePredicate,
     ElementTypeTest,
+    InvalidClassificationTestError,
     PropertyPredicate,
     Query,
     QueryFieldCatalogue,
     QueryValidationError,
+    TextTest,
     validate_query,
 )
+from multiconn_archicad.utilities.queries.editing import QueryRow
 from multiconn_archicad.utilities.queries.sources import CLASSIFICATION_FIELDS
 
 from .classification_support import (
@@ -407,3 +413,91 @@ def test_classification_whole_command_failure_raises_from_every_query_entrypoint
         query = Query(where=predicate())
         fn(query) if entry.startswith("find") else fn([ELEMENT], query)
     assert caught.value is failure
+
+
+def text(model, operator, value, system_id=SYSTEM):
+    return model(field_id=system_id, test=TextTest(operator=operator, value=value))
+
+
+# The project's elements are classified as: Wall, Partition, Elements, Slab (named "Slabs"), unclassified
+@pytest.mark.parametrize(
+    ("node", "expected"),
+    [
+        (text(ClassificationCodePredicate, "is", "wall"), [0]),
+        (text(ClassificationCodePredicate, "contains", "a"), [0, 1, 3]),
+        (text(ClassificationCodePredicate, "is not", "Wall"), [1, 2, 3, 4]),
+        (text(ClassificationCodePredicate, "is", ""), [4]),
+        (text(ClassificationNamePredicate, "is", "Slabs"), [3]),
+        (text(ClassificationNamePredicate, "is", "Slab"), []),
+        (text(ClassificationNamePredicate, "does not contain", "Slab"), [0, 1, 2, 4]),
+        (text(ClassificationNamePredicate, "is", ""), [0, 1, 2, 4]),
+    ],
+    ids=lambda value: f"{value.kind}-{value.test.operator}-{value.test.value}" if hasattr(value, "kind") else None,
+)
+def test_text_tests_read_the_assigned_item_only(query_project, node, expected):
+    result = query_project.api.utilities.element.find_elements_result(Query(where=node))
+    ids = query_project.ids
+    assert [e.elementId.guid for e in result.outcomes.successes] == [ids[index] for index in expected]
+    # A failed read stays an error, also for negative tests.
+    assert result.outcomes.slots[-2].is_error and result.outcomes.slots[-1].is_error
+
+
+def test_item_and_text_tests_share_one_tree_and_one_assignment_read(query_project):
+    api = query_project.api
+    query = Query(
+        where=AllOf(
+            items=(
+                text(ClassificationCodePredicate, "contains", "a"),
+                text(ClassificationNamePredicate, "is", ""),
+                predicate(),
+            )
+        )
+    )
+    assert Query.model_validate_json(query.model_dump_json()) == query
+    result = api.utilities.element.find_elements_result(query)
+    assert [e.elementId.guid for e in result.outcomes.successes] == query_project.ids[:2]
+    api.official.classification.get_all_classifications_in_system.assert_called_once()
+    api.tapir.classification.get_classifications_of_elements.assert_called_once()
+
+
+def test_text_test_reports_an_item_that_is_missing_from_the_tree(query_project):
+    query_project.api.official.classification.get_all_classifications_in_system.return_value = []
+    query = Query(where=text(ClassificationNamePredicate, "is not", "Slabs"))
+    result = query_project.api.utilities.element.filter_elements_by_query_result([ELEMENT], query)
+    assert "absent from system" in result.slots[0].error.message
+
+
+def test_text_fields_follow_their_system_and_resolve_by_kind(api):
+    catalogue = api.utilities.classification.discover_query_fields()
+    fields = QueryFieldCatalogue([catalogue])
+    assert [entry.field.name for entry in fields.browse_fields()] == [
+        "Example",
+        "Example Name",
+        "Example ID",
+        "Other",
+        "Other Name",
+        "Other ID",
+    ]
+    assert {entry.group_path for entry in fields.browse_fields()} == {("Classifications",)}
+    for entry in fields.browse_fields():
+        assert fields.resolve(entry.field.reference) is entry.field
+    name = fields.resolve({"kind": "classification_name", "field_id": SYSTEM})
+    assert isinstance(name, ClassificationNameInfo) and name.classification is catalogue[SYSTEM]
+
+
+def test_saved_text_rows_discover_only_their_own_system(query_project):
+    api = query_project.api
+    rows = [QueryRow(predicate={"kind": "classification_code", "field_id": str(OTHER_SYSTEM)})]
+    fields = api.utilities.element.discover_query_fields(rows)
+    assert fields.resolve(rows[0].predicate).qualified_name == "Classifications / Other ID"
+    api.official.classification.get_all_classifications_in_system.assert_called_once_with(
+        official.ClassificationSystemId(guid=OTHER_SYSTEM)
+    )
+
+
+def test_text_test_validation_reports_missing_systems_and_wrong_tests(api):
+    catalogue = api.utilities.classification.discover_query_fields([SYSTEM])
+    query = Query(where=text(ClassificationNamePredicate, "is", "A", system_id=MISSING))
+    assert [issue.code for issue in validate_query(query, [catalogue]).issues] == ["unknown_field"]
+    with pytest.raises(InvalidClassificationTestError, match="requires TextTest"):
+        ClassificationNameInfo(catalogue[SYSTEM]).validate(predicate().test)
