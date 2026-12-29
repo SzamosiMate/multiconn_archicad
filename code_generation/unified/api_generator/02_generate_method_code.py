@@ -1,4 +1,5 @@
 import argparse
+import ast
 import inspect
 import json
 import sys
@@ -8,7 +9,7 @@ from typing import Any, get_args, get_origin, Union, Annotated
 
 from code_generation.shared.utils import camel_to_snake
 from code_generation.tapir.element_details import generate_element_details_method
-from code_generation.unified.api_generator.response_contract import reachable_response_type
+from code_generation.unified.api_generator.response_contract import ordinary_execution_result, reachable_response_type
 from code_generation.unified.api_generator.shipped_signatures import ShippedMethod, load_shipped_signatures
 
 from multiconn_archicad.clients.core._cancellable_commands import CANCELLABLE_TAPIR_COMMANDS
@@ -43,15 +44,31 @@ def main():
     print("Generating method code and tracking dependencies for each command...")
     total_commands = 0
     for source, groups in organized_commands.items():
+        method_names = set()
         for group_name, commands in groups.items():
             methods = []
             for command in commands:
                 total_commands += 1
                 try:
-                    generated_data = generate_method_code(command, shipped_signatures[source].get(command["name"]))
+                    baseline = shipped_signatures[source].get(command["name"], {})
+                    generated_data = generate_method_code(command, baseline)
                     companions = generated_data.pop("companion_methods", [])
-                    methods.append({**command, **generated_data})
-                    methods.extend({**command, **method} for method in companions)
+                    for method in (generated_data, *companions):
+                        function = ast.parse(method["method_code"]).body[0]
+                        name = function.name
+                        if name in method_names:
+                            raise ValueError(f"Duplicate generated method: {source}.{name}")
+                        method_names.add(name)
+                        shipped = baseline.get(name)
+                        if shipped and shipped["return_field"]:
+                            if method.get("alias_property_name") != shipped["return_field"]:
+                                raise ValueError(f"Changed shipped return field for {source}.{name}")
+                            current = ast.unparse(function.returns)
+                            if current != shipped["returns"]:
+                                print(
+                                    f"Review returned field type for {source}.{name}: {shipped['returns']} -> {current}"
+                                )
+                        methods.append({**command, **method})
                 except Exception as e:
                     print(
                         f"❌ FATAL: Failed to generate code for command '{command['name']}'. Error: {e}",
@@ -98,16 +115,19 @@ def generate_method_code(
     shipped_methods = shipped_methods or {}
     shipped = shipped_methods.get(snake_name)
     shipped_parameters = shipped["parameters"] if shipped else None
+    dry_name = f"{snake_name}_dry_run"
     if (
         source == "tapir"
         and shipped is not None
-        and shipped["returns"]
-        in (EXECUTION_RESULT_RETURN, EXECUTION_RESULTS_RETURN, SUCCESSFUL_EXECUTION_RESULT_RETURN)
+        and (
+            shipped["returns"]
+            in (EXECUTION_RESULT_RETURN, EXECUTION_RESULTS_RETURN, SUCCESSFUL_EXECUTION_RESULT_RETURN)
+            or (dry_name in shipped_methods and (shipped["returns"] or "").startswith("list["))
+        )
         and "dry_run" not in shipped["parameters"]
         and "dryRun" in getattr(params_model, "model_fields", {})
         and "dryRun" in getattr(result_model, "model_fields", {})
     ):
-        dry_name = f"{snake_name}_dry_run"
         dry_parameters = shipped_methods.get(dry_name, shipped)["parameters"]
         companion = _generate_standard_method(
             command_details, dry_name, params_model, result_model, dependencies, dry_parameters, dry_run=True
@@ -125,9 +145,42 @@ def generate_method_code(
         ordinary["companion_methods"] = [companion]
         return ordinary
 
-    return _generate_standard_method(
-        command_details, snake_name, params_model, result_model, dependencies, shipped_parameters
+    fields = getattr(result_model, "model_fields", {})
+    if source == "tapir" and command_name in CANCELLABLE_TAPIR_COMMANDS:
+        fields = {name: field for name, field in fields.items() if name != "cancelled"}
+    # Only new methods infer their projection from the number of fields.
+    field = shipped["return_field"] if shipped else None
+    if not shipped and len(fields) == 1:
+        field = next(iter(fields))
+    if field and field not in fields:
+        raise ValueError(f"Review missing shipped return field {snake_name}.{field}")
+    result_name = f"{snake_name}_result"
+    previous_result = shipped_methods.get(result_name)
+    if previous_result and (not field or previous_result["return_field"] is not None):
+        raise ValueError(f"Review incompatible shipped companion {result_name}")
+    needs_result = bool(field and (len(fields) > 1 or previous_result))
+    ordinary = _generate_standard_method(
+        command_details,
+        snake_name,
+        params_model,
+        result_model,
+        dependencies,
+        shipped_parameters,
+        return_field=field,
+        companion_name=result_name if needs_result else None,
     )
+    if needs_result:
+        companion = _generate_standard_method(
+            command_details,
+            result_name,
+            params_model,
+            result_model,
+            dependencies,
+            previous_result["parameters"] if previous_result else shipped_parameters,
+        )
+        companion["python_name"] = result_name
+        ordinary["companion_methods"] = [companion]
+    return ordinary
 
 
 def _handle_special_cases(
@@ -216,6 +269,8 @@ def _generate_standard_method(
     *,
     dry_run: bool | None = None,
     legacy_return: str | None = None,
+    return_field: str | None = None,
+    companion_name: str | None = None,
 ) -> dict:
     """Generates method code for a standard, straightforward command."""
     final_return_type_hint = "None"
@@ -239,14 +294,12 @@ def _generate_standard_method(
         response_type_hint = get_clean_type_hint(response_model, dependencies)
 
     cancellable = command_details["source"] == "tapir" and command_name in CANCELLABLE_TAPIR_COMMANDS
-    # Core consumes the cancellation flag before a completed response reaches the wrapper.
-    fields = getattr(result_model, "model_fields", {})
-    if cancellable:
-        fields = {name: field for name, field in fields.items() if name != "cancelled"}
     if legacy_return:
-        if legacy_return == EXECUTION_RESULTS_RETURN:
-            final_return_type_hint = legacy_return
-            dependencies["types"].update({"ExecutionResult", "FailedExecutionResult", "SuccessfulExecutionResult"})
+        if legacy_return.startswith("list["):
+            item = ordinary_execution_result(result_model)
+            final_return_type_hint = get_clean_type_hint(list[item], dependencies)
+            if item == tapir_types.ExecutionResult:
+                dependencies["types"].add("ExecutionResult")
             alias_property_name = "executionResults"
             field_info = result_model.model_fields[alias_property_name]
             return_doc_info = (final_return_type_hint, field_info.description)
@@ -258,9 +311,9 @@ def _generate_standard_method(
         # Check if the result model is just a wrapper for a single field (alias)
         if inspect.isclass(result_model) and hasattr(result_model, "model_fields") and not result_model.model_fields:
             final_return_type_hint = "None"
-        elif len(fields) == 1:
-            field_name, field_info = next(iter(fields.items()))
-            alias_property_name = field_name
+        elif return_field:
+            field_info = result_model.model_fields[return_field]
+            alias_property_name = return_field
             final_return_type_hint = get_clean_type_hint(field_info.annotation, dependencies)
             return_doc_info = (final_return_type_hint, field_info.description)
         else:
@@ -271,6 +324,8 @@ def _generate_standard_method(
         snake_name, params_model, final_return_type_hint, dependencies, shipped_parameters, dry_run
     )
     description = command_details["description"]
+    if companion_name:
+        description += f" Returns only {return_field}. Use {companion_name} instead for the complete response."
     if dry_run is True:
         description = f"Preview this command without applying its changes. {description}"
     if cancellable:
@@ -286,7 +341,7 @@ def _generate_standard_method(
         result_model_name,
         alias_property_name,
         dry_run=dry_run,
-        legacy_return=legacy_return,
+        legacy_return=final_return_type_hint if legacy_return else None,
         response_type_hint=response_type_hint,
     )
 
@@ -469,8 +524,9 @@ def _build_body(
 
         if legacy_return:
             if alias_property_name:
+                adapter = "list[ExecutionResult]" if legacy_return == EXECUTION_RESULTS_RETURN else legacy_return
                 body_lines.append(
-                    f"return TypeAdapter(list[ExecutionResult]).validate_python(response_dict.get({alias_property_name!r}))"
+                    f"return TypeAdapter({adapter}).validate_python(response_dict.get({alias_property_name!r}))"
                 )
             else:
                 body_lines.append("return TypeAdapter(SuccessfulExecutionResult).validate_python(response_dict)")

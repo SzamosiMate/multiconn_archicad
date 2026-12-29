@@ -15,7 +15,7 @@ import pytest
 from code_generation.shared.utils import camel_to_snake
 from code_generation.tapir.paths import tapir_paths
 from code_generation.unified.api_generator.response_contract import reachable_response_schema, reachable_response_type
-from code_generation.unified.api_generator.shipped_signatures import load_shipped_signatures
+from code_generation.unified.api_generator.shipped_signatures import extract_signatures, load_shipped_signatures
 from multiconn_archicad.clients.core.core_commands import CoreCommands
 from multiconn_archicad.errors import TapirCommandError
 from multiconn_archicad.models.tapir import commands, types
@@ -36,6 +36,75 @@ def build_method(generated):
     namespace = {**vars(types), **vars(commands), "TypeAdapter": TypeAdapter}
     exec(generated["method_code"], namespace)
     return namespace[ast.parse(generated["method_code"]).body[0].name]
+
+
+@pytest.mark.parametrize(
+    "command, field",
+    [
+        ("GetAllProperties", "properties"),
+        ("GetMEPPreferenceTables", "tables"),
+        ("GetDesignOptionSets", "designOptionSets"),
+        ("GetCurrentWindowType", "currentWindowType"),
+        ("GetMEPDistributionSystems", "distributionSystems"),
+        ("GetRevisionIssues", "revisionIssues"),
+        ("CreateClassificationItems", "executionResults"),
+        ("CreateClassificationSystems", "executionResults"),
+        ("GetRenderingScenes", "sceneNames"),
+        ("ImportFavorites", "firstConflictName"),
+    ],
+)
+def test_historical_field_returns_can_be_preserved_without_reverting_shipped_wrappers(command, field):
+    baseline = load_shipped_signatures()["tapir"][command]
+    name = camel_to_snake(command)
+    assert baseline[name]["return_field"] is None
+    assert generate(command)["alias_property_name"] is None
+    details = {"name": command, "source": "tapir", "description": "Example."}
+    old = {name: {**baseline[name], "return_field": field}}
+    generated = generator.generate_method_code(details, old)
+    assert generated["alias_property_name"] == field
+    (companion,) = generated["companion_methods"]
+    assert companion["python_name"] == name + "_result"
+    assert companion["alias_property_name"] is None
+    assert ast.unparse(ast.parse(companion["method_code"]).body[0].returns) == baseline[name]["returns"]
+
+
+def test_projection_and_full_result_survive_snapshot_refresh_and_an_optional_field_disappearing(monkeypatch):
+    from pydantic import BaseModel
+
+    class ExampleResult(BaseModel):
+        extra: str
+        selected: str | None = None
+
+    monkeypatch.setattr(commands, "ExampleResult", ExampleResult, raising=False)
+    details = {"name": "Example", "source": "tapir", "description": "Example."}
+    shipped = {"example": {"parameters": [], "returns": "None | str", "return_field": "selected"}}
+    ordinary = generator.generate_method_code(details, shipped)
+    (companion,) = ordinary["companion_methods"]
+    core = MagicMock()
+    core.post_tapir_command.return_value = {"extra": "value"}
+    assert build_method(ordinary)(SimpleNamespace(_core=core)) is None
+    assert build_method(companion)(SimpleNamespace(_core=core)).extra == "value"
+    core.post_tapir_command.return_value = {"selected": "incomplete"}
+    with pytest.raises(ValidationError):
+        build_method(ordinary)(SimpleNamespace(_core=core))
+    code = ordinary["method_code"] + "\n" + companion["method_code"]
+    source = "class API:\n" + "\n".join("    " + line for line in code.splitlines())
+    refreshed = extract_signatures(source, "post_tapir_command")["Example"]
+    assert refreshed["example"]["return_field"] == "selected"
+    assert refreshed["example_result"]["return_field"] is None
+
+    class SmallerResult(BaseModel):
+        selected: str | None = None
+
+    monkeypatch.setattr(commands, "ExampleResult", SmallerResult)
+    regenerated = generator.generate_method_code(details, refreshed)
+    assert regenerated["companion_methods"][0]["alias_property_name"] is None
+    assert generator.generate_method_code(details)["alias_property_name"] == "selected"
+    full = {"example": {**refreshed["example_result"]}}
+    assert generator.generate_method_code(details, full)["alias_property_name"] is None
+    refreshed["example"]["return_field"] = "removed"
+    with pytest.raises(ValueError, match="missing shipped return field"):
+        generator.generate_method_code(details, refreshed)
 
 
 @pytest.mark.parametrize(
@@ -111,6 +180,48 @@ def test_legacy_scalar_and_batch_dry_run_contracts():
     preview = build_method(scalar["companion_methods"][0])(SimpleNamespace(_core=core))
     assert isinstance(preview, commands.DeleteSelectedElementsResult)
     assert preview.wouldDelete
+
+
+def test_gdl_write_returns_readback_for_both_outcomes():
+    generated = generate("SetGDLParametersOfElements")
+    core = MagicMock()
+    core.post_tapir_command.return_value = {
+        "executionResults": [
+            {"success": True, "readBack": [{"name": "A", "outcome": "kept"}]},
+            {
+                "success": False,
+                "error": {"code": 7, "message": "Changed"},
+                "readBack": [{"name": "B", "outcome": "changed"}],
+            },
+        ]
+    }
+    result = build_method(generated)(SimpleNamespace(_core=core), [], read_back=True)
+    assert core.post_tapir_command.call_args.args[1]["readBack"] is True
+    assert [item.readBack[0].outcome.value for item in result] == ["kept", "changed"]
+    assert result[1].error.code == 7
+    assert generated["companion_methods"][0]["dry_run"] is True
+
+
+def test_split_survives_a_shipped_snapshot_with_enriched_batch_items():
+    name = "SetGDLParametersOfElements"
+    shipped = deepcopy(load_shipped_signatures()["tapir"][name])
+    shipped["set_gdl_parameters_of_elements"]["returns"] = (
+        "list[FailedGDLParameterUpdate | SuccessfulGDLParameterUpdate]"
+    )
+    generated = generator.generate_method_code({"name": name, "source": "tapir", "description": "Write."}, shipped)
+    assert generated["dry_run"] is False
+    assert generated["companion_methods"][0]["dry_run"] is True
+    assert "list[FailedGDLParameterUpdate | SuccessfulGDLParameterUpdate]" in generated["method_code"]
+
+
+def test_ordinary_batch_rejects_an_unrecognized_third_branch():
+    from code_generation.unified.api_generator.response_contract import ordinary_execution_result
+
+    class AmbiguousResult:
+        model_fields = {"executionResults": SimpleNamespace(annotation=list[types.ExecutionResult | types.ErrorItem])}
+
+    with pytest.raises(ValueError, match="AmbiguousResult"):
+        ordinary_execution_result(AmbiguousResult)
 
 
 def test_dry_run_split_survives_a_shipped_snapshot_with_narrowed_scalar_returns():
