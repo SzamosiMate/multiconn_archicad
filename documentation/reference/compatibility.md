@@ -1,7 +1,7 @@
 # Check compatibility
 
 Use Python 3.12–3.15 and install the Tapir Add-On in the target Archicad instance.
-The package's current supported Tapir version is **3.1.0**. The
+The package's current supported Tapir version is **3.2.0**. The
 [package metadata](../../pyproject.toml) and
 [version constant](../../src/multiconn_archicad/constants.py) are authoritative.
 
@@ -16,7 +16,7 @@ older installed add-on.
 | Element-query discovery and execution | Tapir 2.0.1 or newer. Discovery works on Archicad 25 or newer. |
 | Precise SI property strings | Tapir 2.0.0 or newer; angles remain in degrees. |
 | Availability-aware property reads | Requested on Tapir 1.7.3 or newer. |
-| Project change events, `subscribe_project_changed()` | Tapir 3.1.1 or newer; an older one sends no events. Archicad 25 reports only project events. |
+| Project change events, `subscribe_project_changed()` | Tapir 3.2.0 or newer; an older one sends no events. Archicad 25 reports only project events. |
 | Element owner, attribute creation information, MEP system and operation profile attributes (official API) | Archicad 30 or newer: `get_element_owner()`, `get_attributes_creation_info()`, `get_mep_system_attributes()` and `get_operation_profile_attributes()`. |
 | `AttributeType.MEP_SYSTEM` and `AttributeType.OPERATION_PROFILE` (official API) | Archicad 30 or newer. |
 | Windows dialog handler | Windows and the optional `dialog-handlers` dependency. |
@@ -41,6 +41,60 @@ unnecessary options, but it does not negotiate server capabilities. A nondefault
 new parameter may still be rejected by an older server. See
 [request serialization](../using-the-api/commands-and-models.md#convert-a-model-to-a-dictionary)
 and the underlying command's version requirements.
+
+## Migrate from v0.11.4 to v0.12.0
+
+The generated Tapir API in v0.12.0 targets Tapir 3.2.0. No generated method was removed,
+and existing arguments keep their names and positions. Check these cases when upgrading.
+
+### Handle errors in lists
+
+These methods returned only successful records before. An item can now be an `ErrorItem`,
+at the position of the input it belongs to:
+
+| Method | An `ErrorItem` can replace |
+| --- | --- |
+| `create_property_groups()` | A property group ID |
+| `get_building_material_physical_properties()` | The properties of one material |
+| `get_connected_elements()` | An entry of `result.connectedElements` |
+| `get_database_id_from_navigator_item_id()` | A database ID |
+| `get_gdl_parameters_of_elements()` | The parameter list of one element |
+| `get_layout_settings()` | The settings of one layout |
+| `get_subelements_of_hierarchical_elements()` | The subelements of one element |
+
+Check each item before using it, for example with `isinstance(item, ErrorItem)`. See
+[batch results](../utilities/batch_results.md) for ways to separate results from errors.
+
+### Update checks for result classes
+
+Checks of `item.success` keep working. Code that compares classes needs these changes:
+
+- `update_drawings()` returns `UpdateDrawingsResult` instead of `SuccessfulExecutionResult`.
+  Its `executionResults` can be `None`.
+- `modify_curtain_wall_classes()` returns `SuccessfulCurtainWallClassModification` for a
+  success.
+- `set_gdl_parameters_of_elements()` returns `SuccessfulGDLParameterUpdate` and
+  `FailedGDLParameterUpdate`.
+- `delete_navigator_items(..., dry_run=True)` can return `WouldDeleteExecutionResult`. Its
+  `success` is also `True`, although nothing was deleted.
+
+### Update query editors and custom query tests
+
+- Element queries need Tapir 2.0.1 or newer. Queries saved with schema version 1.0 still run.
+- `TestInput.schema` and `TestInputs.definitions` are gone. Use the
+  [kind of each input](../utilities/element_query_editing.md#input-kinds), or `test_schema()`
+  for the complete JSON Schema.
+- A custom property test model must implement `inputs_for()`, and a custom field
+  `operand_inputs()`. On predicates, `candidates()` replaces `candidate_types()`.
+- `browse_fields()` leaves out retired built-in properties. Pass `include_retired=True` to
+  [offer them too](../utilities/element_query_editing.md#offer-fields-in-a-picker).
+
+### Handle new enum members
+
+If your script handles every member of the official `AttributeType` or `ElementType`, add
+`AttributeType.MEP_SYSTEM`, `AttributeType.OPERATION_PROFILE` and `ElementType.ALL`.
+
+See the [Tapir 3.2.0 generation record](../../code_generation/documentation/reports/codegen/tapir-3.2.0.md).
 
 ## Migrate from v0.11.2 to v0.11.3
 
