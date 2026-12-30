@@ -40,8 +40,10 @@ conn.primary = target_port
 header = conn.primary
 ```
 
-You can assign a `Port` or a `ConnHeader`. A script launched by the shell should
-receive the selected header. Its implementation functions can receive
+You can assign a `Port` or a `ConnHeader`. A plain integer is converted to a `Port`, which
+raises `ValueError` outside the Archicad range. A closed port raises `KeyError`.
+
+A script launched by the shell should receive the selected header. Its implementation functions can receive
 `header.unified`, `header.core`, or `header.standard`.
 
 ## Understand the connection lists

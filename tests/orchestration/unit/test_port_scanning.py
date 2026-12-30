@@ -126,6 +126,33 @@ def test_refresh_preserves_existing_primary_without_redundant_selection_events(m
     assert selections == []
 
 
+@pytest.fixture
+def two_open_ports(monkeypatch):
+    monkeypatch.setattr(MultiConn, "_port_range", [Port(19723), Port(19724), Port(19725)])
+    monkeypatch.setattr("multiconn_archicad.orchestration.multi_conn.is_port_listening", lambda host, port: port != Port(19725))
+    monkeypatch.setattr(ConnHeader, "refresh_metadata", lambda self: None)
+
+
+@pytest.mark.parametrize("port", [Port(19724), 19724])
+def test_port_or_plain_int_selects_the_primary(two_open_ports, port):
+    assert MultiConn(port=port).primary.port == Port(19724)
+
+    conn = MultiConn()
+    conn.primary = port
+    assert conn.primary.port == Port(19724)
+    assert isinstance(conn.primary.port, Port)
+
+
+@pytest.mark.parametrize(("port", "error"), [(19725, KeyError), (80, ValueError)])
+def test_unusable_int_raises_and_keeps_the_primary(two_open_ports, port, error):
+    conn = MultiConn(port=Port(19724))
+    with pytest.raises(error):
+        conn.primary = port
+    assert conn.primary.port == Port(19724)
+    with pytest.raises(error):
+        MultiConn(port=port)
+
+
 def test_refresh_without_connections_keeps_primary_none(monkeypatch):
     monkeypatch.setattr(MultiConn, "_port_range", [Port(19723)])
     monkeypatch.setattr("multiconn_archicad.orchestration.multi_conn.is_port_listening", lambda host, port: False)
