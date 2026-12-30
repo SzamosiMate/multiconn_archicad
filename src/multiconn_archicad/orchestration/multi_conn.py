@@ -36,7 +36,7 @@ class MultiConn:
     def __init__(
         self,
         dialog_handler: DialogHandlerBase = EmptyDialogHandler(),
-        port: Port | None = None,
+        port: Port | int | None = None,
         host: str | None = None,
         ui_mode: bool = False,
         dispatcher: Dispatcher | None = None,
@@ -128,7 +128,7 @@ class MultiConn:
         return self._primary
 
     @primary.setter
-    def primary(self, new_value: None | Port | ConnHeader) -> None:
+    def primary(self, new_value: None | Port | int | ConnHeader) -> None:
         self._set_primary(new_value)
 
     @property
@@ -253,7 +253,9 @@ class MultiConn:
         if self._primary is None and self._open_port_headers:
             self._set_primary_from_port(min(self._open_port_headers))
 
-    def _set_primary(self, new_value: None | Port | ConnHeader = None) -> None:
+    def _set_primary(self, new_value: None | Port | int | ConnHeader = None) -> None:
+        if isinstance(new_value, int) and not isinstance(new_value, Port):
+            new_value = Port(new_value)
         if isinstance(new_value, Port):
             self._set_primary_from_port(new_value)
         elif isinstance(new_value, ConnHeader) and new_value.port in self.open_ports:
@@ -282,7 +284,7 @@ class MultiConn:
         else:
             raise KeyError(f"Failed to set primary. There is no open port with header: {header}")
 
-    def _resolve_primary(self, port: Port | None, cli_args: Namespace) -> None:
+    def _resolve_primary(self, port: Port | int | None, cli_args: Namespace) -> None:
         port = port if port else Port(cli_args.port) if cli_args.port else None
         if port is not None:
             try:
