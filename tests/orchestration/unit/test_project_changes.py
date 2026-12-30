@@ -25,7 +25,7 @@ WAIT = 10
 class FakeArchicad:
     """Record the notification commands of one header and send messages as Tapir does."""
 
-    def __init__(self, port: int, monkeypatch, *, version: int = 29, tapir: str | None = "3.1.1") -> None:
+    def __init__(self, port: int, monkeypatch, *, version: int = 29, tapir: str | None = "3.2.0") -> None:
         self.header = ConnHeader(Port(port), initialize=False)
         self.commands: list[tuple[str, dict]] = []
         self.error: Exception | None = None

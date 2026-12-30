@@ -111,7 +111,7 @@ listener. Call the returned function to unsubscribe; the last one stops the list
 
 Know these limits:
 
-- **Tapir version.** Needs Tapir 3.1.1 or newer. An older one sends no events. That is not
+- **Tapir version.** Needs Tapir 3.2.0 or newer. An older one sends no events. That is not
   an error; it is only logged.
 - **Archicad 25** reports only `PROJECT` changes.
 - **Selection changes.** Nothing is reported from an Archicad while it is not selected, or

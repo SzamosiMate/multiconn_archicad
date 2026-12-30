@@ -188,7 +188,7 @@ class ConnectionEvents:
         selected. Read again after a selection change, because earlier changes were not reported.
 
         The first subscription starts one local HTTP listener, and the selected Archicads are
-        asked for messages in the background. This needs Tapir 3.1.1; an older one sends no
+        asked for messages in the background. This needs Tapir 3.2.0; an older one sends no
         events. Messages can be lost, so keep a way to refresh by hand. The last unsubscribe
         stops the listener.
         """

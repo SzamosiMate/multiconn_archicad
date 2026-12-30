@@ -27,7 +27,7 @@ _PATH = "/element_notification"
 _MAX_BODY = 32 * 1024 * 1024
 _REGISTER_TIMEOUT = 5.0
 _UNREGISTER_TIMEOUT = 2.0
-_MIN_TAPIR_VERSION = Version("3.1.1")  # the first one that sends back a clientId
+_MIN_TAPIR_VERSION = Version("3.2.0")  # the first one that sends back a clientId
 
 
 class ChangeKind(StrEnum):
@@ -201,7 +201,7 @@ class ProjectChangeListener:
             self._registrations[client_id] = _Registration(header, token)
         # Archicad 25 has no events for definitions and attributes.
         has_definition_events = product.version >= 26
-        # A raw command, because the generated models do not have clientId yet.
+        # A raw command, because the generated method has no timeout.
         header.core.post_tapir_command(
             "SetElementNotificationClient",
             {

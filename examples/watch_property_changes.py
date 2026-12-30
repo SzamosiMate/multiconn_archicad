@@ -1,6 +1,6 @@
 """Print when the property list of an open project changes, and what is new in it.
 
-Needs Tapir 3.1.1 or newer.
+Needs Tapir 3.2.0 or newer.
 """
 
 import queue
